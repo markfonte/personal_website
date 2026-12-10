@@ -24,9 +24,14 @@
     },
     "devDependencies": {
         "@vitejs/plugin-react": "^6.3.1",
-        "eslint": "^9.39.5",
+        "eslint": "^10.16.0",
         "eslint-plugin-react": "^7.37.5",
         "vite": "^8.4.2"
+    },
+    "overrides": {
+        "eslint-plugin-react": {
+            "eslint": "$eslint"
+        }
     },
     "allowScripts": {
         "fsevents@2.3.3": true

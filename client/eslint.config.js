@@ -1,4 +1,5 @@
 import react from "eslint-plugin-react";
+import { version as reactVersion } from "react";
 
 const config = [
     { ignores: ["dist/**"] },
@@ -9,7 +10,9 @@ const config = [
 
         settings: {
             react: {
-                version: "detect",
+                // "detect" crashes on ESLint 10. Once eslint-plugin-react ships PR #4022,
+                // go back to it and drop the eslint override in package.json.
+                version: reactVersion,
             },
         },
 
