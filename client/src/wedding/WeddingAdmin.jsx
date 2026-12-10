@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { Alert, Box, Button, Chip, Divider, TextField, Typography } from "@mui/material";
-import { weddingLogin, weddingPost, weddingRequest } from "./api.js";
+import { Box, Button, Chip, Divider, TextField, Typography } from "@mui/material";
+import { LIMITS, weddingLogin, weddingPost, weddingRequest } from "./api.js";
 import { PasswordForm, WeddingPage, loginErrorMessage } from "./Wedding.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 
@@ -41,17 +41,24 @@ const styles = {
   note: {
     whiteSpace: "pre-line",
   },
-  missing: {
-    display: "flex",
-    flexDirection: "column",
+  missingParty: {
+    display: "grid",
+    gridTemplateColumns: "minmax(5rem, 8rem) 1fr auto",
+    alignItems: "start",
     gap: "8px",
     width: "100%",
-    maxWidth: "480px",
+    maxWidth: "520px",
+    "& + &": {
+      borderTop: 1,
+      borderColor: "divider",
+      paddingTop: "16px",
+    },
   },
-  missingRow: {
+  missingGuest: {
     display: "flex",
-    alignItems: "center",
-    gap: "8px",
+    flexDirection: "column",
+    paddingTop: "8px",
+    textAlign: "left",
   },
   divider: {
     marginTop: "24px",
@@ -100,7 +107,7 @@ PartyNames.propTypes = {
 
 function renameErrorMessage(error) {
   if (error.message === "409") {
-    return "Someone in another party already has that name.";
+    return "Another party has this name.";
   }
   if (error.message === "400") {
     return "Enter a first and last name.";
@@ -130,71 +137,87 @@ Stat.propTypes = {
   label: PropTypes.string.isRequired,
 };
 
-function MissingName({ guest, party, onSaved }) {
-  const [name, setName] = useState(guest.name ? guest.name + " " : "");
-  const [error, setError] = useState("");
+function MissingNames({ party, onSaved }) {
+  const [values, setValues] = useState({});
+  const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const others = party.guests.filter((other) => other.id !== guest.id).map(guestName);
-  const labelId = "missing-name-" + guest.id;
+  const missing = party.guests.filter((guest) => guest.needsName);
+  const named = party.guests.filter((guest) => !guest.needsName).map(guestName);
+  const typed = (guest) => (values[guest.id] || "").trim();
+  const describe = (guest) => guest.name || "the unnamed guest";
 
-  const handleSubmit = (event) => {
+  // Each name is saved on its own, so one that's refused doesn't hold back the rest.
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
     setBusy(true);
-    weddingPost("admin/guests/name", { guestId: guest.id, name })
-      .then((response) => {
+    const nextErrors = {};
+    let latest = null;
+    for (const guest of missing.filter(typed)) {
+      const name = guest.name ? guest.name + " " + typed(guest) : typed(guest);
+      try {
+        const response = await weddingPost("admin/guests/name", { guestId: guest.id, name });
         if (!response.ok) {
           throw new Error(String(response.status));
         }
-        return response.json();
-      })
-      .then((data) => onSaved(data.parties))
-      .catch((err) => {
-        setError(renameErrorMessage(err));
-        setBusy(false);
-      });
+        latest = (await response.json()).parties;
+      } catch (err) {
+        nextErrors[guest.id] = renameErrorMessage(err);
+      }
+    }
+    setErrors(nextErrors);
+    setBusy(false);
+    if (latest) {
+      onSaved(latest);
+    }
   };
 
   return (
-    <Box component="form" sx={styles.missing} onSubmit={handleSubmit}>
-      <Typography variant="body1" id={labelId}>
-        {guest.name || "Unnamed guest"}
-        {others.length > 0 ? (
-          <Typography component="span" color="text.secondary">
-            {" "}
-            · with {listFormat.format(others)}
-          </Typography>
-        ) : null}
-      </Typography>
-      <Box sx={styles.missingRow}>
-        <TextField
-          fullWidth
-          size="small"
-          label="First and last name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          slotProps={{ htmlInput: { maxLength: 100, "aria-describedby": labelId } }}
-        />
-        <Button
-          type="submit"
-          variant="contained"
-          color="secondary"
-          disabled={busy || !name.trim()}
-          aria-describedby={labelId}
-        >
-          Save
-        </Button>
-      </Box>
-      {error ? <Alert severity="error">{error}</Alert> : null}
+    <Box component="form" sx={styles.missingParty} onSubmit={handleSubmit}>
+      {missing.map((guest, index) => (
+        <Fragment key={guest.id}>
+          <Box sx={styles.missingGuest}>
+            <Typography variant="body1">{guest.name || "Unnamed guest"}</Typography>
+            {index === 0 && named.length > 0 ? (
+              <Typography variant="caption" color="text.secondary">
+                with {listFormat.format(named)}
+              </Typography>
+            ) : null}
+          </Box>
+          <TextField
+            fullWidth
+            size="small"
+            label={guest.name ? "Last name" : "Full name"}
+            value={values[guest.id] || ""}
+            onChange={(event) => setValues({ ...values, [guest.id]: event.target.value })}
+            error={Boolean(errors[guest.id])}
+            helperText={errors[guest.id]}
+            slotProps={{
+              htmlInput: {
+                maxLength: guest.name ? LIMITS.name - guest.name.length - 1 : LIMITS.name,
+                "aria-label": (guest.name ? "Last name for " : "Full name for ") + describe(guest),
+              },
+            }}
+          />
+          {index === missing.length - 1 ? (
+            <Button
+              type="submit"
+              variant="contained"
+              color="secondary"
+              disabled={busy || !missing.some(typed)}
+              aria-label={"Save names for " + listFormat.format(missing.map(describe))}
+            >
+              Save
+            </Button>
+          ) : (
+            <span />
+          )}
+        </Fragment>
+      ))}
     </Box>
   );
 }
 
-MissingName.propTypes = {
-  guest: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-  }).isRequired,
+MissingNames.propTypes = {
   party: partyShape.isRequired,
   onSaved: PropTypes.func.isRequired,
 };
@@ -236,9 +259,7 @@ Response.propTypes = {
 
 function RsvpList({ parties, onPartiesChange, onLogout }) {
   const guests = parties.flatMap((party) => party.guests);
-  const missing = parties.flatMap((party) =>
-    party.guests.filter((guest) => guest.needsName).map((guest) => ({ guest, party }))
-  );
+  const missingCount = guests.filter((guest) => guest.needsName).length;
   const count = (attending) => guests.filter((guest) => guest.attending === attending).length;
   const responded = parties
     .filter((party) => party.responded)
@@ -261,19 +282,21 @@ function RsvpList({ parties, onPartiesChange, onLogout }) {
               {responded.length} of {parties.length} parties have answered
             </Typography>
           </Box>
-          {missing.length > 0 ? (
+          {missingCount > 0 ? (
             <>
               <Divider sx={styles.divider} />
               <Box sx={styles.section}>
                 <Typography variant="h5" color="secondary">
-                  Missing names
+                  Missing names ({missingCount})
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  These guests can&#39;t find themselves on the RSVP page until they have a first and last name.
+                  Guests can&#39;t find themselves on the RSVP page until they have a last name.
                 </Typography>
-                {missing.map(({ guest, party }) => (
-                  <MissingName key={guest.id} guest={guest} party={party} onSaved={onPartiesChange} />
-                ))}
+                {parties
+                  .filter((party) => party.guests.some((guest) => guest.needsName))
+                  .map((party) => (
+                    <MissingNames key={party.id} party={party} onSaved={onPartiesChange} />
+                  ))}
               </Box>
             </>
           ) : null}

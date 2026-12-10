@@ -162,11 +162,24 @@ function renameGuest(guestId, name) {
   if (!party) {
     return 'not-found';
   }
+  const guest = party.guests.find((item) => item.id === guestId);
+  let aliases = guest.aliases;
+  // Other first names, like Tatiana for Tati, get the same last name once there is one.
+  if (!hasFullName(guest.name) && aliases !== undefined) {
+    const lastName = text.split(/\s+/).slice(1).join(' ');
+    aliases = [].concat(aliases).map((alias) =>
+      typeof alias === 'string' && alias.trim() && !hasFullName(alias) ? alias.trim() + ' ' + lastName : alias
+    );
+  }
   // Lookups find nobody when a name matches two parties, so keep names unique across parties.
-  if (parties.some((other) => other.id !== party.id && partyHasName(other, normalizeName(text)))) {
+  const names = [text].concat(aliases || []).filter((known) => typeof known === 'string');
+  if (parties.some((other) => other.id !== party.id && names.some((known) => partyHasName(other, normalizeName(known))))) {
     return 'taken';
   }
-  party.guests.find((guest) => guest.id === guestId).name = text;
+  guest.name = text;
+  if (aliases !== undefined) {
+    guest.aliases = aliases;
+  }
   writeParties(parties);
   return 'ok';
 }

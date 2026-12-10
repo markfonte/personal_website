@@ -14,11 +14,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { weddingPhotoUrl, weddingPost } from "./api.js";
+import { LIMITS, weddingPhotoUrl, weddingPost } from "./api.js";
 import { WeddingPage } from "./Wedding.jsx";
-
-// Matches the limits the API enforces in api/db/rsvp.js.
-const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000 };
 
 const styles = {
   form: {

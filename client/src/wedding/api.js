@@ -1,3 +1,6 @@
+// Matches the limits the API enforces in api/db/rsvp.js.
+export const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000 };
+
 export function isWeddingPath(pathname) {
   return pathname === "/wedding" || pathname === "/ellie" || pathname.startsWith("/ellie/");
 }
