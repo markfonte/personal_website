@@ -20,7 +20,7 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import weddingCover from "../static/photos/wedding_cover.webp";
-import { weddingPhotoUrl, weddingPost, weddingRequest } from "./api.js";
+import { weddingLogin, weddingPhotoUrl, weddingRequest } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav, { weddingPages } from "./WeddingNav.jsx";
 
@@ -94,7 +94,7 @@ const styles = {
   },
 };
 
-function loginErrorMessage(error) {
+export function loginErrorMessage(error) {
   if (error.message === "too-many") {
     return "Too many attempts. Try again later.";
   }
@@ -241,10 +241,70 @@ WeddingSection.propTypes = {
   segment: PropTypes.string.isRequired,
 };
 
-export default function Wedding({ onAuthenticated = () => {} }) {
-  const [status, setStatus] = useState("loading");
+// The site has two passwords, so a hidden username keeps password managers from saving one over the other.
+export function PasswordForm({ username, submitting, error, onSubmit }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const visibilityLabel = showPassword ? "Hide password" : "Show password";
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    onSubmit(password);
+  };
+
+  return (
+    <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
+      <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
+      {error ? <Alert severity="error">{error}</Alert> : null}
+      <TextField
+        autoFocus
+        fullWidth
+        type={showPassword ? "text" : "password"}
+        label="Password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        slotProps={{
+          input: {
+            endAdornment: (
+              <InputAdornment position="end">
+                <Tooltip title={visibilityLabel} arrow>
+                  <IconButton
+                    type="button"
+                    aria-label={visibilityLabel}
+                    onClick={() => setShowPassword(!showPassword)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    edge="end"
+                  >
+                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                  </IconButton>
+                </Tooltip>
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
+      <Button
+        type="submit"
+        variant="contained"
+        color="secondary"
+        disabled={submitting || !password}
+      >
+        Enter
+      </Button>
+    </Box>
+  );
+}
+
+PasswordForm.propTypes = {
+  username: PropTypes.string.isRequired,
+  submitting: PropTypes.bool.isRequired,
+  error: PropTypes.string.isRequired,
+  onSubmit: PropTypes.func.isRequired,
+};
+
+export default function Wedding({ onAuthenticated = () => {} }) {
+  const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [content, setContent] = useState(null);
 
@@ -285,23 +345,12 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     };
   }, [onAuthenticated]);
 
-  const handleLogin = (event) => {
-    event.preventDefault();
+  const handleLogin = (password) => {
     setError("");
     setStatus("submitting");
-    weddingPost("login", { password })
-      .then((response) => {
-        if (response.status === 429) {
-          throw new Error("too-many");
-        }
-        if (!response.ok) {
-          throw new Error("unauthorized");
-        }
-        return response.json();
-      })
+    weddingLogin("login", password)
       .then((data) => {
         setContent(data);
-        setPassword("");
         setStatus("authed");
         onAuthenticated();
       })
@@ -341,8 +390,6 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     );
   }
 
-  const visibilityLabel = showPassword ? "Hide password" : "Show password";
-
   return (
     <Box sx={styles.root}>
       <Card raised className="large-card" sx={styles.card}>
@@ -358,45 +405,12 @@ export default function Wedding({ onAuthenticated = () => {} }) {
             Welcome! Please enter the password to continue. If you&#39;re stuck,
             reach out to one of us ❤️
           </Typography>
-          <Box component="form" sx={styles.form} onSubmit={handleLogin}>
-            {error ? <Alert severity="error">{error}</Alert> : null}
-            <TextField
-              autoFocus
-              fullWidth
-              type={showPassword ? "text" : "password"}
-              label="Password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <Tooltip title={visibilityLabel} arrow>
-                        <IconButton
-                          type="button"
-                          aria-label={visibilityLabel}
-                          onClick={() => setShowPassword(!showPassword)}
-                          onMouseDown={(event) => event.preventDefault()}
-                          edge="end"
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </Tooltip>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
-            <Button
-              type="submit"
-              variant="contained"
-              color="secondary"
-              disabled={status === "submitting" || !password}
-            >
-              Enter
-            </Button>
-          </Box>
+          <PasswordForm
+            username="Wedding guest"
+            submitting={status === "submitting"}
+            error={error}
+            onSubmit={handleLogin}
+          />
         </CardContent>
       </Card>
     </Box>

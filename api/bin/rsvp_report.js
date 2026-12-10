@@ -3,7 +3,7 @@ var rsvp = require('../db/rsvp.js');
 const parties = rsvp.report();
 const rows = parties.flatMap((party) => party.guests.map((guest) => ({
   party: party.id,
-  guest: guest.name || '(plus-one)',
+  guest: guest.name || (guest.plusOne ? '(plus-one)' : '(no name yet)'),
   attending: guest.attending === null ? '' : guest.attending ? 'yes' : 'no',
   dietary: guest.dietary,
   song: party.song,

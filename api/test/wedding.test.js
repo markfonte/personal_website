@@ -11,6 +11,7 @@ const contentFile = path.join(dir, 'content.json');
 const guestsFile = path.join(dir, 'guests.json');
 const photosDir = path.join(dir, 'photos');
 process.env.WEDDING_PASSWORD = 'test-password';
+process.env.WEDDING_ADMIN_PASSWORD = 'test-admin-password';
 process.env.WEDDING_CONTENT_FILE = contentFile;
 process.env.WEDDING_GUESTS_FILE = guestsFile;
 process.env.WEDDING_PHOTOS_DIR = photosDir;
@@ -43,6 +44,13 @@ fs.writeFileSync(guestsFile, JSON.stringify([
   {
     id: 'christine-party',
     guests: [{ id: 'christine', name: 'Christine Other', aliases: ['Chris Shared'] }],
+  },
+  {
+    id: 'pat-party',
+    guests: [
+      { id: 'pat', name: 'Pat' },
+      { id: 'pat-partner', name: '' },
+    ],
   },
 ]));
 fs.mkdirSync(photosDir);
@@ -91,6 +99,12 @@ async function call(method, route, { body, cookie, ip } = {}) {
 
 async function login() {
   const res = await call('POST', '/login', { body: { password: 'test-password' }, ip: '198.51.100.1' });
+  assert.equal(res.status, 200);
+  return res.setCookie.split(';')[0];
+}
+
+async function adminLogin() {
+  const res = await call('POST', '/admin/login', { body: { password: 'test-admin-password' }, ip: '198.51.100.9' });
   assert.equal(res.status, 200);
   return res.setCookie.split(';')[0];
 }
@@ -273,4 +287,140 @@ test('only image file names inside the photos folder are served', async () => {
   for (const file of ['..%2Fsecret.jpg', 'notes.txt']) {
     assert.equal((await call('GET', '/photos/' + file, { cookie })).status, 404, file);
   }
+});
+
+test('the admin list needs the admin password, and nothing a guest has opens it', async () => {
+  assert.equal((await call('GET', '/admin/rsvps')).status, 401);
+
+  const guestCookie = await login();
+  assert.equal((await call('GET', '/admin/rsvps', { cookie: guestCookie })).status, 401);
+  const guestToken = guestCookie.slice(guestCookie.indexOf('=') + 1);
+  assert.equal((await call('GET', '/admin/rsvps', { cookie: 'wedding_admin=' + guestToken })).status, 401);
+  const guestPassword = await call('POST', '/admin/login', { body: { password: 'test-password' }, ip: '198.51.100.10' });
+  assert.equal(guestPassword.status, 401);
+
+  const res = await call('POST', '/admin/login', { body: { password: 'test-admin-password' }, ip: '198.51.100.9' });
+  assert.equal(res.status, 200);
+  assert.match(res.setCookie, /^wedding_admin=.*SameSite=Strict/);
+  assert.equal(res.json.parties.length, 6);
+  const adminCookie = res.setCookie.split(';')[0];
+  assert.equal((await call('GET', '/admin/rsvps', { cookie: adminCookie })).status, 200);
+  assert.equal((await call('GET', '/content', { cookie: adminCookie })).status, 401);
+});
+
+test('the admin list is off when its password is unset or the same as the guest password', async () => {
+  const adminCookie = await adminLogin();
+  const saved = process.env.WEDDING_ADMIN_PASSWORD;
+  try {
+    for (const value of ['', 'test-password']) {
+      process.env.WEDDING_ADMIN_PASSWORD = value;
+      assert.equal((await call('GET', '/admin/rsvps', { cookie: adminCookie })).status, 401, value);
+      const res = await call('POST', '/admin/login', { body: { password: value }, ip: '198.51.100.11' });
+      assert.equal(res.status, 401, value);
+    }
+  } finally {
+    process.env.WEDDING_ADMIN_PASSWORD = saved;
+  }
+  assert.equal((await call('GET', '/admin/rsvps', { cookie: adminCookie })).status, 200);
+});
+
+test('the admin list shows every party, its answers and when they came in', async () => {
+  const cookie = await login();
+  const anna = { partyId: 'anna-party', guests: [{ id: 'anna', attending: true, dietary: 'Vegetarian' }], song: 'Kalinka' };
+  assert.equal((await call('POST', '/rsvp', { body: anna, cookie })).status, 200);
+
+  const res = await call('GET', '/admin/rsvps', { cookie: await adminLogin() });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.json.parties.map((party) => party.id),
+    ['alex-family', 'jordan-party', 'anna-party', 'chris-party', 'christine-party', 'pat-party']);
+  const party = res.json.parties.find((item) => item.id === 'anna-party');
+  assert.match(party.updated, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+  assert.deepEqual({ ...party, updated: 'checked above' }, {
+    id: 'anna-party',
+    responded: true,
+    note: '',
+    song: 'Kalinka',
+    updated: 'checked above',
+    guests: [{ id: 'anna', name: 'Анна Иванова', plusOne: false, attending: true, dietary: 'Vegetarian', needsName: false }],
+  });
+  const waiting = res.json.parties.find((item) => item.id === 'chris-party');
+  assert.equal(waiting.responded, false);
+  assert.equal(waiting.updated, null);
+  assert.equal(waiting.guests[0].attending, null);
+});
+
+test('admin and guest logins are locked out separately', async () => {
+  for (let i = 0; i < 10; i++) {
+    const res = await call('POST', '/admin/login', { body: { password: 'nope' }, ip: '203.0.113.9' });
+    assert.equal(res.status, 401);
+  }
+  const locked = await call('POST', '/admin/login', { body: { password: 'test-admin-password' }, ip: '203.0.113.9' });
+  assert.equal(locked.status, 429);
+  const guest = await call('POST', '/login', { body: { password: 'test-password' }, ip: '203.0.113.9' });
+  assert.equal(guest.status, 200);
+});
+
+test('logging out of the admin list clears its cookie', async () => {
+  const res = await call('POST', '/admin/logout', { cookie: await adminLogin() });
+  assert.equal(res.status, 200);
+  assert.match(res.setCookie, /^wedding_admin=;.*Expires=Thu, 01 Jan 1970/);
+});
+
+test('a guest the list knows only by a first name cannot be found yet', async () => {
+  const cookie = await login();
+  assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Pat' }, cookie })).status, 404);
+  assert.equal((await call('POST', '/rsvp/find', { body: { name: 'pat ' }, cookie })).status, 404);
+});
+
+test('the admin list marks listed guests who still need a full name, but not plus-ones', async () => {
+  const parties = (await call('GET', '/admin/rsvps', { cookie: await adminLogin() })).json.parties;
+  const needsName = parties.flatMap((party) => party.guests).filter((guest) => guest.needsName).map((guest) => guest.id);
+  assert.deepEqual(needsName, ['pat', 'pat-partner']);
+});
+
+test('filling in a name needs the admin password', async () => {
+  const body = { guestId: 'pat', name: 'Pat Example' };
+  assert.equal((await call('POST', '/admin/guests/name', { body })).status, 401);
+  assert.equal((await call('POST', '/admin/guests/name', { body, cookie: await login() })).status, 401);
+  assert.equal(JSON.parse(fs.readFileSync(guestsFile, 'utf8')).at(-1).guests[0].name, 'Pat');
+});
+
+test('a filled-in name must be a whole name that no other party has', async () => {
+  const cookie = await adminLogin();
+  const cases = [
+    [{ guestId: 'pat', name: 'Pat' }, 400],
+    [{ guestId: 'pat', name: '   ' }, 400],
+    [{ guestId: 'pat', name: 'Pat ' + 'x'.repeat(100) }, 400],
+    [{ guestId: 'pat', name: 42 }, 400],
+    [{ guestId: 'nobody', name: 'Pat Example' }, 404],
+    [{ guestId: 'jordan-guest', name: 'Pat Example' }, 404],
+    [{ guestId: 'pat', name: 'jordan sample' }, 409],
+    [{ guestId: 'pat', name: 'Alexandra Example' }, 409],
+  ];
+  for (const [body, status] of cases) {
+    assert.equal((await call('POST', '/admin/guests/name', { body, cookie })).status, status, JSON.stringify(body));
+  }
+  assert.equal(JSON.parse(fs.readFileSync(guestsFile, 'utf8')).at(-1).guests[0].name, 'Pat');
+});
+
+test('a filled-in name is saved to the guest list, and the guest can then RSVP', async () => {
+  const res = await call('POST', '/admin/guests/name', {
+    body: { guestId: 'pat-partner', name: '  Robin Example ' },
+    cookie: await adminLogin(),
+  });
+  assert.equal(res.status, 200);
+  const party = res.json.parties.find((item) => item.id === 'pat-party');
+  assert.deepEqual(party.guests.map(({ name, needsName }) => ({ name, needsName })), [
+    { name: 'Pat', needsName: true },
+    { name: 'Robin Example', needsName: false },
+  ]);
+
+  const saved = JSON.parse(fs.readFileSync(guestsFile, 'utf8')).at(-1);
+  assert.deepEqual(saved, { id: 'pat-party', guests: [{ id: 'pat', name: 'Pat' }, { id: 'pat-partner', name: 'Robin Example' }] });
+  assert.equal(fs.statSync(guestsFile).mode & 0o777, 0o600);
+  assert.equal(fs.existsSync(guestsFile + '.tmp'), false);
+
+  const found = await call('POST', '/rsvp/find', { body: { name: 'robin example' }, cookie: await login() });
+  assert.equal(found.status, 200);
+  assert.equal(found.json.party.id, 'pat-party');
 });

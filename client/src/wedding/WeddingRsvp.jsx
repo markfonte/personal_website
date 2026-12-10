@@ -61,7 +61,7 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
   return (
     <Box sx={styles.guest}>
       <Typography variant="h6" id={headingId}>
-        {guest.plusOne ? "Your guest" : guest.name}
+        {guest.plusOne || !guest.name ? "Your guest" : guest.name}
       </Typography>
       <RadioGroup
         row

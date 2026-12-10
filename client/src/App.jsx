@@ -9,6 +9,7 @@ import HomePage from './home/Home.jsx';
 import Blog from './blog/Blog.jsx';
 import WeddingLoading from './wedding/WeddingLoading.jsx';
 const Wedding = lazy(() => import('./wedding/Wedding.jsx'));
+const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
 import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
@@ -352,6 +353,14 @@ export default function App() {
               <Route path="contact" element={<ContactPage />} />
               <Route path="blog" element={<Blog />} />
               <Route path="wedding" element={<Navigate to="/ellie" replace />} />
+              <Route
+                path="ellie/admin"
+                element={
+                  <Suspense fallback={<WeddingLoading />}>
+                    <WeddingAdmin />
+                  </Suspense>
+                }
+              />
               <Route
                 path="ellie/*"
                 element={

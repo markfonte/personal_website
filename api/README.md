@@ -20,7 +20,7 @@ Put photos in an `api/wedding_photos/` folder, which also stays out of git, and 
 An entry on a page such as `things-to-do` can show a small round photo above its title with `"photo": "<file name>"`, using a file from the same folder. These display at 96 pixels, so a square image of about 300 pixels is plenty.
 
 ## Wedding RSVPs
-Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. Mark an unnamed plus-one with `"plusOne": true`, and the guest types the name when they RSVP. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. A name that matches guests in more than one party finds none of them, so keep names unique across parties. The RSVP page shows "Coming soon" until this file exists.
+Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. Mark an unnamed plus-one with `"plusOne": true`, and the guest types the name when they RSVP. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. A name that matches guests in more than one party finds none of them, so keep names unique across parties. Guests are found by their whole name, so a guest listed by a first name alone, or with an empty `"name"`, can't RSVP until the admin page fills in the rest. The RSVP page shows "Coming soon" until this file exists.
 
 Before adding the guest list on a server, create the RSVP tables once. From `/api/db` directory:
 
@@ -29,6 +29,8 @@ sqlite3 var/personal_website.sqlite3 < sql/update_nov_8_2026.sql
 ```
 
 To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- --csv` for a spreadsheet.
+
+The responses are also at `/ellie/admin`, behind a second password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. The page can't change anyone's answers. It can fill in a missing name, which rewrites `wedding_guests.json`. A login there lasts 30 days.
 
 ## Test
 From `/api` directory:

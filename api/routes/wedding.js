@@ -6,7 +6,9 @@ var rsvp = require('../db/rsvp.js');
 var router = express.Router();
 
 const COOKIE_NAME = 'wedding_auth';
+const ADMIN_COOKIE_NAME = 'wedding_admin';
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const ADMIN_MS = 30 * 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const CONTENT_FILE = process.env.WEDDING_CONTENT_FILE || path.join(__dirname, '..', 'wedding_content.json');
@@ -21,6 +23,13 @@ router.use(function (req, res, next) {
 
 function getPassword() {
   return process.env.WEDDING_PASSWORD || '';
+}
+
+// Unset, or the same as the guest password, turns the admin page off. Keeping the passwords
+// different also signs admin cookies with a different key, so no guest cookie can pass as one.
+function getAdminPassword() {
+  const admin = process.env.WEDDING_ADMIN_PASSWORD || '';
+  return admin && admin !== getPassword() ? admin : '';
 }
 
 function readContent() {
@@ -47,15 +56,14 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function signToken(expiresAt) {
+function signToken(key, expiresAt) {
   const payload = String(expiresAt);
-  const sig = crypto.createHmac('sha256', getPassword()).update(payload).digest('hex');
+  const sig = crypto.createHmac('sha256', key).update(payload).digest('hex');
   return payload + '.' + sig;
 }
 
-function verifyToken(token) {
-  const password = getPassword();
-  if (!token || !password) {
+function verifyToken(token, key) {
+  if (!token || !key) {
     return false;
   }
   const separator = token.indexOf('.');
@@ -63,7 +71,7 @@ function verifyToken(token) {
     return false;
   }
   const payload = token.slice(0, separator);
-  const expected = crypto.createHmac('sha256', password).update(payload).digest('hex');
+  const expected = crypto.createHmac('sha256', key).update(payload).digest('hex');
   if (!safeEqual(token.slice(separator + 1), expected)) {
     return false;
   }
@@ -118,26 +126,45 @@ function recordFailure(ip) {
   loginAttempts.set(ip, recent);
 }
 
-function requireAuth(req, res, next) {
-  if (!verifyToken(readCookie(req, COOKIE_NAME))) {
-    return res.status(401).json({ ok: false });
+function requireCookie(cookieName, getKey) {
+  return function (req, res, next) {
+    if (!verifyToken(readCookie(req, cookieName), getKey())) {
+      return res.status(401).json({ ok: false });
+    }
+    next();
+  };
+}
+
+const requireAuth = requireCookie(COOKIE_NAME, getPassword);
+const requireAdmin = requireCookie(ADMIN_COOKIE_NAME, getAdminPassword);
+
+// Sends the error response and returns false unless the password is right.
+// Guest and admin failures are counted apart, so guests' typos never lock out the admin page.
+function checkPassword(req, res, expected, scope) {
+  const client = scope + ' ' + (req.ip || req.socket.remoteAddress || '');
+  if (tooManyAttempts(client)) {
+    res.status(429).json({ ok: false });
+    return false;
   }
-  next();
+  const password = req.body && req.body.password;
+  if (!expected || typeof password !== 'string' || !safeEqual(password, expected)) {
+    recordFailure(client);
+    res.status(401).json({ ok: false });
+    return false;
+  }
+  loginAttempts.delete(client);
+  return true;
+}
+
+function adminCookieOptions(req) {
+  return { ...cookieOptions(req), sameSite: 'strict' };
 }
 
 router.post('/login', function (req, res) {
-  const ip = req.ip || req.socket.remoteAddress || '';
-  if (tooManyAttempts(ip)) {
-    return res.status(429).json({ ok: false });
+  if (!checkPassword(req, res, getPassword(), 'guest')) {
+    return;
   }
-  const password = req.body && req.body.password;
-  const expected = getPassword();
-  if (!expected || typeof password !== 'string' || !safeEqual(password, expected)) {
-    recordFailure(ip);
-    return res.status(401).json({ ok: false });
-  }
-  loginAttempts.delete(ip);
-  res.cookie(COOKIE_NAME, signToken(Date.now() + YEAR_MS), {
+  res.cookie(COOKIE_NAME, signToken(getPassword(), Date.now() + YEAR_MS), {
     ...cookieOptions(req),
     maxAge: YEAR_MS,
   });
@@ -147,6 +174,35 @@ router.post('/login', function (req, res) {
 router.post('/logout', function (req, res) {
   res.clearCookie(COOKIE_NAME, cookieOptions(req));
   res.json({ ok: true });
+});
+
+router.post('/admin/login', function (req, res) {
+  if (!checkPassword(req, res, getAdminPassword(), 'admin')) {
+    return;
+  }
+  res.cookie(ADMIN_COOKIE_NAME, signToken(getAdminPassword(), Date.now() + ADMIN_MS), {
+    ...adminCookieOptions(req),
+    maxAge: ADMIN_MS,
+  });
+  res.json({ ok: true, parties: rsvp.report() });
+});
+
+router.post('/admin/logout', function (req, res) {
+  res.clearCookie(ADMIN_COOKIE_NAME, adminCookieOptions(req));
+  res.json({ ok: true });
+});
+
+router.get('/admin/rsvps', requireAdmin, function (req, res) {
+  res.json({ ok: true, parties: rsvp.report() });
+});
+
+router.post('/admin/guests/name', requireAdmin, function (req, res) {
+  const result = rsvp.renameGuest(req.body && req.body.guestId, req.body && req.body.name);
+  if (result !== 'ok') {
+    const status = { invalid: 400, 'not-found': 404, taken: 409 }[result];
+    return res.status(status).json({ ok: false });
+  }
+  res.json({ ok: true, parties: rsvp.report() });
 });
 
 router.get('/content', requireAuth, function (req, res) {

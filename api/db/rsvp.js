@@ -30,16 +30,32 @@ function normalizeName(name) {
     .trim();
 }
 
+// Saves to a new file and swaps it in, so no request ever reads a half-written list.
+function writeParties(parties) {
+  const temp = GUESTS_FILE + '.tmp';
+  fs.rmSync(temp, { force: true });
+  fs.writeFileSync(temp, JSON.stringify(parties, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(temp, GUESTS_FILE);
+}
+
+function hasFullName(name) {
+  return typeof name === 'string' && normalizeName(name).includes(' ');
+}
+
+function partyHasName(party, wanted) {
+  return party.guests.some((guest) =>
+    [guest.name].concat(guest.aliases || []).some((known) => typeof known === 'string' && normalizeName(known) === wanted)
+  );
+}
+
+// Only whole names match, so a guest the list knows by a first name alone
+// can't be found until the admin page fills in the rest.
 function findParty(name) {
-  const wanted = typeof name === 'string' ? normalizeName(name) : '';
-  if (!wanted) {
+  if (!hasFullName(name)) {
     return null;
   }
-  const matches = readParties().filter((party) =>
-    party.guests.some((guest) =>
-      [guest.name].concat(guest.aliases || []).some((known) => typeof known === 'string' && normalizeName(known) === wanted)
-    )
-  );
+  const wanted = normalizeName(name);
+  const matches = readParties().filter((party) => partyHasName(party, wanted));
   return matches.length === 1 ? matches[0] : null;
 }
 
@@ -122,8 +138,37 @@ const saveResponse = db.transaction((party, response) => {
   }
 });
 
+// A plus-one is named when they RSVP, so only listed guests can be missing a name.
 function report() {
-  return readParties().map(withResponses);
+  const saved = db.prepare('SELECT updated FROM rsvp_parties WHERE partyid = ?');
+  return readParties().map((party) => {
+    const responses = withResponses(party);
+    return {
+      ...responses,
+      updated: saved.get(party.id)?.updated || null,
+      guests: responses.guests.map((guest) => ({ ...guest, needsName: !guest.plusOne && !hasFullName(guest.name) })),
+    };
+  });
 }
 
-module.exports = { isOpen, findParty, getParty, withResponses, parseResponse, saveResponse, report };
+// Returns 'ok', or why the name wasn't saved: 'invalid', 'not-found' or 'taken'.
+function renameGuest(guestId, name) {
+  const text = readText(name, LIMITS.name);
+  if (!text || !hasFullName(text)) {
+    return 'invalid';
+  }
+  const parties = readParties();
+  const party = parties.find((item) => item.guests.some((guest) => guest.id === guestId && !guest.plusOne));
+  if (!party) {
+    return 'not-found';
+  }
+  // Lookups find nobody when a name matches two parties, so keep names unique across parties.
+  if (parties.some((other) => other.id !== party.id && partyHasName(other, normalizeName(text)))) {
+    return 'taken';
+  }
+  party.guests.find((guest) => guest.id === guestId).name = text;
+  writeParties(parties);
+  return 'ok';
+}
+
+module.exports = { isOpen, findParty, getParty, withResponses, parseResponse, saveResponse, report, renameGuest };

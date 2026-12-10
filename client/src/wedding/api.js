@@ -22,3 +22,15 @@ export function weddingPost(path, body) {
     body: JSON.stringify(body),
   });
 }
+
+export function weddingLogin(path, password) {
+  return weddingPost(path, { password }).then((response) => {
+    if (response.status === 429) {
+      throw new Error("too-many");
+    }
+    if (!response.ok) {
+      throw new Error("unauthorized");
+    }
+    return response.json();
+  });
+}
