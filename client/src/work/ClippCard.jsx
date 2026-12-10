@@ -1,4 +1,3 @@
-import React from "react";
 import clippWireframeScreenshotOne from "../static/screenshots/clipp_wireframe_screenshot_1.webp";
 
 import clippWireframeScreenshotTwo from "../static/screenshots/clipp_wireframe_screenshot_2.webp";

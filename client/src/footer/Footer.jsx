@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import "../App.css";
 import reactLogo from "../static/logos/react_logo.svg";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";

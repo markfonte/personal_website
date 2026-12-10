@@ -1,5 +1,3 @@
-import React from "react";
-
 import walklensScreenshotOne from "../static/screenshots/walklens_screenshot_1.webp";
 import walklensScreenshotTwo from "../static/screenshots/walklens_screenshot_2.webp";
 import walklensScreenshotThree from "../static/screenshots/walklens_screenshot_3.webp";

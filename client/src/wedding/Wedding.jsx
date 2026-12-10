@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router";
 import {
@@ -218,7 +218,7 @@ function WeddingSection({ title, segment }) {
     <WeddingPage title={title}>
       {entries.length > 0 ? (
         entries.map((entry, index) => (
-          <React.Fragment key={index}>
+          <Fragment key={index}>
             {index > 0 && !entries[index - 1].heading ? <Divider sx={styles.divider} /> : null}
             {entry.heading ? (
               <Typography variant="h5" color="secondary" gutterBottom>
@@ -227,7 +227,7 @@ function WeddingSection({ title, segment }) {
             ) : (
               <WeddingEntry entry={entry} />
             )}
-          </React.Fragment>
+          </Fragment>
         ))
       ) : (
         <Typography variant="body1">Coming soon.</Typography>

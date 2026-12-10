@@ -1,5 +1,3 @@
-import React from "react";
-
 import instEventsScreenshotOne from "../static/screenshots/instevents_screenshot_1.webp";
 import instEventsScreenshotTwo from "../static/screenshots/instevents_screenshot_2.webp";
 import instEventsScreenshotThree from "../static/screenshots/instevents_screenshot_3.webp";

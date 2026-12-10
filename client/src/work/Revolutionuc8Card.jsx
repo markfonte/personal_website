@@ -1,4 +1,3 @@
-import React from "react";
 import denialDialLogo from "../static/logos/denial_dial_logo.svg";
 import {
   Typography,

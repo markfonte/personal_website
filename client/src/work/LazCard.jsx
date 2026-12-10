@@ -1,4 +1,3 @@
-import React from "react";
 import parentPortalScreenshotOne from "../static/screenshots/laz_parent_portal_screenshot_1.webp";
 import parentPortalScreenshotTwo from "../static/screenshots/laz_parent_portal_screenshot_2.webp";
 import parentPortalScreenshotThree from "../static/screenshots/laz_parent_portal_screenshot_3.webp";

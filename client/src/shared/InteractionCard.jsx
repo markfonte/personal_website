@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Box, Card, CardContent } from '@mui/material';
 import LikeButton from './LikeButton.jsx';

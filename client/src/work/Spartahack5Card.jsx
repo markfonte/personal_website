@@ -1,4 +1,3 @@
-import React from "react";
 import laughableLyricsLogo from "../static/logos/laughable_lyrics_logo.svg";
 import {
   Typography,

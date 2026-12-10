@@ -1,5 +1,3 @@
-import React from "react";
-
 import JPMorganScreenshotOne from "../static/screenshots/jpmorgan_screenshot_1.webp";
 
 import {

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Typography, CircularProgress, Box } from "@mui/material";
 import PropTypes from "prop-types";
 import { Masonry } from "@mui/lab";

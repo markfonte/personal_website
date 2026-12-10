@@ -1,4 +1,3 @@
-import React from 'react';
 import TicTacToeGame from './TicTacToeGame.jsx';
 import {
   Typography,

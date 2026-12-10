@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import androidLogo from "../static/logos/android_logo.svg";
 import firebaseLogo from "../static/logos/firebase_logo.svg";
 import javaLogo from "../static/logos/java_logo.svg";

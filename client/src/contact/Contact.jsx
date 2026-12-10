@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Typography, Tooltip, Chip, Avatar, Box } from '@mui/material';
 import contactCoverPhoto from '../static/photos/spike_photo.webp';
 import venmoLogo from '../static/logos/venmo_logo.svg';

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import InteractionCard from "../shared/InteractionCard.jsx";
 const TicTacToeCard = lazy(() => import("./TicTacToeCard.jsx"));
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));

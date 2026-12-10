@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import TicTacToeBoard from './TicTacToeBoard';
 import { Typography, Button, Tooltip, Box } from '@mui/material';
 

@@ -1,5 +1,3 @@
-import React from "react";
-
 import spotlightScreenshotOne from "../static/screenshots/spotlight_screenshot_1.webp";
 import spotlightScreenshotTwo from "../static/screenshots/spotlight_screenshot_2.webp";
 import spotlightScreenshotThree from "../static/screenshots/spotlight_screenshot_3.webp";

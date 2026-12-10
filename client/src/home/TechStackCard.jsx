@@ -1,4 +1,3 @@
-import React from "react";
 import reactLogo from "../static/logos/react_logo.svg";
 import digitalOceanLogo from "../static/logos/digital_ocean_logo.svg";
 import expressLogo from "../static/logos/express_logo.svg";

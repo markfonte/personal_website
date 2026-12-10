@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Button, Typography, Zoom } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
 import { WeddingPage } from "./Wedding.jsx";
