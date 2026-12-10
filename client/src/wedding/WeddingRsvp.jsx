@@ -265,12 +265,12 @@ export default function WeddingRsvp() {
           />
           {anyoneAttending ? (
             <FormControlLabel
-              required
               control={
                 <Checkbox
                   color="secondary"
                   checked={noGifts}
                   onChange={(event) => setNoGifts(event.target.checked)}
+                  slotProps={{ input: { "aria-required": true } }}
                 />
               }
               label="I will NOT bring any gift of monetary value. Ellie and Mark are honored that I would attend at all!"
