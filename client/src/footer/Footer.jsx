@@ -50,7 +50,7 @@ function fromNow(isoTimestamp) {
   return relativeTimeFormat.format(Math.round(duration), "year");
 }
 
-const ohio_timestamp = "2025-11-29T12:30:00.000Z";
+const ohio_timestamp = "2026-11-28T12:30:00.000Z";
 
 const facebookLink = `https://www.facebook.com/mark.fonte.397`;
 const githubLink = `https://github.com/markfonte`;
