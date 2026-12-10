@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Alert, Box, Button, Chip, Divider, TextField, Typography } from "@mui/material";
 import { weddingLogin, weddingPost, weddingRequest } from "./api.js";
@@ -88,9 +88,15 @@ function guestName(guest) {
   return guest.name || "Guest";
 }
 
-function partyNames(party) {
-  return listFormat.format(party.guests.map(guestName));
+function PartyNames({ party }) {
+  return listFormat.formatToParts(party.guests.map(guestName)).map((part, index) => (
+    <Fragment key={index}>{part.type === "element" ? <strong>{part.value}</strong> : part.value}</Fragment>
+  ));
 }
+
+PartyNames.propTypes = {
+  party: partyShape.isRequired,
+};
 
 function renameErrorMessage(error) {
   if (error.message === "409") {
@@ -293,7 +299,7 @@ function RsvpList({ parties, onPartiesChange, onLogout }) {
                 </Typography>
                 {waiting.map((party) => (
                   <Typography key={party.id} variant="body1">
-                    {partyNames(party)}
+                    <PartyNames party={party} />
                   </Typography>
                 ))}
               </Box>
