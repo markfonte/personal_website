@@ -5,6 +5,18 @@ import { LIMITS, weddingLogin, weddingPost, weddingRequest } from "./api.js";
 import { PasswordForm, WeddingPage, loginErrorMessage } from "./Wedding.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 
+// A party's block on the admin page, with a line between neighboring parties.
+const partyBlock = {
+  width: "100%",
+  maxWidth: "520px",
+  textAlign: "left",
+  "& + &": {
+    borderTop: 1,
+    borderColor: "divider",
+    paddingTop: "16px",
+  },
+};
+
 const styles = {
   intro: {
     marginBottom: "16px",
@@ -25,40 +37,38 @@ const styles = {
     alignItems: "center",
     gap: "16px",
   },
-  party: {
-    display: "flex",
-    flexDirection: "column",
+  answer: {
+    ...partyBlock,
+    display: "grid",
+    gridTemplateColumns: { xs: "minmax(5rem, 9rem) auto", sm: "minmax(5rem, 9rem) auto 1fr" },
     alignItems: "center",
-    gap: "4px",
+    columnGap: "12px",
+    rowGap: "4px",
   },
-  guest: {
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
-    columnGap: "8px",
+  answerGuest: {
+    gridColumn: 1,
   },
-  note: {
+  answerStatus: {
+    justifySelf: "start",
+  },
+  answerDietary: {
+    gridColumn: { xs: "1 / -1", sm: "auto" },
+  },
+  answerDetail: {
+    gridColumn: "1 / -1",
     whiteSpace: "pre-line",
   },
   missingParty: {
+    ...partyBlock,
     display: "grid",
     gridTemplateColumns: "minmax(5rem, 8rem) 1fr auto",
     alignItems: "start",
     gap: "8px",
-    width: "100%",
-    maxWidth: "520px",
-    "& + &": {
-      borderTop: 1,
-      borderColor: "divider",
-      paddingTop: "16px",
-    },
   },
   missingGuest: {
     display: "flex",
     flexDirection: "column",
     paddingTop: "8px",
-    textAlign: "left",
   },
   divider: {
     marginTop: "24px",
@@ -224,29 +234,35 @@ MissingNames.propTypes = {
 
 function Response({ party }) {
   return (
-    <Box sx={styles.party}>
+    <Box sx={styles.answer}>
       {party.guests.map((guest) => (
-        <Box key={guest.id} sx={styles.guest}>
-          <Typography variant="body1">{guestName(guest)}</Typography>
+        <Fragment key={guest.id}>
+          <Typography variant="body1" sx={styles.answerGuest}>
+            {guestName(guest)}
+          </Typography>
           {guest.attending ? (
-            <Chip size="small" color="success" label="Attending" />
+            <Chip size="small" color="success" label="Attending" sx={styles.answerStatus} />
           ) : (
-            <Chip size="small" variant="outlined" label="Not attending" />
+            <Chip size="small" variant="outlined" label="Not attending" sx={styles.answerStatus} />
           )}
           {guest.dietary ? (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={styles.answerDietary}>
               Dietary: {guest.dietary}
             </Typography>
           ) : null}
-        </Box>
+        </Fragment>
       ))}
-      {party.song ? <Typography variant="body2">Song: {party.song}</Typography> : null}
+      {party.song ? (
+        <Typography variant="body2" sx={styles.answerDetail}>
+          Song: {party.song}
+        </Typography>
+      ) : null}
       {party.note ? (
-        <Typography variant="body2" sx={styles.note}>
+        <Typography variant="body2" sx={styles.answerDetail}>
           Note: {party.note}
         </Typography>
       ) : null}
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="text.secondary" sx={styles.answerDetail}>
         Answered {formatDate(party.updated)}
       </Typography>
     </Box>
