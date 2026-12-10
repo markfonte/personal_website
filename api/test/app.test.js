@@ -53,6 +53,22 @@ test('likes count up and down', async () => {
   assert.equal(await count(), 0);
 });
 
+test('every like button on the site has a row to count into', () => {
+  const src = path.join(__dirname, '..', '..', 'client', 'src');
+  const names = new Set();
+  for (const file of fs.readdirSync(src, { recursive: true }).filter((f) => /\.jsx?$/.test(f))) {
+    for (const match of fs.readFileSync(path.join(src, file), 'utf8').matchAll(/likeName=["']([^"']+)["']/g)) {
+      names.add(match[1]);
+    }
+  }
+  const db = new Database(process.env.DB_PATH, { readonly: true });
+  const rows = new Set(db.prepare('SELECT pagename FROM likes').all().map((row) => row.pagename));
+  db.close();
+
+  assert.ok(names.has('home'));
+  assert.deepEqual([...names].filter((name) => !rows.has(name)), []);
+});
+
 test('likes without a page are rejected instead of hanging', async () => {
   for (const route of ['/like', '/like/unlike', '/like/get']) {
     const res = await post(route, {});
