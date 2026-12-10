@@ -1,5 +1,5 @@
 import React from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { weddingPhotoUrl } from "./api.js";
 import { WeddingPage } from "./Wedding.jsx";

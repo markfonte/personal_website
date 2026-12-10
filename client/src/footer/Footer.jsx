@@ -3,7 +3,7 @@ import "../App.css";
 import reactLogo from "../static/logos/react_logo.svg";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";
 import { Typography, Link, Tooltip, Button, Box } from "@mui/material";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { isWeddingPath } from "../wedding/api.js";
 import timestamp from "../CommitTimestamp.js";
 import facebookLogo from "../static/logos/facebook_logo.svg";

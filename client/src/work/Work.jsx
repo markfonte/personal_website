@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect } from "react";
 import { Typography, CircularProgress, Box } from "@mui/material";
 import PropTypes from "prop-types";
 import { Masonry } from "@mui/lab";
+import InteractionCard from "../shared/InteractionCard.jsx";
 const LAZCard = lazy(() => import("./LazCard.jsx"));
 const RevolutionUC8Card = lazy(() => import("./Revolutionuc8Card.jsx"));
 const Spartahack5Card = lazy(() => import("./Spartahack5Card.jsx"));
@@ -9,7 +10,6 @@ const Grizzhacks3Card = lazy(() => import("./Grizzhacks3Card.jsx"));
 const CompletedCourseworkCard = lazy(() =>
   import("./CompletedCourseworkCard.jsx")
 );
-const InteractionCard = lazy(() => import("../shared/InteractionCard.jsx"));
 const SpotlightCard = lazy(() => import("./SpotlightCard.jsx"));
 const DoggieDoodlesCard = lazy(() => import("./DoggieDoodlesCard.jsx"));
 const JPMorganCard = lazy(() => import("./JpmorganCard.jsx"));

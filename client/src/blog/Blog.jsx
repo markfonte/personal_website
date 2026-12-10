@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
   Typography,
   Card,
@@ -8,14 +8,11 @@ import {
   AccordionSummary,
   AccordionDetails,
   Tooltip,
-  CircularProgress,
   Box,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Masonry } from "@mui/lab";
-
-const renderLoader = () => <CircularProgress color="secondary" />;
-const InteractionCard = lazy(() => import("../shared/InteractionCard.jsx"));
+import InteractionCard from "../shared/InteractionCard.jsx";
 
 const posts = [
   {
@@ -706,9 +703,7 @@ export default function Blog() {
           </Card>
         ))}
       </Masonry>
-      <Suspense fallback={renderLoader()}>
-        <InteractionCard likeType="page" likeName="blog" />
-      </Suspense>
+      <InteractionCard likeType="page" likeName="blog" />
     </Box>
   );
 }

@@ -1,27 +1,10 @@
 import react from "eslint-plugin-react";
-import globals from "globals";
 
 const config = [
+    { ignores: ["dist/**"] },
     react.configs.flat.recommended,
     {
         files: ["**/*.js", "**/*.jsx"],
-
-        languageOptions: {
-            globals: {
-                ...globals.browser,
-                ...globals.node,
-                Atomics: "readonly",
-                SharedArrayBuffer: "readonly",
-            },
-
-            ecmaVersion: 2024,
-            sourceType: "module",
-            parserOptions: {
-                ecmaFeatures: {
-                    jsx: true
-                }
-            },
-        },
 
         settings: {
             react: {
@@ -30,13 +13,7 @@ const config = [
         },
 
         rules: {
-            "max-len": ["error", {
-                code: 12000,
-            }],
-
-            "require-jsdoc": 0,
             "linebreak-style": 1,
-            "no-invalid-this": 0,
         },
     },
 ];

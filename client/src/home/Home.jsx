@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from "react";
-const InteractionCard = lazy(() => import("../shared/InteractionCard.jsx"));
+import InteractionCard from "../shared/InteractionCard.jsx";
 const TicTacToeCard = lazy(() => import("./TicTacToeCard.jsx"));
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));

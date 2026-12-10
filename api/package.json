@@ -10,14 +10,13 @@
         "rsvp-report": "node ./bin/rsvp_report.js"
     },
     "dependencies": {
-        "better-sqlite3": "^13.0.3",
+        "better-sqlite3": "^13.2.0",
         "cors": "^2.8.6",
         "express": "^5.3.0",
         "http-errors": "^2.0.1",
-        "morgan": "^1.12.1",
-        "pug": "^3.0.4"
+        "morgan": "^1.12.1"
     },
     "allowScripts": {
-        "better-sqlite3@13.0.3": true
+        "better-sqlite3@13.2.0": true
     }
 }

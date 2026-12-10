@@ -10,7 +10,7 @@ import Blog from './blog/Blog.jsx';
 import WeddingLoading from './wedding/WeddingLoading.jsx';
 const Wedding = lazy(() => import('./wedding/Wedding.jsx'));
 import Footer from './footer/Footer.jsx';
-import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
 import { LightMode, DarkMode, Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
 import {

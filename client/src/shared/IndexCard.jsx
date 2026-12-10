@@ -7,7 +7,7 @@ import kotlinLogo from "../static/logos/kotlin_logo.svg";
 import pythonLogo from "../static/logos/python_logo.svg";
 import reactLogo from "../static/logos/react_logo.svg";
 import reactNativeLogo from "../static/logos/react_native_logo.svg";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { Build, Business, MenuBook, School, Work } from "@mui/icons-material";
 import {
   Card,

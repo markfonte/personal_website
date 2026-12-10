@@ -349,3 +349,6 @@ api/wedding_guests.json
 api/wedding_photos/
 
 .vscode/
+
+# personal Claude Code settings
+.claude/settings.local.json

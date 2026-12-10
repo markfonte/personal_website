@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router";
 import {
   Alert,
   Avatar,
