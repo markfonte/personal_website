@@ -7,8 +7,7 @@
     "dependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
-        "@fontsource/cormorant-garamond": "^5.3.1",
-        "@fontsource/eb-garamond": "^5.3.1",
+        "@fontsource/jost": "^5.3.1",
         "@mui/icons-material": "^9.6.0",
         "@mui/lab": "^9.0.0-beta.11",
         "@mui/material": "^9.6.0",

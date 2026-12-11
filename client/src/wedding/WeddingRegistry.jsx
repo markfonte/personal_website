@@ -10,8 +10,8 @@ const styles = {
     alignItems: "center",
     gap: "16px",
   },
-  sike: {
-    fontWeight: "bold",
+  reveal: {
+    fontWeight: 500,
     // Focus only moves here so screen readers announce the reveal.
     outline: "none",
   },
@@ -19,11 +19,11 @@ const styles = {
 
 export default function WeddingRegistry() {
   const [revealed, setRevealed] = useState(false);
-  const sikeRef = useRef(null);
+  const revealRef = useRef(null);
 
   useEffect(() => {
     if (revealed) {
-      sikeRef.current.focus();
+      revealRef.current.focus();
     }
   }, [revealed]);
 
@@ -33,8 +33,8 @@ export default function WeddingRegistry() {
         {revealed ? (
           <>
             <Zoom in>
-              <Typography ref={sikeRef} tabIndex={-1} variant="h2" color="secondary" sx={styles.sike}>
-                SIKE!
+              <Typography ref={revealRef} tabIndex={-1} variant="h2" color="secondary" sx={styles.reveal}>
+                Just kidding!
               </Typography>
             </Zoom>
             <Typography variant="body1">

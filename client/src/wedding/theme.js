@@ -1,46 +1,42 @@
 import { createTheme } from "@mui/material/styles";
 import { keyframes } from "@emotion/react";
-import "@fontsource/cormorant-garamond/500.css";
-import "@fontsource/cormorant-garamond/600.css";
-import "@fontsource/eb-garamond/400.css";
-import "@fontsource/eb-garamond/400-italic.css";
-import "@fontsource/eb-garamond/500.css";
+import "@fontsource/jost/300.css";
+import "@fontsource/jost/400.css";
+import "@fontsource/jost/400-italic.css";
+import "@fontsource/jost/500.css";
 
 const fadeUp = keyframes`
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 `;
 
-// Blush & champagne, with a matching evening version for dark mode.
+// Rose, for Ellie Rose, with a matching evening version for dark mode.
 const palettes = {
   light: {
-    background: "#FBF6F1",
-    paper: "#FFFCF9",
-    text: "#4A3535",
-    textSecondary: "#6E5555",
-    accent: "#9C5B5F",
+    background: "#FBF5F4",
+    paper: "#FFFCFB",
+    text: "#3F282D",
+    textSecondary: "#6B4E54",
+    accent: "#B0354F",
     contrastText: "#FFFFFF",
-    border: "#EFD3CF",
+    border: "#F1D3D9",
   },
   dark: {
-    background: "#201719",
-    paper: "#2B2023",
-    text: "#F3E5DC",
-    textSecondary: "#CDB6AE",
-    accent: "#E2A6A8",
-    contrastText: "#201719",
-    border: "#5B4346",
+    background: "#1F1316",
+    paper: "#2A1B1F",
+    text: "#F7E8EA",
+    textSecondary: "#D2B5BB",
+    accent: "#F09AAB",
+    contrastText: "#1F1316",
+    border: "#5E3A42",
   },
 };
 
-const headingFont = '"Cormorant Garamond", Georgia, serif';
-const bodyFont = '"EB Garamond", Georgia, serif';
+const spacedCapitals = { textTransform: "uppercase", letterSpacing: "0.12em" };
 
 function buildTheme(mode) {
   const colors = palettes[mode];
   const accent = { main: colors.accent, contrastText: colors.contrastText };
-  // Cormorant's old-style numbers make a 1 look like an I, so headings use modern ones.
-  const heading = { fontFamily: headingFont, fontWeight: 500, fontVariantNumeric: "lining-nums" };
   return createTheme({
     palette: {
       mode,
@@ -51,16 +47,13 @@ function buildTheme(mode) {
       background: { default: colors.background, paper: colors.paper },
     },
     typography: {
-      fontFamily: bodyFont,
+      fontFamily: '"Jost", "Helvetica Neue", Arial, sans-serif',
       fontSize: 16,
-      h1: heading,
-      h2: heading,
-      h3: heading,
-      h4: heading,
-      h5: heading,
-      h6: { ...heading, fontWeight: 600 },
-      subtitle1: { fontFamily: headingFont, fontSize: "1.15rem" },
-      button: { textTransform: "none", fontSize: "1rem" },
+      h3: { fontWeight: 300 },
+      h4: { fontWeight: 300 },
+      h5: { ...spacedCapitals, fontWeight: 400, fontSize: "1.35rem" },
+      h6: { fontWeight: 500, fontSize: "1.15rem" },
+      button: { textTransform: "none", fontWeight: 500, letterSpacing: "0.03em" },
     },
     components: {
       MuiCard: {
@@ -81,7 +74,7 @@ function buildTheme(mode) {
         styleOverrides: { root: { borderRadius: 999, paddingLeft: 20, paddingRight: 20 } },
       },
       MuiTab: {
-        styleOverrides: { root: { fontFamily: headingFont, fontSize: "1.1rem", fontWeight: 500 } },
+        styleOverrides: { root: { ...spacedCapitals, fontSize: "0.85rem", fontWeight: 500 } },
       },
     },
   });
