@@ -23,6 +23,7 @@ import weddingCover from "../static/photos/wedding_cover.webp";
 import { weddingLogin, weddingPhotoUrl, weddingRequest } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav, { weddingPages } from "./WeddingNav.jsx";
+import Ornament from "./Ornament.jsx";
 
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
@@ -128,6 +129,7 @@ function WeddingHome() {
           subheader={home.location}
           sx={styles.coverTitle}
         />
+        <Ornament />
         {home.message ? (
           <CardContent>
             <Typography variant="body1" sx={styles.details}>
@@ -150,6 +152,11 @@ function WeddingEntry({ entry }) {
           slotProps={{ img: { loading: "lazy" } }}
           sx={styles.entryPhoto}
         />
+      ) : null}
+      {entry.photoCredit ? (
+        <Link variant="caption" color="text.secondary" href={entry.photoCredit.url}>
+          {entry.photoCredit.label}
+        </Link>
       ) : null}
       {entry.title ? <Typography variant="h6">{entry.title}</Typography> : null}
       {entry.subtitle ? (
@@ -184,6 +191,10 @@ function WeddingEntry({ entry }) {
 WeddingEntry.propTypes = {
   entry: PropTypes.shape({
     photo: PropTypes.string,
+    photoCredit: PropTypes.shape({
+      label: PropTypes.string,
+      url: PropTypes.string,
+    }),
     title: PropTypes.string,
     subtitle: PropTypes.string,
     address: PropTypes.string,
@@ -200,6 +211,7 @@ export function WeddingPage({ title, children }) {
     <Box sx={styles.page}>
       <Card raised className="large-card" sx={styles.sectionCard}>
         <CardHeader className="card-header" title={title} />
+        <Ornament />
         <CardContent>{children}</CardContent>
       </Card>
     </Box>
@@ -400,6 +412,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
           sx={styles.cover}
         />
         <CardHeader title="Ellie & Mark's Wedding" sx={styles.coverTitle} />
+        <Ornament />
         <CardContent>
           <Typography variant="body1" sx={styles.description}>
             Welcome! Please enter the password to continue. If you&#39;re stuck,

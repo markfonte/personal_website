@@ -28,6 +28,7 @@ import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
 import { isWeddingPath, weddingRequest } from './wedding/api.js';
+import { weddingThemes } from './wedding/theme.js';
 
 const baseRoutes = [
   { name: 'Home', path: '/', icon: <Home /> },
@@ -144,6 +145,19 @@ TopLeftControls.propTypes = {
 PrimaryNav.propTypes = {
   showWedding: PropTypes.bool.isRequired,
   theme: PropTypes.object.isRequired,
+};
+
+// The wedding pages have their own look, in the same light or dark mode as the rest of the site.
+function PageTheme({ siteTheme, isDarkTheme, children }) {
+  const { pathname } = useLocation();
+  const theme = isWeddingPath(pathname) ? weddingThemes[isDarkTheme ? 'dark' : 'light'] : siteTheme;
+  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+}
+
+PageTheme.propTypes = {
+  siteTheme: PropTypes.object.isRequired,
+  isDarkTheme: PropTypes.bool.isRequired,
+  children: PropTypes.node.isRequired,
 };
 
 const darkTheme = createTheme({
@@ -333,11 +347,11 @@ export default function App() {
 
   return (
     <StyledEngineProvider injectFirst>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <Box sx={styles.root}>
-          {rainbow ? <header style={styles.headerRoot} /> : null}
-          <Router>
+      <Router>
+        <PageTheme siteTheme={theme} isDarkTheme={theme === darkTheme}>
+          <CssBaseline />
+          <Box sx={styles.root}>
+            {rainbow ? <header style={styles.headerRoot} /> : null}
             <TopLeftControls
               isDarkTheme={theme === darkTheme}
               onToggleTheme={toggleTheme}
@@ -372,10 +386,10 @@ export default function App() {
             </Routes>
             <ScrollToTop />
             <Footer isDarkTheme={theme === darkTheme} />
-          </Router>
-        </Box>
-        {rainbow ? <footer style={styles.footerRoot} /> : null}
-      </ThemeProvider>
+          </Box>
+          {rainbow ? <footer style={styles.footerRoot} /> : null}
+        </PageTheme>
+      </Router>
     </StyledEngineProvider>
   );
 };

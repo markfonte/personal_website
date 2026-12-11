@@ -42,6 +42,8 @@
     {
       "title": "Example Museum",
       "subtitle": "Museum",
+      "photo": "example-museum.webp",
+      "photoCredit": { "label": "Photo: Example Photographer, CC BY 4.0", "url": "https://example.com" },
       "details": "Why guests might like it.",
       "link": { "label": "Website", "url": "https://example.com" }
     }
