@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Box, Button, Typography, Zoom } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
 import { WeddingPage } from "./Wedding.jsx";
+import { weddingPhotoUrl } from "./api.js";
+
+// Kept on the server with the other wedding photos, out of the public repo.
+const noGiftsPhoto = weddingPhotoUrl("no-gifts.webp");
 
 const styles = {
   page: {
@@ -14,6 +18,12 @@ const styles = {
     fontWeight: 500,
     // Focus only moves here so screen readers announce the reveal.
     outline: "none",
+  },
+  photo: {
+    width: "280px",
+    maxWidth: "100%",
+    height: "auto",
+    borderRadius: "6px",
   },
 };
 
@@ -43,6 +53,14 @@ export default function WeddingRegistry() {
             <Typography variant="body1">
               <em>Seriously... no gifts.</em>
             </Typography>
+            <Box
+              component="img"
+              src={noGiftsPhoto}
+              alt="Edna Mode from The Incredibles saying &quot;No gifts!&quot;"
+              width={560}
+              height={560}
+              sx={styles.photo}
+            />
           </>
         ) : (
           <Button
