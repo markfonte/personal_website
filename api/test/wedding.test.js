@@ -124,7 +124,7 @@ function jordanResponse(overrides = {}) {
       { id: 'jordan', attending: true, dietary: 'No peanuts' },
       { id: 'jordan-guest', attending: true, name: 'Taylor Guest', dietary: '' },
     ],
-    song: 'September',
+    songs: ['September'],
     note: 'Congrats!',
     ...overrides,
   };
@@ -171,7 +171,7 @@ test('finding a party matches whole names in any alphabet, ignoring case, accent
     id: 'alex-family',
     responded: false,
     note: '',
-    song: '',
+    songs: [],
     guests: [
       { id: 'alex', name: 'Álex Example', plusOne: false, attending: null, dietary: '' },
       { id: 'sam', name: "Sam O'Example", plusOne: false, attending: null, dietary: '' },
@@ -215,7 +215,7 @@ test('a party can save an RSVP and change it later', async () => {
 
   let party = (await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie })).json.party;
   assert.equal(party.responded, true);
-  assert.equal(party.song, 'September');
+  assert.deepEqual(party.songs, ['September']);
   assert.equal(party.note, 'Congrats!');
   assert.deepEqual(party.guests, [
     { id: 'jordan', name: 'Jordan Sample', plusOne: false, attending: true, dietary: 'No peanuts' },
@@ -334,7 +334,7 @@ test('the admin list is off when its password is unset or the same as the guest 
 
 test('the admin list shows every party, its answers and when they came in', async () => {
   const cookie = await login();
-  const anna = { partyId: 'anna-party', guests: [{ id: 'anna', attending: true, dietary: 'Vegetarian' }], song: 'Kalinka' };
+  const anna = { partyId: 'anna-party', guests: [{ id: 'anna', attending: true, dietary: 'Vegetarian' }], songs: ['Kalinka'] };
   assert.equal((await call('POST', '/rsvp', { body: anna, cookie })).status, 200);
 
   const res = await call('GET', '/admin/rsvps', { cookie: await adminLogin() });
@@ -348,7 +348,7 @@ test('the admin list shows every party, its answers and when they came in', asyn
     id: 'anna-party',
     responded: true,
     note: '',
-    song: 'Kalinka',
+    songs: ['Kalinka'],
     updated: 'checked above',
     guests: [{ id: 'anna', name: 'Анна Иванова', plusOne: false, attending: true, dietary: 'Vegetarian', aliases: [], updated: party.updated, needsName: false }],
   });
@@ -606,7 +606,7 @@ test('a guest who moves to their own party keeps their answer, and the note stay
   const left = parties.find((party) => party.id === 'jordan-party');
   assert.deepEqual(left.guests.map((guest) => guest.id), ['jordan']);
   assert.equal(left.note, 'Congrats!');
-  assert.equal(left.song, 'September');
+  assert.deepEqual(left.songs, ['September']);
 });
 
 test('when the last listed guest moves, the note, song and plus-one go along and the old party is gone', async () => {
@@ -624,8 +624,29 @@ test('when the last listed guest moves, the note, song and plus-one go along and
   ]);
   assert.equal(new Database(process.env.DB_PATH, { readonly: true })
     .prepare("SELECT COUNT(*) AS count FROM rsvp_parties WHERE partyid = 'jordan-party'").get().count, 0);
-  assert.equal(party.song, 'Kalinka\nSeptember');
+  assert.deepEqual(party.songs, ['Kalinka', 'September']);
   assert.equal(party.note, 'Congrats!');
+});
+
+test('joining two parties keeps up to three whole songs, without repeats, so the party can still RSVP', async () => {
+  const cookie = await login();
+  const link = (letter) => 'https://open.spotify.com/track/' + letter.repeat(22);
+  const respond = (party, songs) => call('POST', '/rsvp', {
+    cookie, body: { partyId: party.id, guests: party.guests.map(({ id }) => ({ id, attending: true })), songs },
+  });
+  const casey = partyOf((await change('add', { guests: [{ name: 'Casey Melody' }] })).parties, 'Casey Melody');
+  const riley = partyOf((await change('add', { guests: [{ name: 'Riley Rhythm' }] })).parties, 'Riley Rhythm');
+  assert.equal((await respond(casey, [link('a'), link('b')])).status, 200);
+  assert.equal((await respond(riley, [link('b'), link('c'), link('d')])).status, 200);
+
+  const { parties } = await change('edit', { guestId: riley.guests[0].id, partyId: casey.id });
+  const joined = partyOf(parties, 'Riley Rhythm');
+  assert.deepEqual(joined.songs, [link('a'), link('b'), link('c')]);
+  assert.equal((await respond(joined, joined.songs)).status, 200);
+
+  for (const guest of joined.guests) {
+    await change('remove', { guestId: guest.id });
+  }
 });
 
 test('a guest cannot move away from a party that shares one of their names', async () => {

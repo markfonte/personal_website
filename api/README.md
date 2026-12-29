@@ -34,6 +34,11 @@ The responses are also at `/ellie/admin`, behind a second password. Set `WEDDING
 
 That page can add, rename, move and remove guests, edit their nicknames, and set or clear an RSVP for them. Each change rewrites `wedding_guests.json`, so once the site is live, make changes there or start from the server's current copy. A guest who moves to another party keeps their answer. Removing a guest deletes it.
 
+## Song requests
+Each party can ask for up to 3 songs when they RSVP, with suggestions from Spotify as they type. This needs an app from the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), whose owner must have Spotify Premium. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env` and restart the API. Without them, or while Spotify is down, guests can still type a song themselves.
+
+Spotify's terms don't allow keeping song details, so a picked song is saved as only its link, and its title is looked up when it's shown. Once the songs are no longer needed, clear them by running `UPDATE rsvp_parties SET song = NULL;` on the database. The terms also require the Spotify logo next to song details, and don't allow giving song details to AI tools, so the tests use made-up songs.
+
 ## Test
 From `/api` directory:
 

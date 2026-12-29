@@ -15,6 +15,7 @@ import { PasswordForm, WeddingPage, loginErrorMessage } from "./Wedding.jsx";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
+import { SongList, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
 
 const styles = {
   intro: {
@@ -44,6 +45,14 @@ const styles = {
   },
   message: {
     whiteSpace: "pre-line",
+  },
+  partySongs: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+    width: "100%",
+    maxWidth: "520px",
+    textAlign: "left",
   },
   missingParty: {
     display: "flex",
@@ -161,13 +170,36 @@ Section.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-function PartyMessages({ parties, field }) {
+function PartySongs({ parties }) {
+  const [details] = useSongDetails(parties.flatMap((party) => party.songs), "admin/songs/find");
+  return (
+    <>
+      {parties
+        .filter((party) => party.songs.length > 0)
+        .map((party) => (
+          <Box key={party.id} sx={styles.partySongs}>
+            <SongList songs={party.songs} details={details} />
+            <Typography variant="body2" color="text.secondary">
+              from {joinNames(party.guests)}
+            </Typography>
+          </Box>
+        ))}
+      {Object.values(details).some(Boolean) ? <SpotifyLogo /> : null}
+    </>
+  );
+}
+
+PartySongs.propTypes = {
+  parties: PropTypes.arrayOf(partyShape).isRequired,
+};
+
+function PartyNotes({ parties }) {
   return parties
-    .filter((party) => party[field])
+    .filter((party) => party.note)
     .map((party) => (
       <Box key={party.id}>
         <Typography variant="body1" sx={styles.message}>
-          {field === "note" ? `“${party.note}”` : party.song}
+          “{party.note}”
         </Typography>
         <Typography variant="body2" color="text.secondary">
           from {joinNames(party.guests)}
@@ -176,9 +208,8 @@ function PartyMessages({ parties, field }) {
     ));
 }
 
-PartyMessages.propTypes = {
+PartyNotes.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
-  field: PropTypes.oneOf(["song", "note"]).isRequired,
 };
 
 function RsvpList({ parties, onPartiesChange }) {
@@ -259,14 +290,14 @@ function RsvpList({ parties, onPartiesChange }) {
       <Section title="Guest list">
         <WeddingGuestList parties={parties} shownParties={shown} onPartiesChange={onPartiesChange} />
       </Section>
-      {shown.some((party) => party.song) ? (
+      {shown.some((party) => party.songs.length > 0) ? (
         <Section title="Song requests">
-          <PartyMessages parties={newestFirst} field="song" />
+          <PartySongs parties={newestFirst} />
         </Section>
       ) : null}
       {shown.some((party) => party.note) ? (
         <Section title="Notes">
-          <PartyMessages parties={newestFirst} field="note" />
+          <PartyNotes parties={newestFirst} />
         </Section>
       ) : null}
     </WeddingPage>

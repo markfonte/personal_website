@@ -2,9 +2,10 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 const db = require('./index.js');
+const { trackLink } = require('../spotify.js');
 
 const GUESTS_FILE = process.env.WEDDING_GUESTS_FILE || path.join(__dirname, '..', 'wedding_guests.json');
-const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000, list: 20 };
+const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20 };
 
 function isOpen() {
   return fs.existsSync(GUESTS_FILE);
@@ -70,6 +71,10 @@ function getParty(partyId) {
   return readParties().find((party) => party.id === partyId) || null;
 }
 
+function savedSongs(row) {
+  return row && row.song ? row.song.split('\n') : [];
+}
+
 function withResponses(party) {
   const saved = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?').get(party.id);
   const rows = db.prepare('SELECT guestid, attending, name, dietary FROM rsvp_guests WHERE partyid = ?').all(party.id);
@@ -88,7 +93,7 @@ function withResponses(party) {
     id: party.id,
     responded: guests.some((guest) => guest.attending !== null),
     note: (saved && saved.note) || '',
-    song: (saved && saved.song) || '',
+    songs: savedSongs(saved),
     guests,
   };
 }
@@ -104,13 +109,30 @@ function readText(value, max) {
   return text.length <= max ? text : undefined;
 }
 
+// Songs are saved one per line. A Spotify song is saved as only its link, because
+// Spotify's terms don't allow keeping its details.
+function readSongs(value) {
+  if (value === undefined || value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const songs = value.map((item) => readText(item, LIMITS.song));
+  if (songs.includes(undefined)) {
+    return undefined;
+  }
+  const unique = new Set(songs.filter(Boolean).map((song) => trackLink(song) || song.replace(/\s+/g, ' ')));
+  return unique.size <= LIMITS.songs ? [...unique] : undefined;
+}
+
 function parseResponse(party, body) {
   if (!body || !Array.isArray(body.guests) || body.guests.length !== party.guests.length) {
     return null;
   }
   const note = readText(body.note, LIMITS.note);
-  const song = readText(body.song, LIMITS.song);
-  if (note === undefined || song === undefined) {
+  const songs = readSongs(body.songs);
+  if (note === undefined || songs === undefined) {
     return null;
   }
   const guests = [];
@@ -131,7 +153,7 @@ function parseResponse(party, body) {
       dietary: answer.attending && dietary ? dietary : null,
     });
   }
-  return { guests, note: note || null, song: song || null };
+  return { guests, note: note || null, song: songs.join('\n') || null };
 }
 
 function saveAnswer(partyId, answer) {
@@ -235,8 +257,9 @@ function moveAnswers(from, to, guests) {
   guests.forEach((guest) => move.run(to.id, guest.id));
   if (from.guests.length === 0) {
     const kept = select.get(to.id);
-    const join = (field) => [kept[field], old[field]].filter(Boolean).join('\n').slice(0, LIMITS[field]) || null;
-    db.prepare('UPDATE rsvp_parties SET note = ?, song = ? WHERE partyid = ?').run(join('note'), join('song'), to.id);
+    const note = [kept.note, old.note].filter(Boolean).join('\n').slice(0, LIMITS.note);
+    const songs = [...new Set([...savedSongs(kept), ...savedSongs(old)])].slice(0, LIMITS.songs);
+    db.prepare('UPDATE rsvp_parties SET note = ?, song = ? WHERE partyid = ?').run(note || null, songs.join('\n') || null, to.id);
     db.prepare('DELETE FROM rsvp_parties WHERE partyid = ?').run(from.id);
   }
 }

@@ -15,7 +15,7 @@ export const partyShape = PropTypes.shape({
   id: PropTypes.string.isRequired,
   updated: PropTypes.string,
   note: PropTypes.string.isRequired,
-  song: PropTypes.string.isRequired,
+  songs: PropTypes.arrayOf(PropTypes.string).isRequired,
   guests: PropTypes.arrayOf(guestShape).isRequired,
 });
 

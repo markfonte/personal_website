@@ -3,10 +3,12 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 var rsvp = require('../db/rsvp.js');
+var spotify = require('../spotify.js');
 var router = express.Router();
 
 const COOKIE_NAME = 'wedding_auth';
 const ADMIN_COOKIE_NAME = 'wedding_admin';
+const SONG_QUERY_MAX = 200;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const ADMIN_MS = 30 * 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
@@ -208,6 +210,26 @@ for (const [action, change] of Object.entries(guestChanges)) {
     res.json({ ok: true, parties: rsvp.report() });
   });
 }
+
+async function sendSongs(req, res) {
+  const links = req.body && req.body.links;
+  if (!Array.isArray(links) || links.some((link) => typeof link !== 'string')) {
+    return res.status(400).json({ ok: false });
+  }
+  res.json({ ok: true, songs: await spotify.findSongs(links) });
+}
+
+// Guests and admins sign in separately, so each gets a way to look up song details.
+router.post('/songs/find', requireAuth, sendSongs);
+router.post('/admin/songs/find', requireAdmin, sendSongs);
+
+router.post('/songs/search', requireAuth, async function (req, res) {
+  const text = req.body && req.body.text;
+  if (typeof text !== 'string' || !text.trim() || text.length > SONG_QUERY_MAX) {
+    return res.status(400).json({ ok: false });
+  }
+  res.json({ ok: true, songs: await spotify.searchSongs(text.trim()) });
+});
 
 router.get('/content', requireAuth, function (req, res) {
   res.json(contentResponse());

@@ -257,7 +257,7 @@ function RemoveGuestForm({ guest, party, onSaved, onCancel }) {
         Remove {guestName(guest)} from the guest list? This can&#39;t be undone.
         {guest.attending !== null ? " Their RSVP is deleted too." : ""}
         {lastListed && others.length > 0 ? " Their plus-one is removed too." : ""}
-        {lastListed && (party.song || party.note) ? " Any song request or note they left is deleted." : ""}
+        {lastListed && (party.songs.length > 0 || party.note) ? " Any song request or note they left is deleted." : ""}
       </Typography>
     </GuestForm>
   );

@@ -16,6 +16,7 @@ import {
 } from "@mui/material";
 import { LIMITS, weddingPhotoUrl, weddingPost } from "./api.js";
 import { WeddingPage } from "./Wedding.jsx";
+import SongPicker from "./WeddingSongs.jsx";
 
 const styles = {
   form: {
@@ -51,6 +52,21 @@ function attendingValue(attending) {
     return "";
   }
   return attending ? "yes" : "no";
+}
+
+// Says what's left to fill in, or returns nothing once the RSVP can be sent.
+function missingStep(guests, answers, noGifts) {
+  if (guests.some((guest) => answers[guest.id].attending === null)) {
+    return "Choose Attending or Not attending for each guest.";
+  }
+  const coming = guests.filter((guest) => answers[guest.id].attending);
+  if (coming.some((guest) => guest.plusOne && !answers[guest.id].name.trim())) {
+    return "Enter your guest's name.";
+  }
+  if (coming.length > 0 && !noGifts) {
+    return "Tick the no-gifts box to send your RSVP.";
+  }
+  return "";
 }
 
 function GuestAnswer({ guest, answer, autoFocus, onChange }) {
@@ -118,7 +134,8 @@ export default function WeddingRsvp() {
   const [name, setName] = useState("");
   const [party, setParty] = useState(null);
   const [answers, setAnswers] = useState({});
-  const [song, setSong] = useState("");
+  const [songs, setSongs] = useState([]);
+  const [songText, setSongText] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,7 +177,8 @@ export default function WeddingRsvp() {
           guest.id,
           { attending: guest.attending, name: guest.name, dietary: guest.dietary },
         ])));
-        setSong(data.party.song);
+        setSongs(data.party.songs);
+        setSongText("");
         setNote(data.party.note);
         setNoGifts(false);
         setStep("form");
@@ -175,12 +193,17 @@ export default function WeddingRsvp() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    // A song that was typed but not added still counts.
+    const typedSong = songText.trim();
+    const allSongs = typedSong && !songs.includes(typedSong) ? [...songs, typedSong] : songs;
+    setSongs(allSongs);
+    setSongText("");
     setError("");
     setBusy(true);
     weddingPost("rsvp", {
       partyId: party.id,
       guests: party.guests.map((guest) => ({ id: guest.id, ...answers[guest.id] })),
-      song,
+      songs: allSongs,
       note,
     })
       .then((response) => {
@@ -228,10 +251,7 @@ export default function WeddingRsvp() {
 
   if (step === "form") {
     const anyoneAttending = party.guests.some((guest) => answers[guest.id].attending);
-    const complete = (noGifts || !anyoneAttending) && party.guests.every((guest) => {
-      const answer = answers[guest.id];
-      return answer.attending !== null && !(guest.plusOne && answer.attending && !answer.name.trim());
-    });
+    const missing = missingStep(party.guests, answers, noGifts);
     return (
       <WeddingPage title="RSVP">
         <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
@@ -251,12 +271,8 @@ export default function WeddingRsvp() {
             />
           ))}
           <Divider />
-          <TextField
-            label="Song request (optional)"
-            value={song}
-            onChange={(event) => setSong(event.target.value)}
-            slotProps={{ htmlInput: { maxLength: LIMITS.song } }}
-          />
+          <SongPicker songs={songs} text={songText} onSongsChange={setSongs} onTextChange={setSongText} />
+          <Divider />
           <TextField
             multiline
             minRows={3}
@@ -279,11 +295,16 @@ export default function WeddingRsvp() {
             />
           ) : null}
           {error ? <Alert severity="error">{error}</Alert> : null}
+          {missing ? (
+            <Typography variant="body2" color="text.secondary" aria-live="polite">
+              {missing}
+            </Typography>
+          ) : null}
           <Box sx={styles.actions}>
             <Button color="secondary" onClick={startOver}>
               Not you?
             </Button>
-            <Button type="submit" variant="contained" color="secondary" disabled={busy || !complete}>
+            <Button type="submit" variant="contained" color="secondary" disabled={busy || Boolean(missing)}>
               Send RSVP
             </Button>
           </Box>
