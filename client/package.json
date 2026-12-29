@@ -7,14 +7,14 @@
     "dependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
-        "@fontsource/jost": "^5.3.1",
+        "@fontsource/jost": "^6.0.0",
         "@mui/icons-material": "^9.6.0",
         "@mui/lab": "^9.0.0-beta.11",
         "@mui/material": "^9.6.0",
         "prop-types": "^15.8.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "react-router": "^8.5.4"
+        "react-router": "^8.5.5"
     },
     "scripts": {
         "dev": "vite --port 3000",
@@ -24,10 +24,10 @@
         "lint": "eslint --fix"
     },
     "devDependencies": {
-        "@vitejs/plugin-react": "^6.3.1",
-        "eslint": "^10.16.0",
+        "@vitejs/plugin-react": "^6.4.0",
+        "eslint": "^10.17.0",
         "eslint-plugin-react": "^7.37.5",
-        "vite": "^8.4.2"
+        "vite": "^8.4.6"
     },
     "overrides": {
         "eslint-plugin-react": {
