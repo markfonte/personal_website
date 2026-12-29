@@ -196,14 +196,18 @@ router.get('/admin/rsvps', requireAdmin, function (req, res) {
   res.json({ ok: true, parties: rsvp.report() });
 });
 
-router.post('/admin/guests/name', requireAdmin, function (req, res) {
-  const result = rsvp.renameGuest(req.body && req.body.guestId, req.body && req.body.name);
-  if (result !== 'ok') {
-    const status = { invalid: 400, 'not-found': 404, taken: 409 }[result];
-    return res.status(status).json({ ok: false });
-  }
-  res.json({ ok: true, parties: rsvp.report() });
-});
+const guestChanges = { add: rsvp.addGuests, edit: rsvp.editGuest, remove: rsvp.removeGuest };
+const changeErrors = { invalid: 400, 'not-found': 404, taken: 409 };
+
+for (const [action, change] of Object.entries(guestChanges)) {
+  router.post('/admin/guests/' + action, requireAdmin, function (req, res) {
+    const { error, name } = change(req.body || {});
+    if (error) {
+      return res.status(changeErrors[error]).json({ ok: false, name });
+    }
+    res.json({ ok: true, parties: rsvp.report() });
+  });
+}
 
 router.get('/content', requireAuth, function (req, res) {
   res.json(contentResponse());

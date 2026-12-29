@@ -185,14 +185,16 @@ export default function WeddingRsvp() {
     })
       .then((response) => {
         if (!response.ok) {
-          throw new Error("failed");
+          throw new Error(response.status === 400 ? "changed" : "failed");
         }
         const photos = Array.isArray(content.photos) ? content.photos : [];
         setThanksPhoto(photos[Math.floor(Math.random() * photos.length)] || null);
         setParty({ ...party, responded: true });
         setStep("done");
       })
-      .catch(() => setError("Something went wrong, so your RSVP wasn't saved. Try again."))
+      .catch((err) => setError(err.message === "changed"
+        ? "Your invitation was just updated, so your RSVP wasn't saved. Choose \"Not you?\" and look up your name again."
+        : "Something went wrong, so your RSVP wasn't saved. Try again."))
       .finally(() => setBusy(false));
   };
 

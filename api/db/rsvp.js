@@ -1,9 +1,10 @@
+var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 const db = require('./index.js');
 
 const GUESTS_FILE = process.env.WEDDING_GUESTS_FILE || path.join(__dirname, '..', 'wedding_guests.json');
-const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000 };
+const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000, list: 20 };
 
 function isOpen() {
   return fs.existsSync(GUESTS_FILE);
@@ -42,10 +43,16 @@ function hasFullName(name) {
   return typeof name === 'string' && normalizeName(name).includes(' ');
 }
 
+function aliasesOf(guest) {
+  return [].concat(guest.aliases || []).filter((alias) => typeof alias === 'string');
+}
+
+function namesOf(guest) {
+  return [guest.name || ''].concat(aliasesOf(guest));
+}
+
 function partyHasName(party, wanted) {
-  return party.guests.some((guest) =>
-    [guest.name].concat(guest.aliases || []).some((known) => typeof known === 'string' && normalizeName(known) === wanted)
-  );
+  return party.guests.some((guest) => namesOf(guest).some((known) => normalizeName(known) === wanted));
 }
 
 // Only whole names match, so a guest the list knows by a first name alone
@@ -67,21 +74,22 @@ function withResponses(party) {
   const saved = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?').get(party.id);
   const rows = db.prepare('SELECT guestid, attending, name, dietary FROM rsvp_guests WHERE partyid = ?').all(party.id);
   const answers = new Map(rows.map((row) => [row.guestid, row]));
+  const guests = party.guests.map((guest) => {
+    const answer = answers.get(guest.id);
+    return {
+      id: guest.id,
+      name: guest.plusOne ? (answer && answer.name) || '' : guest.name,
+      plusOne: Boolean(guest.plusOne),
+      attending: answer ? Boolean(answer.attending) : null,
+      dietary: (answer && answer.dietary) || '',
+    };
+  });
   return {
     id: party.id,
-    responded: Boolean(saved),
+    responded: guests.some((guest) => guest.attending !== null),
     note: (saved && saved.note) || '',
     song: (saved && saved.song) || '',
-    guests: party.guests.map((guest) => {
-      const answer = answers.get(guest.id);
-      return {
-        id: guest.id,
-        name: guest.plusOne ? (answer && answer.name) || '' : guest.name,
-        plusOne: Boolean(guest.plusOne),
-        attending: answer ? Boolean(answer.attending) : null,
-        dietary: (answer && answer.dietary) || '',
-      };
-    }),
+    guests,
   };
 }
 
@@ -126,62 +134,250 @@ function parseResponse(party, body) {
   return { guests, note: note || null, song: song || null };
 }
 
+function saveAnswer(partyId, answer) {
+  db.prepare(`INSERT INTO rsvp_guests (guestid, partyid, attending, name, dietary) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(guestid) DO UPDATE SET partyid = excluded.partyid, attending = excluded.attending,
+    name = excluded.name, dietary = excluded.dietary, updated = CURRENT_TIMESTAMP`)
+    .run(answer.id, partyId, answer.attending ? 1 : 0, answer.name, answer.dietary);
+}
+
 const saveResponse = db.transaction((party, response) => {
   db.prepare(`INSERT INTO rsvp_parties (partyid, note, song) VALUES (?, ?, ?)
     ON CONFLICT(partyid) DO UPDATE SET note = excluded.note, song = excluded.song, updated = CURRENT_TIMESTAMP`)
     .run(party.id, response.note, response.song);
-  const saveGuest = db.prepare(`INSERT INTO rsvp_guests (guestid, partyid, attending, name, dietary) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(guestid) DO UPDATE SET partyid = excluded.partyid, attending = excluded.attending,
-    name = excluded.name, dietary = excluded.dietary, updated = CURRENT_TIMESTAMP`);
-  for (const guest of response.guests) {
-    saveGuest.run(guest.id, party.id, guest.attending ? 1 : 0, guest.name, guest.dietary);
-  }
+  response.guests.forEach((answer) => saveAnswer(party.id, answer));
 });
 
 // A plus-one is named when they RSVP, so only listed guests can be missing a name.
 function report() {
   const saved = db.prepare('SELECT updated FROM rsvp_parties WHERE partyid = ?');
+  const answered = new Map(db.prepare('SELECT guestid, updated FROM rsvp_guests').all().map((row) => [row.guestid, row.updated]));
   return readParties().map((party) => {
     const responses = withResponses(party);
     return {
       ...responses,
       updated: saved.get(party.id)?.updated || null,
-      guests: responses.guests.map((guest) => ({ ...guest, needsName: !guest.plusOne && !hasFullName(guest.name) })),
+      guests: responses.guests.map((guest, index) => ({
+        ...guest,
+        aliases: aliasesOf(party.guests[index]),
+        updated: answered.get(guest.id) || null,
+        needsName: !guest.plusOne && !hasFullName(guest.name),
+      })),
     };
   });
 }
 
-// Returns 'ok', or why the name wasn't saved: 'invalid', 'not-found' or 'taken'.
-function renameGuest(guestId, name) {
-  const text = readText(name, LIMITS.name);
-  if (!text || !hasFullName(text)) {
-    return 'invalid';
-  }
-  const parties = readParties();
-  const party = parties.find((item) => item.guests.some((guest) => guest.id === guestId && !guest.plusOne));
-  if (!party) {
-    return 'not-found';
-  }
-  const guest = party.guests.find((item) => item.id === guestId);
-  let aliases = guest.aliases;
-  // Other first names, like Tatiana for Tati, get the same last name once there is one.
-  if (!hasFullName(guest.name) && aliases !== undefined) {
-    const lastName = text.split(/\s+/).slice(1).join(' ');
-    aliases = [].concat(aliases).map((alias) =>
-      typeof alias === 'string' && alias.trim() && !hasFullName(alias) ? alias.trim() + ' ' + lastName : alias
-    );
-  }
-  // Lookups find nobody when a name matches two parties, so keep names unique across parties.
-  const names = [text].concat(aliases || []).filter((known) => typeof known === 'string');
-  if (parties.some((other) => other.id !== party.id && names.some((known) => partyHasName(other, normalizeName(known))))) {
-    return 'taken';
-  }
-  guest.name = text;
-  if (aliases !== undefined) {
-    guest.aliases = aliases;
-  }
-  writeParties(parties);
-  return 'ok';
+// The random ending keeps a new guest from picking up answers saved under an old id.
+function newId(name) {
+  return normalizeName(name).replace(/ /g, '-') + '-' + crypto.randomBytes(3).toString('hex');
 }
 
-module.exports = { isOpen, findParty, getParty, withResponses, parseResponse, saveResponse, report, renameGuest };
+function readName(value) {
+  const text = readText(value, LIMITS.name);
+  return text && normalizeName(text) ? text : undefined;
+}
+
+function readAliases(value) {
+  if (!Array.isArray(value) || value.length > LIMITS.list) {
+    return undefined;
+  }
+  const aliases = value.map((alias) => readText(alias, LIMITS.name));
+  return aliases.includes(undefined) ? undefined : aliases.filter(Boolean);
+}
+
+// Lookups only match whole names, so a first name alone, like Tatiana for Tati, gets the guest's last name.
+function setNames(guest, name, aliases) {
+  const lastName = hasFullName(name) ? name.split(/\s+/).slice(1).join(' ') : '';
+  guest.name = name;
+  guest.aliases = [...new Set(aliases.map((alias) => (lastName && !hasFullName(alias) ? alias + ' ' + lastName : alias)))];
+  if (guest.aliases.length === 0) {
+    delete guest.aliases;
+  }
+}
+
+// Lookups find nobody when a name matches two parties, so keep names unique across parties.
+function findTakenName(parties, party, guests) {
+  return guests.flatMap(namesOf).find((known) =>
+    hasFullName(known) && parties.some((other) => other !== party && partyHasName(other, normalizeName(known)))
+  );
+}
+
+// A plus-one can't be looked up, so any left without a listed guest leave with the last one.
+function takeOut(parties, party, guest) {
+  const listedGuestStays = party.guests.some((other) => other !== guest && !other.plusOne);
+  const leaving = listedGuestStays ? [guest] : party.guests;
+  party.guests = party.guests.filter((other) => !leaving.includes(other));
+  if (party.guests.length === 0) {
+    parties.splice(parties.indexOf(party), 1);
+  }
+  return leaving;
+}
+
+function findGuest(parties, guestId) {
+  const party = parties.find((item) => item.guests.some((guest) => guest.id === guestId));
+  return party ? { party, guest: party.guests.find((item) => item.id === guestId) } : {};
+}
+
+// Answers can only be saved for a party that has a row.
+function addPartyRow(partyId) {
+  db.prepare('INSERT INTO rsvp_parties (partyid) VALUES (?) ON CONFLICT DO NOTHING').run(partyId);
+}
+
+// Answers follow the guests who move. The note and song stay behind unless the old party is now empty.
+function moveAnswers(from, to, guests) {
+  const select = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?');
+  const old = select.get(from.id);
+  if (!old) {
+    return;
+  }
+  addPartyRow(to.id);
+  const move = db.prepare('UPDATE rsvp_guests SET partyid = ? WHERE guestid = ?');
+  guests.forEach((guest) => move.run(to.id, guest.id));
+  if (from.guests.length === 0) {
+    const kept = select.get(to.id);
+    const join = (field) => [kept[field], old[field]].filter(Boolean).join('\n').slice(0, LIMITS[field]) || null;
+    db.prepare('UPDATE rsvp_parties SET note = ?, song = ? WHERE partyid = ?').run(join('note'), join('song'), to.id);
+    db.prepare('DELETE FROM rsvp_parties WHERE partyid = ?').run(from.id);
+  }
+}
+
+// Either part of the answer can change on its own. No attending answer clears what was saved.
+function changeAnswer(party, guest, attending, dietary) {
+  const saved = db.prepare('SELECT attending, name, dietary FROM rsvp_guests WHERE guestid = ?').get(guest.id);
+  const next = attending === undefined && saved ? Boolean(saved.attending) : attending;
+  if (typeof next !== 'boolean') {
+    db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?').run(guest.id);
+    return;
+  }
+  addPartyRow(party.id);
+  saveAnswer(party.id, {
+    id: guest.id,
+    attending: next,
+    name: next && guest.plusOne && saved ? saved.name : null,
+    dietary: next ? (dietary === undefined && saved ? saved.dietary : dietary) || null : null,
+  });
+}
+
+// Fields left out stay undefined, so an edit can tell them from cleared ones.
+function readAnswer({ attending, dietary }) {
+  const text = dietary === undefined ? undefined : readText(dietary, LIMITS.dietary);
+  const valid = [undefined, null, true, false].includes(attending) && (dietary === undefined || text !== undefined);
+  return valid ? { attending, dietary: text } : undefined;
+}
+
+// The admin page's changes return {} once saved, or why they weren't: 'invalid', 'not-found',
+// or 'taken' with the name another party has. The list is saved last, so if that fails,
+// the transaction undoes any change to the answers.
+const addGuests = db.transaction(({ partyId, guests }) => {
+  if (!Array.isArray(guests) || guests.length > LIMITS.list) {
+    return { error: 'invalid' };
+  }
+  const added = guests.map((item) => {
+    const name = readName(item && item.name);
+    const aliases = readAliases((item && item.aliases) || []);
+    const answer = readAnswer(item || {});
+    if (!name || !aliases || !answer) {
+      return null;
+    }
+    const guest = { id: newId(name) };
+    setNames(guest, name, aliases);
+    return { guest, answer };
+  });
+  if (added.length === 0 || added.includes(null)) {
+    return { error: 'invalid' };
+  }
+  const parties = readParties();
+  let party = parties.find((item) => item.id === partyId);
+  if (!party) {
+    if (partyId) {
+      return { error: 'not-found' };
+    }
+    party = { id: newId(added[0].guest.name + ' party'), guests: [] };
+    parties.push(party);
+  }
+  const newGuests = added.map(({ guest }) => guest);
+  const name = findTakenName(parties, party, newGuests);
+  if (name) {
+    return { error: 'taken', name };
+  }
+  party.guests.push(...newGuests);
+  added.forEach(({ guest, answer }) => changeAnswer(party, guest, answer.attending, answer.dietary));
+  writeParties(parties);
+  return {};
+});
+
+// Only the fields sent change, so saving a name never overwrites an answer that came in meanwhile.
+// A partyId of null gives the guest their own party.
+const editGuest = db.transaction((change) => {
+  const parties = readParties();
+  const { party, guest } = findGuest(parties, change.guestId);
+  if (!party) {
+    return { error: 'not-found' };
+  }
+  const { partyId } = change;
+  const answer = readAnswer(change);
+  if (!answer) {
+    return { error: 'invalid' };
+  }
+  const { attending, dietary } = answer;
+
+  const renamed = change.name !== undefined || change.aliases !== undefined;
+  if (renamed) {
+    const name = change.name === undefined ? guest.name : readName(change.name);
+    const aliases = change.aliases === undefined ? aliasesOf(guest) : readAliases(change.aliases);
+    if (name === undefined || !aliases) {
+      return { error: 'invalid' };
+    }
+    setNames(guest, name, aliases);
+    delete guest.plusOne;
+  }
+
+  let target = party;
+  let leaving = [];
+  if (partyId !== undefined && partyId !== party.id) {
+    target = partyId === null ? { id: newId(guest.name + ' party'), guests: [] } : parties.find((item) => item.id === partyId);
+    if (!target) {
+      return { error: 'not-found' };
+    }
+    if (guest.plusOne) {
+      return { error: 'invalid' };
+    }
+    leaving = takeOut(parties, party, guest);
+    target.guests.push(...leaving);
+    if (partyId === null) {
+      parties.push(target);
+    }
+  }
+
+  const taken = (renamed || leaving.length > 0) && findTakenName(parties, target, [guest]);
+  if (taken) {
+    return { error: 'taken', name: taken };
+  }
+  if (leaving.length > 0) {
+    moveAnswers(party, target, leaving);
+  }
+  if (attending !== undefined || dietary !== undefined) {
+    changeAnswer(target, guest, attending, dietary);
+  }
+  writeParties(parties);
+  return {};
+});
+
+const removeGuest = db.transaction(({ guestId }) => {
+  const parties = readParties();
+  const { party, guest } = findGuest(parties, guestId);
+  if (!party) {
+    return { error: 'not-found' };
+  }
+  const forget = db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?');
+  takeOut(parties, party, guest).forEach((leaving) => forget.run(leaving.id));
+  if (party.guests.length === 0) {
+    db.prepare('DELETE FROM rsvp_parties WHERE partyid = ?').run(party.id);
+  }
+  writeParties(parties);
+  return {};
+});
+
+module.exports = {
+  isOpen, findParty, getParty, withResponses, parseResponse, saveResponse, report, addGuests, editGuest, removeGuest,
+};

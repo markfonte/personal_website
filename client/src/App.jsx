@@ -13,7 +13,7 @@ const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
 import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
-import { LightMode, DarkMode, Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
+import { LightMode, DarkMode, Home, Computer, Call, Wc, ArrowBack } from '@mui/icons-material';
 import {
   Typography,
   Tabs,
@@ -22,12 +22,13 @@ import {
   Box,
   Tooltip,
   IconButton,
+  Snackbar,
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
 import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
-import { isWeddingPath, weddingRequest } from './wedding/api.js';
+import { isWeddingPath, weddingPost, weddingRequest } from './wedding/api.js';
 import { weddingThemes } from './wedding/theme.js';
 
 const baseRoutes = [
@@ -115,6 +116,21 @@ ProfilePicture.propTypes = {
 function TopLeftControls({ isDarkTheme, onToggleTheme }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const onAdmin = pathname.startsWith('/ellie/admin');
+  const cornerLabel = onAdmin ? 'Back to wedding website' : "Back to Mark's site";
+
+  const leaveAdmin = () => {
+    weddingPost('admin/logout', {})
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('failed');
+        }
+        navigate('/ellie');
+      })
+      .catch(() => setLogoutFailed(true));
+  };
+
   return (
     <Box sx={styles.topLeftControls}>
       <Tooltip title={isDarkTheme ? 'enter Light Mode' : 'enter Dark Mode'} arrow>
@@ -123,16 +139,22 @@ function TopLeftControls({ isDarkTheme, onToggleTheme }) {
         </IconButton>
       </Tooltip>
       {isWeddingPath(pathname) ? (
-        <Tooltip title="Back to Mark's site" arrow>
+        <Tooltip title={cornerLabel} arrow>
           <IconButton
-            onClick={() => navigate('/')}
-            aria-label="Back to Mark's site"
+            onClick={onAdmin ? leaveAdmin : () => navigate('/')}
+            aria-label={cornerLabel}
             sx={styles.cornerButton}
           >
-            <Logout />
+            <ArrowBack />
           </IconButton>
         </Tooltip>
       ) : null}
+      <Snackbar
+        open={logoutFailed}
+        autoHideDuration={6000}
+        onClose={() => setLogoutFailed(false)}
+        message="Something went wrong, so you might still be logged in. Try again."
+      />
     </Box>
   );
 }

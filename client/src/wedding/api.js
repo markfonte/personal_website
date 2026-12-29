@@ -1,5 +1,5 @@
 // Matches the limits the API enforces in api/db/rsvp.js.
-export const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000 };
+export const LIMITS = { name: 100, dietary: 300, song: 200, note: 1000, list: 20 };
 
 export function isWeddingPath(pathname) {
   return pathname === "/wedding" || pathname === "/ellie" || pathname.startsWith("/ellie/");
@@ -36,4 +36,16 @@ export function weddingLogin(path, password) {
     }
     return response.json();
   });
+}
+
+// Resolves to the whole updated list, or throws an error whose message is ready to show.
+export async function changeGuests(action, body) {
+  const response = await weddingPost("admin/guests/" + action, body).catch(() => null);
+  const data = response ? await response.json().catch(() => ({})) : {};
+  if (data.ok) {
+    return data.parties;
+  }
+  throw new Error(data.name
+    ? `Another party already has the name ${data.name}.`
+    : "Something went wrong. Reload the page and try again.");
 }
