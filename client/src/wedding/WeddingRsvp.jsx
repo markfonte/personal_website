@@ -280,9 +280,9 @@ export default function WeddingRsvp() {
     }
   }, [form, party, step]);
 
-  // Pins this entry to its step, because the draft moves on to later ones.
+  // Pins this entry to the step it shows. Otherwise the next answer or a later draft could change it.
   useEffect(() => {
-    if (step !== "find" && !state?.step) {
+    if (step !== (state?.step ?? "find")) {
       navigate(".", { replace: true, state: { step } });
     }
   }, [navigate, state, step]);
