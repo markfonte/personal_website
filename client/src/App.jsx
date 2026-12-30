@@ -311,6 +311,12 @@ const styles = {
   },
 };
 
+// Keeps the part after the #, where an invitation link carries the password.
+function WeddingRedirect() {
+  const { hash } = useLocation();
+  return <Navigate to={{ pathname: '/ellie', hash }} replace />;
+}
+
 export default function App() {
   const [theme, setTheme] = useState(lightTheme);
   const [rainbow, setRainbow] = useState(false);
@@ -401,7 +407,7 @@ export default function App() {
                 <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="blog" element={<Blog />} />
-                <Route path="wedding" element={<Navigate to="/ellie" replace />} />
+                <Route path="wedding" element={<WeddingRedirect />} />
                 <Route
                   path="ellie/admin"
                   element={

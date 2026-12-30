@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router";
 import {
@@ -344,41 +344,56 @@ PasswordForm.propTypes = {
   onSubmit: PropTypes.func.isRequired,
 };
 
+function linkErrorMessage(error) {
+  return error.message === "unauthorized"
+    ? "That link didn't work. Enter the password from your invitation."
+    : loginErrorMessage(error);
+}
+
 export default function Wedding({ onAuthenticated = () => {} }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [content, setContent] = useState(null);
 
+  const enter = useCallback((data) => {
+    // Takes a link's password out of the address bar, so it isn't bookmarked or shared from there.
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    setContent(data);
+    setStatus("authed");
+    onAuthenticated();
+  }, [onAuthenticated]);
+
   useEffect(() => {
     document.title = "Ellie & Mark";
 
     const abortController = new window.AbortController();
+    // An invitation link can carry the password after a #, which browsers never send to the server.
+    const linkPassword = window.location.hash.slice(1);
     weddingLoad("content", abortController.signal)
-      .then((data) => {
-        setContent(data);
-        setStatus("authed");
-        onAuthenticated();
+      .catch((err) => {
+        // Someone who is already logged in keeps that login, whichever password it came from.
+        if (linkPassword && err.message === "unauthorized") {
+          return weddingLogin("login", linkPassword);
+        }
+        throw err;
       })
+      .then(enter)
       .catch((err) => {
         if (err.name === "AbortError") {
           return;
         }
-        setError(loadErrorMessage(err));
+        setError(linkPassword ? linkErrorMessage(err) : loadErrorMessage(err));
         setStatus("login");
       });
 
     return () => abortController.abort();
-  }, [onAuthenticated]);
+  }, [enter]);
 
   const handleLogin = (password) => {
     setError("");
     setStatus("submitting");
     weddingLogin("login", password)
-      .then((data) => {
-        setContent(data);
-        setStatus("authed");
-        onAuthenticated();
-      })
+      .then(enter)
       .catch((err) => {
         setError(loginErrorMessage(err));
         setStatus("login");

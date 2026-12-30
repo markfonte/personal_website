@@ -10,7 +10,7 @@ sudo apt install ruby
 ```
 
 ## Environment
-From `/api` directory, copy `.env.example` to `.env` and set `WEDDING_PASSWORD`. That value gates the wedding page at `/ellie`.
+From `/api` directory, copy `.env.example` to `.env` and set `WEDDING_PASSWORD`. That value gates the wedding page at `/ellie`. To send guests a link that logs them in, put the password after a `#`, like `https://mark.fonte.com/wedding#temporary`. This needs a password of only letters and numbers. Browsers don't send that part to the server, and the page takes it out of the address bar once it works. Someone who is already logged in keeps their login. Changing the password breaks every link already sent.
 
 Copy `wedding_content.example.json` to `wedding_content.json` and fill it in. It holds the wedding page content, which the API only sends after the password is entered. Keep real details out of git, because this repo is public. Each list key matches a page path such as `schedule` or `things-to-do`, and a page with no entries shows "Coming soon". An entry with only a `heading` starts a new group on its page. To give a page a name that shouldn't be in this repo, add it to `tabNames`. Changes show up without restarting the API.
 
