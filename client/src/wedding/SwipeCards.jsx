@@ -45,10 +45,23 @@ const styles = {
 };
 
 // A row of round stops above a row of cards. Picking a stop slides to its card, and swiping the cards moves the stops.
-// Without a start, it opens on the card this browser showed last.
-export default function SwipeCards({ id, label, items, start, stopSize = 48, line = false, renderStop, renderLabel, renderCard }) {
+// Without a start, it opens on the card this browser showed last. Something between the two can follow and change the card,
+// and start over when the open card's stop is picked again.
+export default function SwipeCards({
+  id,
+  label,
+  items,
+  start,
+  stopSize = 48,
+  line = false,
+  renderStop,
+  renderLabel,
+  renderBetween,
+  renderCard,
+}) {
   const [firstShown] = useState(() => start ?? Math.max(items.findIndex((item) => item.title === lastSeen(id)), 0));
   const [selected, setSelected] = useState(firstShown);
+  const [timesRepicked, setTimesRepicked] = useState(0);
   const cards = useRef(null);
   const last = items.length - 1;
   const { title } = items[selected];
@@ -78,7 +91,7 @@ export default function SwipeCards({ id, label, items, start, stopSize = 48, lin
 
   useLayoutEffect(() => {
     const card = cards.current.children[selected];
-    const fit = () => cards.current.style.setProperty("--card-height", card.offsetHeight + "px");
+    const fit = () => cards.current.style.setProperty("--card-height", card.getBoundingClientRect().height + "px");
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(card);
@@ -107,6 +120,7 @@ export default function SwipeCards({ id, label, items, start, stopSize = 48, lin
               disableRipple
               id={`${id}-tab-${index}`}
               aria-controls={`${id}-card-${index}`}
+              onClick={() => index === selected && setTimesRepicked(timesRepicked + 1)}
               sx={styles.tab}
               label={
                 <>
@@ -120,6 +134,7 @@ export default function SwipeCards({ id, label, items, start, stopSize = 48, lin
           ))}
         </Tabs>
       </StopRow>
+      {renderBetween?.(selected, scrollToCard, timesRepicked)}
       <Box ref={cards} sx={styles.cards} onScroll={handleScroll}>
         {items.map((item, index) => (
           <Box
@@ -131,7 +146,7 @@ export default function SwipeCards({ id, label, items, start, stopSize = 48, lin
             inert={index !== selected}
             sx={styles.card}
           >
-            {renderCard(item)}
+            {renderCard(item, scrollToCard)}
           </Box>
         ))}
       </Box>
@@ -148,5 +163,6 @@ SwipeCards.propTypes = {
   line: PropTypes.bool,
   renderStop: PropTypes.func.isRequired,
   renderLabel: PropTypes.func.isRequired,
+  renderBetween: PropTypes.func,
   renderCard: PropTypes.func.isRequired,
 };

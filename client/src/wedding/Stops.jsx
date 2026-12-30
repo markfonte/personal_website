@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { Box } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 
 const TOP = 12;
 
@@ -39,6 +39,12 @@ const styles = {
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
     ".Mui-focusVisible > &": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "3px" },
   },
+  textTop: {
+    textWrap: "balance",
+  },
+  textTitle: {
+    lineHeight: 1.3,
+  },
   // Only for a mouse, because a tap would leave the outline on after swiping away.
   hoverable: {
     "@media (hover: hover)": {
@@ -68,13 +74,30 @@ export const stopButton = {
 };
 
 // Shrinks labels on phones, so they fit side by side however many stops there are.
-export const fitLabel = (fontSize, count) => `min(${fontSize}, ${19 / count}vw)`;
+const fitLabel = (fontSize, count) => `min(${fontSize}, ${19 / count}vw)`;
 
 export const stopLabel = (count) => ({
   fontSize: { xs: fitLabel("0.75rem", count), sm: "0.9rem" },
   lineHeight: 1.25,
   textWrap: "balance",
 });
+
+// A small line above a bold one.
+export function StopText({ top, title, count }) {
+  const size = (variant) => ({ typography }) => ({ fontSize: fitLabel(typography[variant].fontSize, count) });
+  return (
+    <>
+      <Typography component="span" variant="body2" sx={[styles.textTop, size("body2")]}>{top}</Typography>
+      <Typography component="span" variant="h6" sx={[styles.textTitle, size("h6")]}>{title}</Typography>
+    </>
+  );
+}
+
+StopText.propTypes = {
+  top: PropTypes.string,
+  title: PropTypes.string.isRequired,
+  count: PropTypes.number.isRequired,
+};
 
 export function Stop({ size, reached, selected, children }) {
   return (

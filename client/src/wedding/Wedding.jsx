@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Navigate, Outlet, Route, Routes, useNavigate, useOutletContext } from "react-router";
 import {
@@ -9,7 +9,6 @@ import {
   CardContent,
   CardHeader,
   CardMedia,
-  Divider,
   IconButton,
   InputAdornment,
   Link,
@@ -26,7 +25,6 @@ import { coverPhoto } from "./coverPhoto.js";
 import LinkedText from "./LinkedText.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
-import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
 import PhotoWall from "./PhotoWall.jsx";
@@ -41,6 +39,7 @@ import WeddingStory from "./WeddingStory.jsx";
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
   schedule: lazy(() => import("./WeddingSchedule.jsx")),
+  hotels: lazy(() => import("./WeddingLodging.jsx")),
   "things-to-do": lazy(() => import("./WeddingThingsToDo.jsx")),
   faqs: lazy(() => import("./WeddingFaqs.jsx")),
   registry: lazy(() => import("./WeddingRegistry.jsx")),
@@ -137,22 +136,6 @@ const styles = {
   },
   description: {
     marginBottom: "16px",
-  },
-  entry: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "4px",
-  },
-  details: {
-    whiteSpace: "pre-line",
-  },
-  divider: {
-    marginTop: "24px",
-    marginBottom: "24px",
-  },
-  entryLink: {
-    marginTop: "8px",
   },
   form: {
     display: "flex",
@@ -299,52 +282,6 @@ function WeddingHome() {
   );
 }
 
-function WeddingEntry({ entry }) {
-  return (
-    <Box sx={styles.entry}>
-      {entry.title ? <Typography variant="h6" component="h3">{entry.title}</Typography> : null}
-      {entry.subtitle ? (
-        <Typography variant="subtitle1" color="text.secondary">
-          {entry.subtitle}
-        </Typography>
-      ) : null}
-      {entry.address ? (
-        <Link color="secondary" href={mapsUrl(entry.address)}>
-          {entry.address}
-        </Link>
-      ) : null}
-      {entry.details ? (
-        <Typography variant="body1" sx={styles.details}>
-          {entry.details}
-        </Typography>
-      ) : null}
-      {entry.link ? (
-        <Button
-          variant="outlined"
-          color="secondary"
-          href={entry.link.url}
-          sx={styles.entryLink}
-        >
-          {entry.link.label}
-        </Button>
-      ) : null}
-    </Box>
-  );
-}
-
-WeddingEntry.propTypes = {
-  entry: PropTypes.shape({
-    title: PropTypes.string,
-    subtitle: PropTypes.string,
-    address: PropTypes.string,
-    details: PropTypes.string,
-    link: PropTypes.shape({
-      label: PropTypes.string,
-      url: PropTypes.string,
-    }),
-  }).isRequired,
-};
-
 export function WeddingPage({ title, children }) {
   // The admin page has no guest content.
   const family = privateEvents(useOutletContext()?.content).length > 0;
@@ -363,30 +300,6 @@ export function WeddingPage({ title, children }) {
 WeddingPage.propTypes = {
   title: PropTypes.string.isRequired,
   children: PropTypes.node.isRequired,
-};
-
-function WeddingSection({ title, segment }) {
-  const { content } = useOutletContext();
-  const entries = Array.isArray(content[segment]) ? content[segment] : [];
-  return (
-    <WeddingPage title={title}>
-      {entries.length > 0 ? (
-        entries.map((entry, index) => (
-          <Fragment key={index}>
-            {index > 0 ? <Divider sx={styles.divider} /> : null}
-            <WeddingEntry entry={entry} />
-          </Fragment>
-        ))
-      ) : (
-        <Typography variant="body1">Coming soon.</Typography>
-      )}
-    </WeddingPage>
-  );
-}
-
-WeddingSection.propTypes = {
-  title: PropTypes.string.isRequired,
-  segment: PropTypes.string.isRequired,
 };
 
 // The site has two passwords, so a hidden username keeps password managers from saving one over the other.
@@ -537,16 +450,9 @@ export default function Wedding({ onAuthenticated = () => {} }) {
             <Routes>
               <Route element={<Outlet context={{ content, guest, setGuest, forgetGuest }} />}>
                 <Route index element={<WeddingHome />} />
-                {weddingPages.filter((page) => page.segment).map((page) => {
-                  const View = weddingViews[page.segment];
-                  return (
-                    <Route
-                      key={page.segment}
-                      path={page.segment}
-                      element={View ? <View /> : <WeddingSection title={page.name} segment={page.segment} />}
-                    />
-                  );
-                })}
+                {Object.entries(weddingViews).map(([segment, View]) => (
+                  <Route key={segment} path={segment} element={<View />} />
+                ))}
                 <Route path="*" element={<Navigate to="/ellie" replace />} />
               </Route>
             </Routes>

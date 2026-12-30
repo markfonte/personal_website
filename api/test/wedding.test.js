@@ -10,12 +10,14 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wedding-test-'));
 const contentFile = path.join(dir, 'content.json');
 const guestsFile = path.join(dir, 'guests.json');
 const photosDir = path.join(dir, 'photos');
+const mapFile = path.join(dir, 'map.json');
 process.env.WEDDING_PASSWORD = 'test-password';
 process.env.WEDDING_ADMIN_PASSWORD = 'test-admin-password';
 process.env.WEDDING_PRIVATE_PASSWORD = 'test-private-password';
 process.env.WEDDING_CONTENT_FILE = contentFile;
 process.env.WEDDING_GUESTS_FILE = guestsFile;
 process.env.WEDDING_PHOTOS_DIR = photosDir;
+process.env.WEDDING_MAP_FILE = mapFile;
 process.env.DB_PATH = path.join(dir, 'test.sqlite3');
 
 fs.writeFileSync(contentFile, JSON.stringify({
@@ -606,6 +608,18 @@ test('only image file names inside the photos folder are served', async () => {
   for (const file of ['..%2Fsecret.jpg', 'notes.txt']) {
     assert.equal((await call('GET', '/photos/' + file, { cookie })).status, 404, file);
   }
+});
+
+test('the map needs the password, and browsers check for a newer one', async () => {
+  const cookie = await login();
+  assert.equal((await call('GET', '/map', { cookie })).status, 404);
+
+  fs.writeFileSync(mapFile, '{"type":"FeatureCollection"}');
+  assert.equal((await call('GET', '/map')).status, 401);
+  const map = await call('GET', '/map', { cookie });
+  assert.equal(map.status, 200);
+  assert.equal(map.headers.get('cache-control'), 'private, no-cache');
+  assert.deepEqual(map.json, { type: 'FeatureCollection' });
 });
 
 test('the admin list needs the admin password, and nothing a guest has opens it', async () => {

@@ -18,6 +18,10 @@ On `home`, `message` is the welcome text under the RSVP button. It can link to p
 
 Entries on `schedule` are the events on its timeline, in order. Each needs a `title`, a `date` like `"2030-06-01"`, a `time` such as `"5:00 PM"` and a `venue`. An `address` adds a Directions button, and an `icon` can be `rings`, `drinks`, `party`, `home`, `swim` or `dinner`. `details`, `dressCode`, `food` and `parking` are optional notes, each with its own icon. A `parkingLink`, with a `label` and a `url`, adds a link to a page on this site after the `parking` note. To link straight to an event, give it an `id` like `"party"` and use `/ellie/schedule?open=party`. From the day of the first event, the page opens on the next one.
 
+Entries on `hotels` are the areas to stay in, on the Lodging page. Each needs a `title`, a `subtitle` such as `"Hotel"` to group them by, and an `icon` that is `house` or `hotel`. Optional parts are `details`, a short `badge`, `airportMinutes`, up to two `links` to find a place, and `picks`, a few places to look at, each with a `label` and a `url`. An entry without an `area` is the overview. It lists the areas that have a `bestFor`, a few words on why to pick one, like `"Near the party"`.
+
+That page also draws a 3D map from `wedding_map.json`, once that file exists. Without it, or on a device that can't draw it, the page shows only the cards. An entry's `area` is the id of an area on the map. To mark an event or a thing to do on the map, give it a `place` like `[-100.5, 40.5]`, with the longitude first. If its exact place should stay private, give it an `area` instead, and the map only lists it inside that area. The area's `areaNote` is a line of text below that list.
+
 On `faqs`, each heading is a topic with its own round button, so keep it short. Next to the `heading`, an `icon` can be `travel`, `clothes`, `car` or `rsvp`. Each question needs a `title` and `details`. An `address` adds a Directions button, and a `link` adds a button to a website or to a page on this site, such as `/ellie/rsvp`. To link straight to a question, give it an `id` like `"ride"` and use `/ellie/faqs?open=ride`. The `details` can also link to pages on this site, like `Join us for the [party](/ellie/schedule?open=party)!`.
 
 On `things-to-do` and `faqs`, an `app` shows a phone app and its store badges. It needs a `title`, a `subtitle`, a square `photo`, and its `appStore` and `googlePlay` links.
@@ -25,6 +29,15 @@ On `things-to-do` and `faqs`, an `app` shows a phone app and its store badges. I
 To show something to only some guests, add `"private": true` to its entry and set `WEDDING_PRIVATE_PASSWORD` in `.env`. Guests who log in with that password see the whole site plus the private entries, and the API leaves those entries out for everyone else. If any of those are `schedule` events, these guests also get a gold rose marked "Family" on every page, and the Home page has a button for each event still to come after "You're also invited to our". It opens that event on the Schedule, so give each one an `id` and pick titles that fit there. It stays off while it's unset or the same as another wedding password, and the API needs a restart after a change. A guest who already logged in with the regular password has to log out first. Photos aren't filtered, so give a private entry's photo a name nobody would guess.
 
 If those guests need a different answer from everyone else, add a `privateVersion` to the regular entry, with only the parts that change, like `"privateVersion": { "details": "<their answer>" }`. They see it in place of the regular one, and the API leaves it out for everyone else.
+
+## Wedding map
+`api/wedding_map.json` also stays out of git. It's a GeoJSON file, and the API only sends it to someone who is logged in. Guests' phones never contact a map company. Each feature has a `kind`:
+- `area` is a place to stay, with an `id`
+- `park`, `water`, `airport`, `runway`, `street`, `main` and `highway` draw the city
+- `building` is a 3D building, with a `height` in meters
+- `terminal` is the point where the routes from the airport start. The map needs one. An optional `name`, such as the airport's code, goes in labels like "~20 min from ABC".
+
+The page credits OpenStreetMap, so get the data from there.
 
 ## Wedding photos
 Put photos in an `api/wedding_photos/` folder, which also stays out of git. File names can use letters, numbers, `-` and `_`, and must end in `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`. Shrink photos to about 1600 pixels on the long side and strip their location data before uploading. Browsers keep each photo for a day, so give a changed photo a new file name. The API only sends photos to someone who is logged in.

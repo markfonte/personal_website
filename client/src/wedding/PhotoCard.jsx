@@ -85,6 +85,10 @@ const styles = {
     whiteSpace: "pre-line",
     textWrap: "pretty",
   },
+  // Keeps a short link on one line.
+  rowLink: {
+    display: "inline-block",
+  },
   buttons: {
     gridArea: "buttons",
     display: "flex",
@@ -103,7 +107,7 @@ export function CardRow({ Icon, link, children }) {
       {typeof children === "string" ? (
         <Typography sx={styles.lines}>
           {children}
-          {link ? <> <PageLink to={link.url}>{link.label}</PageLink></> : null}
+          {link ? <> <Box component="span" sx={styles.rowLink}><PageLink to={link.url}>{link.label}</PageLink></Box></> : null}
         </Typography>
       ) : <div>{children}</div>}
     </Box>
@@ -128,6 +132,15 @@ export function AddressLink({ address, href }) {
 AddressLink.propTypes = {
   address: PropTypes.string.isRequired,
   href: PropTypes.string.isRequired,
+};
+
+export function Credit({ label, url }) {
+  return <Link variant="caption" href={url} sx={styles.credit}>{label}</Link>;
+}
+
+Credit.propTypes = {
+  label: PropTypes.string.isRequired,
+  url: PropTypes.string.isRequired,
 };
 
 export default function PhotoCard({
@@ -161,9 +174,7 @@ export default function PhotoCard({
         )}
         {chips ? <Box sx={styles.chips}>{chips}</Box> : null}
         {photoCredit ? (
-          <Link variant="caption" href={photoCredit.url} sx={styles.credit}>
-            {photoCredit.label}
-          </Link>
+          <Credit {...photoCredit} />
         ) : null}
       </Box>
       <Box sx={styles.text}>

@@ -25,6 +25,7 @@
       "photo": "example-venue.webp",
       "venue": "Example Venue",
       "address": "123 Example Street, City, State",
+      "place": [-100.5, 40.5],
       "details": "Anything else guests should know.",
       "dressCode": "Dress code: casual.",
       "food": "Snacks will be served.",
@@ -54,11 +55,32 @@
   ],
   "hotels": [
     {
-      "title": "Example Hotel",
-      "subtitle": "10 minutes from the venue",
-      "address": "789 Example Road, City, State",
-      "details": "Room block name and the date to book by.",
-      "link": { "label": "Book a room", "url": "https://example.com" }
+      "title": "Overview",
+      "subtitle": "City",
+      "details": "Anything guests should know before they book."
+    },
+    {
+      "title": "Example Neighborhood",
+      "subtitle": "Airbnb",
+      "icon": "house",
+      "area": "example-neighborhood",
+      "areaNote": "The party is somewhere in this circle",
+      "bestFor": "Near the party",
+      "badge": "Our pick",
+      "airportMinutes": 20,
+      "details": "Why guests might like it.",
+      "links": [{ "label": "Find a house", "url": "https://example.com" }]
+    },
+    {
+      "title": "Example Downtown",
+      "subtitle": "Hotel",
+      "icon": "hotel",
+      "area": "example-downtown",
+      "bestFor": "Big hotels",
+      "airportMinutes": 15,
+      "details": "Why guests might like it.",
+      "links": [{ "label": "Find a hotel", "url": "https://example.com" }],
+      "picks": [{ "label": "Example Hotel", "url": "https://example.com" }]
     }
   ],
   "photos": [

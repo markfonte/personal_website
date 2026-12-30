@@ -3,7 +3,7 @@ import { Link as RouterLink } from "react-router";
 import { Button, Link } from "@mui/material";
 
 // Starts the next page at the top. Otherwise it would open as far down as this one was scrolled.
-const toTop = () => window.scrollTo(0, 0);
+export const toTop = () => window.scrollTo(0, 0);
 
 export default function PageButton({ to, variant = "outlined", color = "secondary", children }) {
   return (
