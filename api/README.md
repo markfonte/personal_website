@@ -63,6 +63,7 @@ Before adding the guest list on a server, create the RSVP tables once. From `/ap
 sqlite3 var/personal_website.sqlite3 < sql/update_nov_8_2026.sql
 sqlite3 var/personal_website.sqlite3 < sql/update_dec_29_2026.sql
 sqlite3 var/personal_website.sqlite3 < sql/update_dec_30_2026.sql
+sqlite3 var/personal_website.sqlite3 < sql/update_dec_30_2026_roses.sql
 ```
 
 To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- --csv` for a spreadsheet.
@@ -70,6 +71,13 @@ To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- -
 The responses are also at `/ellie/admin`, behind its own password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. A login there lasts a year. Until then, the wedding pages show an extra button in the top left corner that opens the admin page. Logging out on any wedding page ends both logins.
 
 That page can add, rename, move and remove guests, edit their nicknames, and set or clear their answer to each event. A guest needs an answer for the wedding itself before the other events, and clearing it clears the rest. Each change rewrites `wedding_guests.json`, so once the site is live, make changes there or start from the server's current copy. A guest who moves to another party keeps their answer. Removing a guest deletes it.
+
+## Roses
+Once a party has responded, a small game at the bottom of the RSVP page lets guests tap to send as many roses as they like, earn titles and see a leaderboard. The titles are in `client/src/wedding/roseTitles.js`. One tap in 50 sends a blue rose, which counts as 10.
+
+Roses are anonymous unless a guest chooses to show their name. Any guest can look up any other, so each browser's roses are counted under a random id in a `wedding_roses` cookie, and the guest's id is only saved with them while their name shows. Showing or hiding it covers their roses from every device. Someone could still look up another guest and send roses in their name. To make one guest's roses anonymous, run `UPDATE rose_senders SET guestid = NULL WHERE guestid = '<guest id>';` on the database. To start over, run `DELETE FROM rose_senders;`.
+
+If the `rose_senders` table is missing or the API can't be reached, the RSVP page leaves the game out.
 
 ## Song requests
 Each party with someone attending can ask for up to 3 songs when they RSVP, with suggestions from Spotify as they type. This needs an app from the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), whose owner must have Spotify Premium. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env` and restart the API. Without them, or while Spotify is down, guests can still type a song themselves.

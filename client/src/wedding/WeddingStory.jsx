@@ -2,12 +2,10 @@ import { useId } from "react";
 import PropTypes from "prop-types";
 import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from "@mui/material";
 import { ExpandMore } from "@mui/icons-material";
-import { alpha } from "@mui/material/styles";
+import { accordionPanel } from "./accordionPanel.js";
 import { weddingPhotoUrl } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import { joinLastWords } from "./textLinks.js";
-
-const tint = (amount) => ({ palette }) => alpha(palette.secondary.main, amount);
 
 const styles = {
   root: {
@@ -18,27 +16,6 @@ const styles = {
     width: "100%",
     maxWidth: "68ch",
     marginTop: "8px",
-  },
-  accordion: {
-    width: "100%",
-    border: 1,
-    borderColor: "divider",
-    // Doubled to win over the accordion's own corners.
-    "&&": { borderRadius: "12px" },
-    overflow: "hidden",
-    "&::before": { display: "none" },
-    "& .MuiAccordionSummary-root": {
-      minHeight: "68px",
-      backgroundColor: tint(0.08),
-      "&:hover": { backgroundColor: tint(0.14) },
-      "&.Mui-focusVisible": {
-        borderRadius: "12px",
-        outline: "2px solid",
-        outlineOffset: "-4px",
-      },
-    },
-    // App.css puts the arrow in the corner.
-    "&& .MuiAccordionSummary-expandIconWrapper": { top: "22px", right: "16px", color: "secondary.main" },
   },
   title: {
     display: "flex",
@@ -132,7 +109,7 @@ export default function WeddingStory({ title, parts, signOff, lastPhoto }) {
   const id = useId();
   return (
     <Box sx={styles.root}>
-      <Accordion disableGutters elevation={0} slotProps={accordionSlotProps} sx={styles.accordion}>
+      <Accordion disableGutters elevation={0} slotProps={accordionSlotProps} sx={accordionPanel}>
         <AccordionSummary id={`${id}-title`} aria-controls={`${id}-story`} expandIcon={<ExpandMore />}>
           <Typography component="span" variant="h6" sx={styles.title}><Rose size={26} />{title}</Typography>
         </AccordionSummary>

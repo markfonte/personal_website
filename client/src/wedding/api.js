@@ -1,5 +1,5 @@
-// Matches the limits the API enforces in api/db/rsvp.js.
-export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20 };
+// Matches the limits the API enforces in api/db/rsvp.js, and for roses in api/routes/wedding.js.
+export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20, roses: 100 };
 
 export function isWeddingPath(pathname) {
   return /^\/(ellie|wedding)(\/|$)/i.test(pathname);
@@ -16,8 +16,9 @@ export function weddingPhotoUrl(file) {
   return import.meta.env.VITE_API_URL + "wedding/photos/" + encodeURIComponent(file);
 }
 
-export function weddingPost(path, body) {
+export function weddingPost(path, body, options) {
   return weddingRequest(path, {
+    ...options,
     method: "post",
     headers: {
       "Content-Type": "application/json",

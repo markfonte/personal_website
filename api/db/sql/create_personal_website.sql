@@ -326,3 +326,12 @@ CREATE TABLE rsvp_events
     PRIMARY KEY(guestid, event),
     FOREIGN KEY(guestid) REFERENCES rsvp_guests(guestid) ON DELETE CASCADE
 );
+
+-- One row per browser that has sent roses, under a random id. The guest id is only there
+-- while the guest shows their name, so anonymous roses can't be traced to anyone.
+CREATE TABLE rose_senders
+(
+    senderid VARCHAR(36) PRIMARY KEY,
+    guestid VARCHAR(100),
+    roses INTEGER NOT NULL
+);

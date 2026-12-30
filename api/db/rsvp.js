@@ -86,6 +86,10 @@ function findById(guestId) {
   return findGuest(readParties(), guestId);
 }
 
+function guestNames() {
+  return new Map(readParties().flatMap((party) => party.guests).map((guest) => [guest.id, guest.name]));
+}
+
 function getParty(partyId) {
   return readParties().find((party) => party.id === partyId) || null;
 }
@@ -460,6 +464,6 @@ const removeGuest = db.transaction(({ guestId }) => {
 });
 
 module.exports = {
-  isOpen, findByName, findById, getParty, guestView, parseResponse, saveResponse, report,
+  isOpen, findByName, findById, guestNames, getParty, guestView, parseResponse, saveResponse, report,
   addGuests, editGuest, removeGuest,
 };

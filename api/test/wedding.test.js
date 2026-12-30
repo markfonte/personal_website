@@ -235,7 +235,8 @@ test('logging out ends the guest and admin logins and forgets the guest', async 
   const res = await call('POST', '/logout', { cookie: `${await login()}; ${await adminLogin()}` });
   assert.equal(res.status, 200);
   const cleared = res.headers.getSetCookie();
-  assert.deepEqual(cleared.map((cookie) => cookie.split('=')[0]), ['wedding_auth', 'wedding_guest', 'wedding_admin']);
+  const names = cleared.map((cookie) => cookie.split('=')[0]);
+  assert.deepEqual(names, ['wedding_auth', 'wedding_guest', 'wedding_roses', 'wedding_admin']);
   for (const cookie of cleared) {
     assert.match(cookie, /^\w+=;.*Expires=Thu, 01 Jan 1970/);
   }
@@ -600,6 +601,152 @@ test('RSVP stays closed until the guest list exists', async () => {
   } finally {
     fs.renameSync(guestsFile + '.hidden', guestsFile);
   }
+});
+
+// Looks up a guest in a new browser, and returns a way to get or send roses from it.
+async function roseSender(name) {
+  const cookies = new Map([(await login()).split('=')]);
+  const send = async (method, route, body) => {
+    const cookie = [...cookies].map((pair) => pair.join('=')).join('; ');
+    const res = await call(method, route, { body, cookie });
+    res.headers.getSetCookie().forEach((line) => cookies.set(...line.split(';')[0].split('=')));
+    return res;
+  };
+  const find = (guest) => send('POST', '/rsvp/find', { name: guest, remember: true });
+  await find(name);
+  return {
+    cookies,
+    find,
+    forget: () => send('POST', '/rsvp/forget'),
+    standings: async () => (await send('GET', '/roses')).json,
+    give: async (count, named) => (await send('POST', '/roses', { count, named })).json,
+  };
+}
+
+function clearRoses() {
+  const db = new Database(process.env.DB_PATH);
+  db.exec('DELETE FROM rose_senders');
+  db.close();
+}
+
+function savedRoses() {
+  const db = new Database(process.env.DB_PATH, { readonly: true });
+  const rows = db.prepare('SELECT guestid, roses FROM rose_senders ORDER BY roses').all();
+  db.close();
+  return rows;
+}
+
+test('roses need the password, and a sensible count', async () => {
+  clearRoses();
+  assert.equal((await call('GET', '/roses')).status, 401);
+  assert.equal((await call('POST', '/roses', { body: { count: 1 } })).status, 401);
+  const cookie = await login();
+  const invalid = [
+    undefined, {}, { named: true }, { count: -1 }, { count: 1.5 }, { count: 101 }, { count: '1' },
+    { count: 1, named: 'yes' }, { count: 1, named: null },
+  ];
+  for (const body of invalid) {
+    assert.equal((await call('POST', '/roses', { body, cookie })).status, 400, JSON.stringify(body));
+  }
+  assert.deepEqual(savedRoses(), []);
+});
+
+test('roses add up, and anonymous ones are combined without saying who sent them, even in the database', async () => {
+  clearRoses();
+  const alex = await roseSender('Alex Example');
+  const jordan = await roseSender('Jordan Sample');
+  assert.deepEqual(await alex.standings(), { ok: true, total: 0, mine: 0, named: false, leaders: [] });
+  await alex.give(3);
+  await alex.give(4);
+  const standings = await jordan.give(5);
+  assert.deepEqual(standings, {
+    ok: true, total: 12, mine: 5, named: false, leaders: [{ name: null, roses: 12, mine: false }],
+  });
+  assert.equal((await alex.standings()).mine, 7);
+  assert.deepEqual(savedRoses(), [{ guestid: null, roses: 5 }, { guestid: null, roses: 7 }]);
+});
+
+test('adding a name moves earlier roses to it, and taking it off makes them all anonymous again', async () => {
+  clearRoses();
+  const alex = await roseSender('Alex Example');
+  const jordan = await roseSender('Jordan Sample');
+  await alex.give(10);
+  await jordan.give(4);
+  assert.deepEqual(await alex.give(0, true), {
+    ok: true, total: 14, mine: 10, named: true,
+    leaders: [{ name: 'Álex Example', roses: 10, mine: true }, { name: null, roses: 4, mine: false }],
+  });
+  assert.deepEqual((await jordan.standings()).leaders.map((leader) => leader.mine), [false, false]);
+  assert.equal((await alex.give(1)).leaders[0].roses, 11);
+  const hidden = await alex.give(0, false);
+  assert.equal(hidden.named, false);
+  assert.equal(hidden.mine, 11);
+  assert.deepEqual(hidden.leaders, [{ name: null, roses: 15, mine: false }]);
+});
+
+test('showing or hiding a name covers every device, and looking a guest up never reveals anonymous roses', async () => {
+  clearRoses();
+  const phone = await roseSender('Alex Example');
+  const laptop = await roseSender('Alex Example');
+  const seenOn = async (device) => {
+    const { mine, named, leaders } = await device.standings();
+    return { mine, named, leaders: leaders.map(({ name, roses }) => [name, roses]) };
+  };
+  await phone.give(10);
+  assert.deepEqual(await seenOn(laptop), { mine: 0, named: false, leaders: [[null, 10]] });
+
+  await laptop.give(5);
+  await phone.give(0, true);
+  assert.deepEqual(await seenOn(laptop), { mine: 15, named: true, leaders: [['Álex Example', 10], [null, 5]] });
+  await laptop.give(1);
+  assert.deepEqual(await seenOn(phone), { mine: 16, named: true, leaders: [['Álex Example', 16]] });
+
+  await laptop.give(0, false);
+  assert.deepEqual(await seenOn(phone), { mine: 10, named: false, leaders: [[null, 16]] });
+  await phone.give(1);
+  assert.deepEqual(await seenOn(phone), { mine: 11, named: false, leaders: [[null, 17]] });
+});
+
+test('whoever uses the browser next starts with no roses, and never sends any as the last guest', async () => {
+  clearRoses();
+  const browser = await roseSender('Alex Example');
+  await browser.give(10, true);
+  await browser.find('Jordan Sample');
+  assert.equal((await browser.standings()).mine, 10);
+
+  await browser.forget();
+  // Sent just before, but arriving after.
+  await browser.give(1, true);
+  await browser.find('Jordan Sample');
+  const fresh = await browser.standings();
+  assert.equal(fresh.mine, 0);
+  assert.equal(fresh.named, false);
+  const leaders = (await browser.give(2, true)).leaders.map(({ name, roses }) => [name, roses]);
+  assert.deepEqual(leaders, [['Álex Example', 10], ['Jordan Sample', 2], [null, 1]]);
+
+  // A guest cookie can end before the roses one does.
+  browser.cookies.delete('wedding_guest');
+  await browser.find('Taylor Guest');
+  assert.equal((await browser.standings()).mine, 0);
+});
+
+test('roses from a guest who left the list count as anonymous', async () => {
+  clearRoses();
+  const db = new Database(process.env.DB_PATH);
+  db.exec("INSERT INTO rose_senders (senderid, guestid, roses) VALUES ('gone', 'long-gone', 5), ('unnamed', NULL, 2)");
+  db.close();
+  const alex = await roseSender('Alex Example');
+  assert.deepEqual((await alex.standings()).leaders, [{ name: null, roses: 7, mine: false }]);
+});
+
+test('without a remembered guest, roses are anonymous even if a name is asked for', async () => {
+  clearRoses();
+  const alex = await roseSender('Alex Example');
+  await alex.give(2, true);
+  alex.cookies.set('wedding_guest', 'long-gone');
+  const standings = await alex.give(1, true);
+  assert.equal(standings.named, false);
+  assert.deepEqual(standings.leaders, [{ name: null, roses: 3, mine: false }]);
 });
 
 test('photos need the password', async () => {

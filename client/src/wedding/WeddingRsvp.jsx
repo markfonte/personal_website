@@ -24,6 +24,7 @@ import { answerTo, askedEvents, askedEventShape, isAnswered, isAnyoneComing } fr
 import { BLANK_FORM, changesIn, draftToOpen, fittingStep, formFor, hasChanges, stepsToWalk } from "./rsvpSteps.js";
 import { plainSong } from "./songLinks.js";
 import { Greeting, WeddingPage } from "./Wedding.jsx";
+import RoseGame from "./WeddingRoses.jsx";
 import RsvpStops from "./WeddingRsvpStops.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
 import RsvpThanks from "./WeddingRsvpThanks.jsx";
@@ -415,6 +416,7 @@ export default function WeddingRsvp() {
               RSVP for someone else
             </Button>
           </Box>
+          <RoseGame />
         </Box>
       </WeddingPage>
     );
@@ -444,6 +446,7 @@ export default function WeddingRsvp() {
               RSVP for someone else
             </Button>
           </Box>
+          <RoseGame />
         </Box>
       </WeddingPage>
     );

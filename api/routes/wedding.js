@@ -2,6 +2,7 @@ var express = require('express');
 var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
+var roses = require('../db/roses.js');
 var rsvp = require('../db/rsvp.js');
 var spotify = require('../spotify.js');
 var router = express.Router();
@@ -9,6 +10,7 @@ var router = express.Router();
 const COOKIE_NAME = 'wedding_auth';
 const ADMIN_COOKIE_NAME = 'wedding_admin';
 const GUEST_COOKIE_NAME = 'wedding_guest';
+const ROSES_COOKIE_NAME = 'wedding_roses';
 const SONG_QUERY_MAX = 200;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const GUEST_MS = 120 * 24 * 60 * 60 * 1000;
@@ -19,6 +21,8 @@ const PHOTOS_DIR = process.env.WEDDING_PHOTOS_DIR || path.join(__dirname, '..', 
 const MAP_FILE = process.env.WEDDING_MAP_FILE || path.join(__dirname, '..', 'wedding_map.json');
 const SEEN_PAGE = /^[a-z0-9-]{1,30}$/;
 const SEEN_ITEM_MAX = 200;
+const ROSES_MAX = 100;
+const SENDER_ID = /^[0-9a-f-]{36}$/;
 const PHOTO_FILE = /^[\w-]+\.(jpe?g|png|webp|gif)$/i;
 const loginAttempts = new Map();
 
@@ -243,6 +247,11 @@ function checkPassword(req, res, passwords, scope, simplify = (password) => pass
   return match;
 }
 
+function forgetGuest(req, res) {
+  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  res.clearCookie(ROSES_COOKIE_NAME, cookieOptions(req));
+}
+
 function adminCookieOptions(req) {
   return { ...cookieOptions(req), sameSite: 'strict' };
 }
@@ -261,7 +270,7 @@ router.post('/login', function (req, res) {
 
 router.post('/logout', function (req, res) {
   res.clearCookie(COOKIE_NAME, cookieOptions(req));
-  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  forgetGuest(req, res);
   res.clearCookie(ADMIN_COOKIE_NAME, adminCookieOptions(req));
   res.json({ ok: true });
 });
@@ -352,6 +361,8 @@ router.post('/rsvp/find', requireAuth, function (req, res) {
     response.guest = rememberedGuest(readCookie(req, GUEST_COOKIE_NAME), visibleEvents);
     if (!response.guest) {
       res.cookie(GUEST_COOKIE_NAME, guest.id, { ...cookieOptions(req), maxAge: GUEST_MS });
+      // Roses sent from here before were someone else's.
+      res.clearCookie(ROSES_COOKIE_NAME, cookieOptions(req));
       response.guest = { name: guest.name, party: response.party };
     }
   }
@@ -359,7 +370,7 @@ router.post('/rsvp/find', requireAuth, function (req, res) {
 });
 
 router.post('/rsvp/forget', function (req, res) {
-  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  forgetGuest(req, res);
   res.json({ ok: true });
 });
 
@@ -372,6 +383,36 @@ router.post('/rsvp', requireAuth, function (req, res) {
   }
   rsvp.saveResponse(party, response);
   res.json({ ok: true, party: rsvp.guestView(party, visibleEvents) });
+});
+
+// A random id, so roses are anonymous until their sender adds a name.
+function roseSender(req, res) {
+  const saved = readCookie(req, ROSES_COOKIE_NAME);
+  if (SENDER_ID.test(saved)) {
+    return saved;
+  }
+  const senderId = crypto.randomUUID();
+  res.cookie(ROSES_COOKIE_NAME, senderId, { ...cookieOptions(req), maxAge: GUEST_MS });
+  return senderId;
+}
+
+function rememberedId(req) {
+  return rsvp.findById(readCookie(req, GUEST_COOKIE_NAME)).guest?.id ?? null;
+}
+
+router.get('/roses', requireAuth, function (req, res) {
+  res.json({ ok: true, ...roses.standings(roseSender(req, res), rememberedId(req)) });
+});
+
+router.post('/roses', requireAuth, function (req, res) {
+  const { count, named } = req.body || {};
+  if (!Number.isInteger(count) || count < 0 || count > ROSES_MAX || ![undefined, true, false].includes(named)) {
+    return res.status(400).json({ ok: false });
+  }
+  const senderId = roseSender(req, res);
+  const guestId = rememberedId(req);
+  roses.send(senderId, guestId, count, named);
+  res.json({ ok: true, ...roses.standings(senderId, guestId) });
 });
 
 // Only a file that was found gets cached, so one uploaded later still shows up.
