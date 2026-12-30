@@ -18,7 +18,7 @@ import {
 import { Add, Edit } from "@mui/icons-material";
 import { getCookie, setCookie } from "../shared/util/Cookies.js";
 import { AddGuestsForm, EditGuestForm } from "./WeddingGuestForms.jsx";
-import { answers, guestName, guestShape, partyShape } from "./guests.js";
+import { answers, eventShape, guestName, guestShape, partyShape } from "./guests.js";
 
 const styles = {
   controls: {
@@ -91,7 +91,7 @@ function formatDate(updated) {
   });
 }
 
-function GuestRow({ guest, party, parties, onSaved }) {
+function GuestRow({ guest, party, parties, events, onSaved }) {
   const [editing, setEditing] = useState(false);
   const editButton = useRef(null);
 
@@ -120,6 +120,11 @@ function GuestRow({ guest, party, parties, onSaved }) {
               Dietary: {guest.dietary}
             </Typography>
           ) : null}
+          {events.filter(({ id }) => id in guest.events).map(({ id, title }) => (
+            <Typography key={id} component="div" variant="caption" color="text.secondary">
+              {title}: {guest.events[id] ? "Attending" : "Not attending"}
+            </Typography>
+          ))}
         </TableCell>
         <TableCell sx={styles.answerCell}>
           {guest.attending === null ? (
@@ -166,10 +171,11 @@ GuestRow.propTypes = {
   guest: guestShape.isRequired,
   party: partyShape.isRequired,
   parties: PropTypes.arrayOf(partyShape).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
   onSaved: PropTypes.func.isRequired,
 };
 
-export default function WeddingGuestList({ parties, isShown, onPartiesChange }) {
+export default function WeddingGuestList({ parties, events, isShown, onPartiesChange }) {
   const [sort, setSort] = useState(savedSort);
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState({ open: false, message: "" });
@@ -251,7 +257,14 @@ export default function WeddingGuestList({ parties, isShown, onPartiesChange }) 
             <Activity key={party.id} mode={isShown(party) ? "visible" : "hidden"}>
               <TableBody>
                 {party.guests.map((guest) => (
-                  <GuestRow key={guest.id} guest={guest} party={party} parties={parties} onSaved={handleSaved} />
+                  <GuestRow
+                    key={guest.id}
+                    guest={guest}
+                    party={party}
+                    parties={parties}
+                    events={events}
+                    onSaved={handleSaved}
+                  />
                 ))}
               </TableBody>
             </Activity>
@@ -273,6 +286,7 @@ export default function WeddingGuestList({ parties, isShown, onPartiesChange }) 
 
 WeddingGuestList.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
   isShown: PropTypes.func.isRequired,
   onPartiesChange: PropTypes.func.isRequired,
 };

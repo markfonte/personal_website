@@ -315,3 +315,14 @@ CREATE TABLE rsvp_guests
     updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(partyid) REFERENCES rsvp_parties(partyid) ON DELETE CASCADE
 );
+
+-- One row per guest for each schedule event that asks for its own answer.
+CREATE TABLE rsvp_events
+(
+    guestid VARCHAR(100) NOT NULL,
+    event VARCHAR(100) NOT NULL,
+    attending INTEGER NOT NULL,
+    updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(guestid, event),
+    FOREIGN KEY(guestid) REFERENCES rsvp_guests(guestid) ON DELETE CASCADE
+);

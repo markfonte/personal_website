@@ -88,6 +88,8 @@ function withResponses(party) {
   const saved = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?').get(party.id);
   const rows = db.prepare('SELECT guestid, attending, dietary FROM rsvp_guests WHERE partyid = ?').all(party.id);
   const answers = new Map(rows.map((row) => [row.guestid, row]));
+  const eventRows = db.prepare(`SELECT guestid, event, rsvp_events.attending FROM rsvp_events
+    JOIN rsvp_guests USING (guestid) WHERE partyid = ?`).all(party.id);
   const guests = party.guests.map((guest) => {
     const answer = answers.get(guest.id);
     return {
@@ -95,6 +97,8 @@ function withResponses(party) {
       name: guest.name || '',
       attending: answer ? Boolean(answer.attending) : null,
       dietary: (answer && answer.dietary) || '',
+      events: Object.fromEntries(eventRows.filter((row) => row.guestid === guest.id)
+        .map((row) => [row.event, Boolean(row.attending)])),
     };
   });
   return {
@@ -107,12 +111,17 @@ function withResponses(party) {
 }
 
 // Any guest can look up any party, so they only learn whether it has a note or dietary needs, not what they say.
-function guestView(party) {
+// They only see answers for the events their password shows them.
+function guestView(party, eventIds) {
   const { note, guests, ...rest } = withResponses(party);
   return {
     ...rest,
     hasNote: note !== '',
-    guests: guests.map(({ dietary, ...guest }) => ({ ...guest, hasDietary: dietary !== '' })),
+    guests: guests.map(({ dietary, events, ...guest }) => ({
+      ...guest,
+      hasDietary: dietary !== '',
+      events: Object.fromEntries(eventIds.map((id) => [id, events[id] ?? null])),
+    })),
   };
 }
 
@@ -144,7 +153,13 @@ function readSongs(value) {
   return unique.size <= LIMITS.songs ? [...unique] : undefined;
 }
 
-function parseResponse(party, body) {
+// An event left out keeps its saved answer, so a guest who can't see one never clears it.
+function readEvents(value, eventIds) {
+  const answers = eventIds.map((id) => [id, value?.[id] ?? null]).filter(([, attending]) => attending !== null);
+  return answers.every(([, attending]) => typeof attending === 'boolean') ? answers : undefined;
+}
+
+function parseResponse(party, body, eventIds) {
   if (!body || !Array.isArray(body.guests) || body.guests.length !== party.guests.length) {
     return null;
   }
@@ -160,13 +175,15 @@ function parseResponse(party, body) {
       return null;
     }
     const dietary = readText(answer.dietary, LIMITS.dietary);
-    if (dietary === undefined) {
+    const events = readEvents(answer.events, eventIds);
+    if (dietary === undefined || !events) {
       return null;
     }
     guests.push({
       id: guest.id,
       attending: answer.attending,
       dietary: answer.attending && dietary ? dietary : null,
+      events,
     });
   }
   const anyoneAttending = guests.some((guest) => guest.attending);
@@ -189,6 +206,11 @@ const saveResponse = db.transaction((party, response) => {
   response.guests.forEach((answer) => {
     const dietary = answer.dietary || (answer.attending && saved.get(answer.id)) || null;
     saveAnswer(party.id, { ...answer, dietary });
+    answer.events.forEach(([event, attending]) => {
+      db.prepare(`INSERT INTO rsvp_events (guestid, event, attending) VALUES (?, ?, ?)
+        ON CONFLICT(guestid, event) DO UPDATE SET attending = excluded.attending, updated = CURRENT_TIMESTAMP`)
+        .run(answer.id, event, attending ? 1 : 0);
+    });
   });
 });
 

@@ -9,16 +9,36 @@
   },
   "schedule": [
     {
+      "rsvp": "welcome-drinks",
       "title": "Welcome Drinks",
-      "subtitle": "Friday · 7:00 PM",
+      "icon": "drinks",
+      "date": "2030-05-31",
+      "time": "7:00–10:00 PM",
+      "photo": "example-venue.webp",
+      "venue": "Example Venue",
       "address": "123 Example Street, City, State",
-      "details": "Attire and anything else guests should know."
+      "details": "Anything else guests should know.",
+      "dressCode": "Dress code: casual.",
+      "food": "Snacks will be served.",
+      "parking": "Free parking behind the building."
     },
     {
       "title": "Ceremony",
-      "subtitle": "Saturday · 4:00 PM",
+      "icon": "rings",
+      "date": "2030-06-01",
+      "time": "4:00 PM",
+      "venue": "Another Example Venue",
       "address": "456 Example Avenue, City, State",
       "details": "Line breaks in details\nshow up on the page."
+    },
+    {
+      "private": true,
+      "rsvp": "private-event",
+      "title": "Private Event",
+      "date": "2030-06-02",
+      "time": "11:00 AM",
+      "venue": "Example Venue",
+      "details": "Only guests who log in with the private password see this."
     }
   ],
   "hotels": [

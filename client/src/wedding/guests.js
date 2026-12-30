@@ -6,6 +6,7 @@ export const guestShape = PropTypes.shape({
   aliases: PropTypes.arrayOf(PropTypes.string).isRequired,
   attending: PropTypes.bool,
   dietary: PropTypes.string.isRequired,
+  events: PropTypes.objectOf(PropTypes.bool).isRequired,
   updated: PropTypes.string,
   needsName: PropTypes.bool.isRequired,
 });
@@ -16,6 +17,12 @@ export const partyShape = PropTypes.shape({
   note: PropTypes.string.isRequired,
   songs: PropTypes.arrayOf(PropTypes.string).isRequired,
   guests: PropTypes.arrayOf(guestShape).isRequired,
+});
+
+// Schedule events that ask guests for their own answer.
+export const eventShape = PropTypes.shape({
+  id: PropTypes.string.isRequired,
+  title: PropTypes.string.isRequired,
 });
 
 // In the order the guest list sorts them.

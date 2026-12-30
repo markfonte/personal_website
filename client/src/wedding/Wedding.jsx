@@ -29,6 +29,7 @@ import Ornament from "./Ornament.jsx";
 
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
+  schedule: lazy(() => import("./WeddingSchedule.jsx")),
   photos: lazy(() => import("./WeddingPhotos.jsx")),
   registry: lazy(() => import("./WeddingRegistry.jsx")),
 };
@@ -130,7 +131,7 @@ export function loadErrorMessage(error) {
   return error.message === "unauthorized" ? "" : "Something went wrong. Reload the page and try again.";
 }
 
-function mapsUrl(address) {
+export function mapsUrl(address) {
   return (
     "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent(address)

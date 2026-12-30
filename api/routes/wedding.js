@@ -34,6 +34,17 @@ function getAdminPassword() {
   return admin && admin !== getPassword() ? admin : '';
 }
 
+// Guests who log in with this one also see the entries marked private. If it matched another password,
+// every guest would see those entries, or these guests' logins would open the admin page.
+function getPrivatePassword() {
+  const password = process.env.WEDDING_PRIVATE_PASSWORD || '';
+  return [getPassword(), getAdminPassword()].includes(password) ? '' : password;
+}
+
+function guestPasswords() {
+  return [getPassword(), getPrivatePassword()];
+}
+
 function readContent() {
   try {
     return JSON.parse(fs.readFileSync(CONTENT_FILE, 'utf8'));
@@ -45,8 +56,30 @@ function readContent() {
   }
 }
 
-function contentResponse() {
-  return { ok: true, ...readContent(), rsvpOpen: rsvp.isOpen() };
+function guestContent(showPrivate) {
+  const content = readContent();
+  if (!showPrivate) {
+    for (const [key, value] of Object.entries(content)) {
+      if (Array.isArray(value)) {
+        content[key] = value.filter((entry) => !entry.private);
+      }
+    }
+  }
+  return content;
+}
+
+function contentResponse(showPrivate) {
+  return { ok: true, ...guestContent(showPrivate), rsvpOpen: rsvp.isOpen() };
+}
+
+// The schedule events that ask guests for their own answer.
+function rsvpEvents(content) {
+  const schedule = Array.isArray(content.schedule) ? content.schedule : [];
+  return schedule.filter((entry) => entry.rsvp).map((entry) => ({ id: entry.rsvp, title: entry.title }));
+}
+
+function adminResponse() {
+  return { ok: true, parties: rsvp.report(), events: rsvpEvents(readContent()) };
 }
 
 function safeEqual(a, b) {
@@ -134,34 +167,48 @@ function recordFailure(ip) {
   loginAttempts.set(ip, recent);
 }
 
-function requireCookie(cookieName, getKey) {
+function isLoggedIn(req, cookieName, passwords) {
+  const token = readCookie(req, cookieName);
+  return passwords.some((password) => verifyToken(token, password));
+}
+
+function requireCookie(cookieName, getPasswords) {
   return function (req, res, next) {
-    if (!verifyToken(readCookie(req, cookieName), getKey())) {
+    if (!isLoggedIn(req, cookieName, getPasswords())) {
       return res.status(401).json({ ok: false });
     }
     next();
   };
 }
 
-const requireAuth = requireCookie(COOKIE_NAME, getPassword);
-const requireAdmin = requireCookie(ADMIN_COOKIE_NAME, getAdminPassword);
+function seesPrivate(req) {
+  return isLoggedIn(req, COOKIE_NAME, [getPrivatePassword()]);
+}
 
-// Sends the error response and returns false unless the password is right.
+function guestEventIds(req) {
+  return rsvpEvents(guestContent(seesPrivate(req))).map((event) => event.id);
+}
+
+const requireAuth = requireCookie(COOKIE_NAME, guestPasswords);
+const requireAdmin = requireCookie(ADMIN_COOKIE_NAME, () => [getAdminPassword()]);
+
+// Returns the password that matched. If none did, sends the error response and returns an empty string.
 // Guest and admin failures are counted apart, so guests' typos never lock out the admin page.
-function checkPassword(req, res, expected, scope) {
+function checkPassword(req, res, passwords, scope) {
   const client = scope + ' ' + (req.ip || req.socket.remoteAddress || '');
   if (tooManyAttempts(client)) {
     res.status(429).json({ ok: false });
-    return false;
+    return '';
   }
-  const password = req.body && req.body.password;
-  if (!expected || typeof password !== 'string' || !safeEqual(password, expected)) {
+  const typed = req.body && req.body.password;
+  const match = typeof typed === 'string' && passwords.find((password) => password && safeEqual(typed, password));
+  if (!match) {
     recordFailure(client);
     res.status(401).json({ ok: false });
-    return false;
+    return '';
   }
   loginAttempts.delete(client);
-  return true;
+  return match;
 }
 
 function adminCookieOptions(req) {
@@ -169,14 +216,15 @@ function adminCookieOptions(req) {
 }
 
 router.post('/login', function (req, res) {
-  if (!checkPassword(req, res, getPassword(), 'guest')) {
+  const password = checkPassword(req, res, guestPasswords(), 'guest');
+  if (!password) {
     return;
   }
-  res.cookie(COOKIE_NAME, signToken(getPassword(), Date.now() + YEAR_MS), {
+  res.cookie(COOKIE_NAME, signToken(password, Date.now() + YEAR_MS), {
     ...cookieOptions(req),
     maxAge: YEAR_MS,
   });
-  res.json(contentResponse());
+  res.json(contentResponse(password === getPrivatePassword()));
 });
 
 router.post('/logout', function (req, res) {
@@ -185,14 +233,14 @@ router.post('/logout', function (req, res) {
 });
 
 router.post('/admin/login', function (req, res) {
-  if (!checkPassword(req, res, getAdminPassword(), 'admin')) {
+  if (!checkPassword(req, res, [getAdminPassword()], 'admin')) {
     return;
   }
   res.cookie(ADMIN_COOKIE_NAME, signToken(getAdminPassword(), Date.now() + ADMIN_MS), {
     ...adminCookieOptions(req),
     maxAge: ADMIN_MS,
   });
-  res.json({ ok: true, parties: rsvp.report() });
+  res.json(adminResponse());
 });
 
 router.post('/admin/logout', function (req, res) {
@@ -201,7 +249,7 @@ router.post('/admin/logout', function (req, res) {
 });
 
 router.get('/admin/rsvps', requireAdmin, function (req, res) {
-  res.json({ ok: true, parties: rsvp.report() });
+  res.json(adminResponse());
 });
 
 const guestChanges = { add: rsvp.addGuests, edit: rsvp.editGuest, remove: rsvp.removeGuest };
@@ -239,11 +287,11 @@ router.post('/songs/search', requireAuth, async function (req, res) {
 
 // Always answers 200, so the main site can ask on every visit without an error in the browser's console.
 router.get('/session', function (req, res) {
-  res.json({ ok: true, loggedIn: verifyToken(readCookie(req, COOKIE_NAME), getPassword()) });
+  res.json({ ok: true, loggedIn: isLoggedIn(req, COOKIE_NAME, guestPasswords()) });
 });
 
 router.get('/content', requireAuth, function (req, res) {
-  res.json(contentResponse());
+  res.json(contentResponse(seesPrivate(req)));
 });
 
 router.post('/rsvp/find', requireAuth, function (req, res) {
@@ -251,17 +299,18 @@ router.post('/rsvp/find', requireAuth, function (req, res) {
   if (!party) {
     return res.status(404).json({ ok: false });
   }
-  res.json({ ok: true, party: rsvp.guestView(party) });
+  res.json({ ok: true, party: rsvp.guestView(party, guestEventIds(req)) });
 });
 
 router.post('/rsvp', requireAuth, function (req, res) {
+  const eventIds = guestEventIds(req);
   const party = rsvp.getParty(req.body && req.body.partyId);
-  const response = party && rsvp.parseResponse(party, req.body);
+  const response = party && rsvp.parseResponse(party, req.body, eventIds);
   if (!response) {
     return res.status(400).json({ ok: false });
   }
   rsvp.saveResponse(party, response);
-  res.json({ ok: true, party: rsvp.guestView(party) });
+  res.json({ ok: true, party: rsvp.guestView(party, eventIds) });
 });
 
 router.get('/photos/:file', requireAuth, function (req, res) {

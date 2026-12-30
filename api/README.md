@@ -14,26 +14,33 @@ From `/api` directory, copy `.env.example` to `.env` and set `WEDDING_PASSWORD`.
 
 Copy `wedding_content.example.json` to `wedding_content.json` and fill it in. It holds the wedding page content, which the API only sends after the password is entered. Keep real details out of git, because this repo is public. Each list key matches a page path such as `schedule` or `things-to-do`, and a page with no entries shows "Coming soon". An entry with only a `heading` starts a new group on its page. To give a page a name that shouldn't be in this repo, add it to `tabNames`. Changes show up without restarting the API.
 
+Entries on `schedule` are the events on its timeline, in order. Each needs a `title`, a `date` like `"2030-06-01"`, a `time` such as `"5:00 PM"` and a `venue`. An `address` adds a Directions button, and an `icon` can be `rings`, `drinks` or `party`. `details`, `dressCode`, `food` and `parking` are optional notes, each with its own icon.
+
+To show something to only some guests, add `"private": true` to its entry and set `WEDDING_PRIVATE_PASSWORD` in `.env`. Guests who log in with that password see the whole site plus the private entries, and the API leaves those entries out for everyone else. It stays off while it's unset or the same as another wedding password, and the API needs a restart after a change. A guest who already logged in with the regular password has to log out first. Photos aren't filtered, so give a private entry's photo a name nobody would guess.
+
 ## Wedding photos
 Put photos in an `api/wedding_photos/` folder, which also stays out of git, and list them under `photos` in `wedding_content.json` in the order they should appear. File names can use letters, numbers, `-` and `_`, and must end in `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`. A `caption` is optional, and a `width` and `height` in pixels stop the page from jumping while photos load. Shrink photos to about 1600 pixels on the long side and strip their location data before uploading. Browsers keep each photo for a day, so give a changed photo a new file name. After someone RSVPs, the thank-you shows one of these photos at random.
 
-An entry on a page such as `things-to-do` can show a small round photo above its title with `"photo": "<file name>"`, using a file from the same folder. These display at 96 pixels, so a square image of about 300 pixels is plenty. A photo that isn't yours needs a credit: add `"photoCredit": { "label": "Photo: <name>, <license>", "url": "<source page>" }` and it shows as a small link under the photo.
+An entry on a page such as `things-to-do` can show a small round photo above its title with `"photo": "<file name>"`, using a file from the same folder. These display at 96 pixels, so a square image of about 300 pixels is plenty. On `schedule`, the photo is wide instead, so use one of about 1280 by 720 pixels. A photo that isn't yours needs a credit: add `"photoCredit": { "label": "Photo: <name>, <license>", "url": "<source page>" }` and it shows as a small link under the photo.
 
 ## Wedding RSVPs
 Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. The admin page gives a first name alone there, like `"Alexandra"` for Alex, the guest's last name. A name that matches guests in more than one party finds none of them, so keep names unique across parties. If nobody has the exact name a guest types, middle names are ignored, as long as that finds only one party. A guest listed by a first name alone, or with an empty `"name"`, can't RSVP until the admin page fills in the rest. The RSVP page shows "Coming soon" until this file exists.
 
 Anyone with the guest password can look up any party, so the RSVP page only says whether a note or dietary needs are saved, not what they say. Leaving one blank keeps what's saved.
 
+To ask for a separate answer to one event, give its `schedule` entry an id, like `"rsvp": "welcome-drinks"`. Only guests who can see the entry are asked, and the answers show on the admin page and in the report. Don't change the id once guests have responded.
+
 Before adding the guest list on a server, create the RSVP tables once. From `/api/db` directory:
 
 ```sh
 sqlite3 var/personal_website.sqlite3 < sql/update_nov_8_2026.sql
 sqlite3 var/personal_website.sqlite3 < sql/update_dec_29_2026.sql
+sqlite3 var/personal_website.sqlite3 < sql/update_dec_30_2026.sql
 ```
 
 To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- --csv` for a spreadsheet.
 
-The responses are also at `/ellie/admin`, behind a second password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. A login there lasts 30 days, or until you leave with the button in the top left corner.
+The responses are also at `/ellie/admin`, behind its own password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. A login there lasts 30 days, or until you leave with the button in the top left corner.
 
 That page can add, rename, move and remove guests, edit their nicknames, and set or clear an RSVP for them. Each change rewrites `wedding_guests.json`, so once the site is live, make changes there or start from the server's current copy. A guest who moves to another party keeps their answer. Removing a guest deletes it.
 

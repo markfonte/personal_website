@@ -8,7 +8,7 @@ import {
   Typography,
 } from "@mui/material";
 import { LIMITS, weddingLoad, weddingLogin } from "./api.js";
-import { guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { eventShape, guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
 import { PasswordForm, WeddingPage, loadErrorMessage, loginErrorMessage } from "./Wedding.jsx";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
@@ -234,7 +234,7 @@ PartyNotes.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
 };
 
-function RsvpList({ parties, onPartiesChange }) {
+function RsvpList({ parties, events, onPartiesChange }) {
   const [search, setSearch] = useState("");
   const lists = useRef(null);
   const wanted = simplify(search.trim());
@@ -280,6 +280,12 @@ function RsvpList({ parties, onPartiesChange }) {
             <Typography variant="body2" color="text.secondary">
               {answered.length} of {parties.length} parties have answered
             </Typography>
+            {events.map(({ id, title }) => (
+              <Typography key={id} variant="body2" color="text.secondary">
+                {title}: {guests.filter((guest) => guest.events[id]).length} attending,{" "}
+                {guests.filter((guest) => guest.events[id] === false).length} not attending
+              </Typography>
+            ))}
           </Box>
         )}
         <Box ref={lists} sx={wanted ? styles.searching : null}>
@@ -305,7 +311,7 @@ function RsvpList({ parties, onPartiesChange }) {
             </Section>
           </Activity>
           <Section title="Guest list">
-            <WeddingGuestList parties={parties} isShown={isShown} onPartiesChange={onPartiesChange} />
+            <WeddingGuestList parties={parties} events={events} isShown={isShown} onPartiesChange={onPartiesChange} />
           </Section>
           {shown.some((party) => party.songs.length > 0) ? (
             <Section title="Song requests">
@@ -325,6 +331,7 @@ function RsvpList({ parties, onPartiesChange }) {
 
 RsvpList.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
   onPartiesChange: PropTypes.func.isRequired,
 };
 
@@ -332,6 +339,7 @@ export default function WeddingAdmin() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [parties, setParties] = useState(null);
+  const [events, setEvents] = useState([]);
 
   useEffect(() => {
     document.title = "RSVPs | Ellie & Mark";
@@ -340,6 +348,7 @@ export default function WeddingAdmin() {
     weddingLoad("admin/rsvps", abortController.signal)
       .then((data) => {
         setParties(data.parties);
+        setEvents(data.events);
         setStatus("authed");
       })
       .catch((err) => {
@@ -359,6 +368,7 @@ export default function WeddingAdmin() {
     weddingLogin("admin/login", password)
       .then((data) => {
         setParties(data.parties);
+        setEvents(data.events);
         setStatus("authed");
       })
       .catch((err) => {
@@ -372,7 +382,7 @@ export default function WeddingAdmin() {
   }
 
   if (status === "authed" && parties) {
-    return <RsvpList parties={parties} onPartiesChange={setParties} />;
+    return <RsvpList parties={parties} events={events} onPartiesChange={setParties} />;
   }
 
   return (
