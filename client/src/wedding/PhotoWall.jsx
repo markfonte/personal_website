@@ -52,6 +52,8 @@ const styles = {
     width: "100%",
     height: "100%",
     objectFit: "cover",
+    // Otherwise Chrome on iPhones pops up the photo behind the fast forward button while it's held.
+    pointerEvents: "none",
     opacity: 0,
     transition: "opacity 0.5s, transform 0.4s",
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
