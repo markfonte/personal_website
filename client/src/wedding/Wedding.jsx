@@ -20,13 +20,15 @@ import {
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
-import weddingCover from "../static/photos/wedding_cover.webp";
-import { readResponse, weddingLoad, weddingLogin, weddingPost } from "./api.js";
+import { readResponse, weddingLoad, weddingLogin, weddingPhotoUrl, weddingPost } from "./api.js";
+import { coverPhoto } from "./coverPhoto.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
+import PhotoWall from "./PhotoWall.jsx";
+import { shuffled } from "./photoColumns.js";
 import { forgetDraft, loadDraft } from "./rsvpDraft.js";
 import { askedEvents, isAnswered } from "./rsvpEvents.js";
 import { draftToOpen } from "./rsvpSteps.js";
@@ -203,12 +205,27 @@ function hasOwnRsvp(content, guest) {
     && (!draft || draft.form.party.id === party.id);
 }
 
+function homePhotos(photos) {
+  return [
+    coverPhoto,
+    ...(Array.isArray(photos) ? photos : []).map(({ file, small = file, width = 4, height = 3, caption }) => ({
+      src: weddingPhotoUrl(file),
+      small: weddingPhotoUrl(small),
+      width,
+      height,
+      alt: caption || "Ellie and Mark",
+    })),
+  ];
+}
+
 function WeddingHome() {
   const { content, guest, forgetGuest } = useOutletContext();
   const navigate = useNavigate();
   const home = content.home || {};
   const events = privateEvents(content);
   const upcoming = events.filter(isUpcoming).map((event) => event.title);
+  // A new order each time, so guests who come back see different photos first.
+  const [photos] = useState(() => shuffled(homePhotos(content.photos)));
   usePageTitle();
 
   const notMe = () => forgetGuest().then((forgotten) => {
@@ -221,12 +238,11 @@ function WeddingHome() {
   return (
     <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={styles.pageCard}>
-        <CardMedia
-          component="img"
-          image={weddingCover}
-          alt="Mark proposing to Ellie in the mountains"
-          sx={styles.cover}
-        />
+        {photos.length > 1 ? (
+          <PhotoWall label="Photos of Ellie and Mark" photos={photos} />
+        ) : (
+          <CardMedia component="img" image={coverPhoto.src} alt={coverPhoto.alt} sx={styles.cover} />
+        )}
         <CardHeader
           title={home.date || "Coming soon."}
           subheader={home.location}
@@ -531,12 +547,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   return (
     <Box component="main" sx={styles.root}>
       <Card raised className="large-card" sx={styles.card}>
-        <CardMedia
-          component="img"
-          image={weddingCover}
-          alt="Mark proposing to Ellie in the mountains"
-          sx={styles.cover}
-        />
+        <CardMedia component="img" image={coverPhoto.src} alt={coverPhoto.alt} sx={styles.cover} />
         <CardHeader title="Ellie & Mark's Wedding" slotProps={titleSlotProps} sx={styles.coverTitle} />
         <Ornament />
         <CardContent>

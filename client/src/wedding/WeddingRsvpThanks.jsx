@@ -1,9 +1,7 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
 import { useOutletContext } from "react-router";
 import { Box, Grow, Typography } from "@mui/material";
-import weddingCover from "../static/photos/wedding_cover.webp";
-import { weddingPhotoUrl } from "./api.js";
+import { coverPhoto } from "./coverPhoto.js";
 import PageButton from "./PageButton.jsx";
 import { weddingPages } from "./pages.js";
 import { askedEventShape, isAnyoneComing } from "./rsvpEvents.js";
@@ -32,10 +30,6 @@ const styles = {
 
 export default function RsvpThanks({ events, guests }) {
   const { content } = useOutletContext();
-  const [photo] = useState(() => {
-    const photos = Array.isArray(content.photos) ? content.photos : [];
-    return photos[Math.floor(Math.random() * photos.length)];
-  });
   const tripPages = isAnyoneComing(events, guests)
     ? weddingPages.filter((page) => TRIP_PAGES.includes(page.segment) && content[page.segment]?.length > 0)
     : [];
@@ -54,8 +48,8 @@ export default function RsvpThanks({ events, guests }) {
       <Grow in>
         <Box
           component="img"
-          src={photo ? weddingPhotoUrl(photo.file) : weddingCover}
-          alt={photo?.caption || "Ellie and Mark"}
+          src={coverPhoto.src}
+          alt={coverPhoto.alt}
           sx={styles.photo}
         />
       </Grow>
