@@ -27,6 +27,14 @@ const styles = {
     textTransform: "none",
     letterSpacing: "normal",
   },
+  // As tall as the open card, so a short one doesn't leave a gap below it.
+  // iPhones stop a swipe between two cards if the row itself changes size, so this goes around it.
+  frame: {
+    transition: "height 0.25s",
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+    overflow: "clip",
+    marginX: { xs: "-8px", sm: 0 },
+  },
   // Phones swipe between the cards, and see the edge of the next one.
   cards: {
     // Each card's offsetLeft is measured from here.
@@ -34,22 +42,17 @@ const styles = {
     display: "flex",
     alignItems: "flex-start",
     gap: "12px",
-    // As tall as the open card, so a short one doesn't leave a gap below it.
-    height: "var(--card-height)",
-    transition: "height 0.25s",
     overflowX: "auto",
     overflowY: "hidden",
     overscrollBehaviorX: "contain",
     scrollSnapType: "x mandatory",
     scrollBehavior: "smooth",
-    "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto", transition: "none" },
+    "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto" },
     scrollbarWidth: "none",
     "&::-webkit-scrollbar": { display: "none" },
-    marginX: { xs: "-8px", sm: 0 },
   },
   level: {
     alignItems: { md: "stretch" },
-    height: { md: "auto" },
   },
   card: {
     flex: { xs: "0 0 calc(100% - 24px)", sm: "0 0 100%" },
@@ -83,6 +86,7 @@ export default function SwipeCards({
   const [firstShown] = useState(() => start ?? Math.max(items.findIndex((item) => item.title === lastSeen(id)), 0));
   const [selected, setSelected] = useState(firstShown);
   const [timesRepicked, setTimesRepicked] = useState(0);
+  const frame = useRef(null);
   const cards = useRef(null);
   const last = items.length - 1;
   const { title } = items[selected];
@@ -114,7 +118,9 @@ export default function SwipeCards({
 
   useLayoutEffect(() => {
     const card = cards.current.children[selected];
-    const fit = () => cards.current.style.setProperty("--card-height", card.getBoundingClientRect().height + "px");
+    const fit = () => {
+      frame.current.style.height = card.getBoundingClientRect().height + "px";
+    };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(card);
@@ -172,20 +178,22 @@ export default function SwipeCards({
         </Tabs>
       </StopRow>
       {renderBetween?.(selected, scrollToCard, timesRepicked)}
-      <Box ref={cards} sx={[styles.cards, level && styles.level]} onScroll={handleScroll}>
-        {items.map((item, index) => (
-          <Box
-            key={item.title}
-            role="tabpanel"
-            tabIndex={0}
-            id={`${id}-card-${index}`}
-            aria-labelledby={`${id}-tab-${index}`}
-            inert={index !== selected}
-            sx={styles.card}
-          >
-            {renderCard(item, scrollToCard)}
-          </Box>
-        ))}
+      <Box ref={frame} sx={styles.frame}>
+        <Box ref={cards} sx={[styles.cards, level && styles.level]} onScroll={handleScroll}>
+          {items.map((item, index) => (
+            <Box
+              key={item.title}
+              role="tabpanel"
+              tabIndex={0}
+              id={`${id}-card-${index}`}
+              aria-labelledby={`${id}-tab-${index}`}
+              inert={index !== selected}
+              sx={styles.card}
+            >
+              {renderCard(item, scrollToCard)}
+            </Box>
+          ))}
+        </Box>
       </Box>
     </>
   );
