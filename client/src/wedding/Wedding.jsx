@@ -29,7 +29,6 @@ import Ornament from "./Ornament.jsx";
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
   schedule: lazy(() => import("./WeddingSchedule.jsx")),
-  photos: lazy(() => import("./WeddingPhotos.jsx")),
   "things-to-do": lazy(() => import("./WeddingThingsToDo.jsx")),
   registry: lazy(() => import("./WeddingRegistry.jsx")),
 };

@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router";
 import { Box, Tab, Tabs } from "@mui/material";
 import { weddingPages } from "./pages.js";
 
-// Phones show every tab in two rows of four, so nobody has to scroll to find a page.
+// Phones show every tab in two centered rows, so nobody has to scroll to find a page.
 const oneRow = "@media (min-width: 45em)";
 
 const styles = {
@@ -18,9 +18,9 @@ const styles = {
     [oneRow]: { width: "auto", maxWidth: "100%" },
   },
   list: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, auto)",
-    [oneRow]: { display: "flex" },
+    flexWrap: "wrap",
+    justifyContent: "center",
+    [oneRow]: { flexWrap: "nowrap" },
   },
   // The sliding line only knows about one row, so on phones the open tab draws its own.
   indicator: {
@@ -29,8 +29,8 @@ const styles = {
   },
   tab: {
     minWidth: "auto",
-    paddingLeft: 0,
-    paddingRight: 0,
+    paddingLeft: "min(3.5vw, 18px)",
+    paddingRight: "min(3.5vw, 18px)",
     fontSize: "min(0.85rem, 3.9vw)",
     letterSpacing: "0.06em",
     "&.Mui-selected": {

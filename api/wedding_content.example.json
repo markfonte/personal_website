@@ -49,7 +49,7 @@
     }
   ],
   "photos": [
-    { "file": "example-photo.webp", "caption": "An optional caption", "width": 1600, "height": 1067 }
+    { "file": "example-photo.webp", "caption": "An optional caption" }
   ],
   "things-to-do": [
     { "heading": "Food & Drink" },
