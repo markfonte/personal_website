@@ -1,6 +1,6 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router";
+import { Navigate, Outlet, Route, Routes, useNavigate, useOutletContext } from "react-router";
 import {
   Alert,
   Box,
@@ -13,6 +13,7 @@ import {
   IconButton,
   InputAdornment,
   Link,
+  Snackbar,
   TextField,
   Tooltip,
   Typography,
@@ -20,12 +21,15 @@ import {
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
 import weddingCover from "../static/photos/wedding_cover.webp";
-import { weddingLoad, weddingLogin } from "./api.js";
+import { readResponse, weddingLoad, weddingLogin, weddingPost } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
+import { forgetDraft, loadDraft } from "./rsvpDraft.js";
+import { askedEvents, isAnswered } from "./rsvpEvents.js";
+import { draftToOpen } from "./rsvpSteps.js";
 import { isUpcoming, privateEvents } from "./schedule.js";
 
 const weddingViews = {
@@ -92,6 +96,11 @@ const styles = {
     flexDirection: "column",
     alignItems: "center",
     gap: "16px",
+  },
+  notMe: {
+    padding: "4px",
+    verticalAlign: "baseline",
+    whiteSpace: "nowrap",
   },
   invitation: {
     textAlign: "center",
@@ -160,12 +169,55 @@ function usePageTitle(page) {
   }, [page]);
 }
 
+export function Greeting({ onNotMe, children, ...props }) {
+  return (
+    <Typography component="p" {...props}>
+      {children}{" "}
+      <Link
+        component="button"
+        type="button"
+        variant="body2"
+        color="text.secondary"
+        onClick={onNotMe}
+        sx={styles.notMe}
+      >
+        Not you?
+      </Link>
+    </Typography>
+  );
+}
+
+Greeting.propTypes = {
+  onNotMe: PropTypes.func.isRequired,
+  children: PropTypes.node.isRequired,
+};
+
+// Whether the RSVP page would open the guest's own finished RSVP.
+function hasOwnRsvp(content, guest) {
+  if (!guest) {
+    return false;
+  }
+  const { party } = guest;
+  const draft = draftToOpen(loadDraft(), guest);
+  return askedEvents(content, party).every((event) => isAnswered(event, party.guests))
+    && (!draft || draft.form.party.id === party.id);
+}
+
 function WeddingHome() {
-  const { content } = useOutletContext();
+  const { content, guest, forgetGuest } = useOutletContext();
+  const navigate = useNavigate();
   const home = content.home || {};
   const events = privateEvents(content);
   const upcoming = events.filter(isUpcoming).map((event) => event.title);
   usePageTitle();
+
+  const notMe = () => forgetGuest().then((forgotten) => {
+    if (forgotten) {
+      window.scrollTo(0, 0);
+      navigate("/ellie/rsvp");
+    }
+  });
+
   return (
     <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={styles.pageCard}>
@@ -183,6 +235,9 @@ function WeddingHome() {
         />
         <Ornament family={events.length > 0} />
         <CardContent sx={styles.homeText}>
+          {guest ? (
+            <Greeting variant="h6" onNotMe={notMe}>Welcome back, {guest.name}!</Greeting>
+          ) : null}
           {home.message ? (
             <Typography variant="body1" sx={styles.details}>
               {home.message}
@@ -197,7 +252,11 @@ function WeddingHome() {
             </Typography>
           ) : null}
           <Box sx={styles.homeButtons}>
-            {content.rsvpOpen ? <PageButton to="/ellie/rsvp" variant="contained">RSVP</PageButton> : null}
+            {content.rsvpOpen ? (
+              <PageButton to="/ellie/rsvp" variant="contained">
+                {hasOwnRsvp(content, guest) ? "Your RSVP" : "RSVP"}
+              </PageButton>
+            ) : null}
             {upcoming.length > 0 ? <PageButton to="/ellie/schedule">See the schedule</PageButton> : null}
           </Box>
         </CardContent>
@@ -370,12 +429,15 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [content, setContent] = useState(null);
+  const [guest, setGuest] = useState(null);
+  const [forgetFailed, setForgetFailed] = useState(false);
   usePageTitle();
 
   const enter = useCallback((data) => {
     // Takes a link's password out of the address bar, so it isn't bookmarked or shared from there.
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     setContent(data);
+    setGuest(data.guest);
     setStatus("authed");
     onAuthenticated();
   }, [onAuthenticated]);
@@ -404,6 +466,19 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     return () => abortController.abort();
   }, [enter]);
 
+  // Resolves to whether it worked.
+  const forgetGuest = () => weddingPost("rsvp/forget", {})
+    .then(readResponse)
+    .then(() => {
+      forgetDraft();
+      setGuest(null);
+      return true;
+    })
+    .catch(() => {
+      setForgetFailed(true);
+      return false;
+    });
+
   const handleLogin = (password) => {
     setError("");
     setStatus("submitting");
@@ -426,7 +501,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
         <Suspense fallback={<WeddingLoading />}>
           <Box sx={styles.pages}>
             <Routes>
-              <Route element={<Outlet context={{ content }} />}>
+              <Route element={<Outlet context={{ content, guest, setGuest, forgetGuest }} />}>
                 <Route index element={<WeddingHome />} />
                 {weddingPages.filter((page) => page.segment).map((page) => {
                   const View = weddingViews[page.segment];
@@ -443,6 +518,12 @@ export default function Wedding({ onAuthenticated = () => {} }) {
             </Routes>
           </Box>
         </Suspense>
+        <Snackbar
+          open={forgetFailed}
+          autoHideDuration={6000}
+          onClose={() => setForgetFailed(false)}
+          message="Something went wrong, so your name might still be remembered. Try again."
+        />
       </>
     );
   }

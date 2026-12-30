@@ -32,6 +32,13 @@ export function stepsToWalk({ party, answers }, events) {
   return nobodyComing ? [...steps, "last"] : [...steps, "details", "last"];
 }
 
+// The RSVP left open in this tab, to pick up when coming back from another page. One that was finished
+// for someone else is left out, so the remembered guest gets their own.
+export function draftToOpen(draft, guest) {
+  const finished = ["summary", "done"].includes(draft?.step);
+  return finished && guest && draft.form.party.id !== guest.party.id ? null : draft;
+}
+
 // The browser's history can lead back to a step that doesn't fit the invitation that's open now.
 export function fittingStep(form, events, step) {
   if (!form.party || !step || step === "find") {

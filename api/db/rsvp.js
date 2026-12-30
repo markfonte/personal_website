@@ -60,25 +60,30 @@ function firstAndLastName(name) {
     .replace(/ .* /, ' ');
 }
 
-function partyHasName(party, wanted, simplify = normalizeName) {
-  return party.guests.some((guest) => namesOf(guest).some((known) => simplify(known) === wanted));
+function guestNamed(party, wanted, simplify = normalizeName) {
+  return party.guests.find((guest) => namesOf(guest).some((known) => simplify(known) === wanted));
 }
 
 // A guest the list knows by a first name alone can't be found until the admin page fills in the rest.
 // An exact name always wins, so ignoring titles and middle names never hides the right party.
-function findParty(name) {
+function findByName(name) {
   if (!hasFullName(name)) {
-    return null;
+    return {};
   }
   const parties = readParties();
   for (const simplify of [normalizeName, firstAndLastName]) {
     const wanted = simplify(name);
-    const matches = parties.filter((party) => wanted.includes(' ') && partyHasName(party, wanted, simplify));
+    const matches = parties.map((party) => ({ party, guest: guestNamed(party, wanted, simplify) }))
+      .filter(({ guest }) => wanted.includes(' ') && guest);
     if (matches.length > 0) {
-      return matches.length === 1 ? matches[0] : null;
+      return matches.length === 1 ? matches[0] : {};
     }
   }
-  return null;
+  return {};
+}
+
+function findById(guestId) {
+  return findGuest(readParties(), guestId);
 }
 
 function getParty(partyId) {
@@ -271,7 +276,7 @@ function setNames(guest, name, aliases) {
 // Lookups find nobody when a name matches two parties, so keep names unique across parties.
 function findTakenName(parties, party, guests) {
   return guests.flatMap(namesOf).find((known) =>
-    hasFullName(known) && parties.some((other) => other !== party && partyHasName(other, normalizeName(known)))
+    hasFullName(known) && parties.some((other) => other !== party && guestNamed(other, normalizeName(known)))
   );
 }
 
@@ -454,5 +459,6 @@ const removeGuest = db.transaction(({ guestId }) => {
 });
 
 module.exports = {
-  isOpen, findParty, getParty, guestView, parseResponse, saveResponse, report, addGuests, editGuest, removeGuest,
+  isOpen, findByName, findById, getParty, guestView, parseResponse, saveResponse, report,
+  addGuests, editGuest, removeGuest,
 };

@@ -21,9 +21,9 @@ import { throwConfetti, throwRoses } from "./confetti.js";
 import { joinNames } from "./guests.js";
 import { forgetDraft, loadDraft, saveDraft } from "./rsvpDraft.js";
 import { answerTo, askedEvents, askedEventShape, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
-import { BLANK_FORM, changesIn, fittingStep, formFor, hasChanges, stepsToWalk } from "./rsvpSteps.js";
+import { BLANK_FORM, changesIn, draftToOpen, fittingStep, formFor, hasChanges, stepsToWalk } from "./rsvpSteps.js";
 import { plainSong } from "./songLinks.js";
-import { WeddingPage } from "./Wedding.jsx";
+import { Greeting, WeddingPage } from "./Wedding.jsx";
 import RsvpStops from "./WeddingRsvpStops.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
 import RsvpThanks from "./WeddingRsvpThanks.jsx";
@@ -54,6 +54,9 @@ const option = {
 };
 
 const styles = {
+  greeting: {
+    marginBottom: "28px",
+  },
   form: {
     display: "flex",
     flexDirection: "column",
@@ -223,13 +226,24 @@ GuestChoice.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+// The form to open with, or null to start by asking for a name.
+function openForm(remembered, historyStep) {
+  const draft = historyStep ? loadDraft() : draftToOpen(loadDraft(), remembered);
+  if (draft) {
+    return draft.form;
+  }
+  // Otherwise the step of a draft that was passed over would be used for this form.
+  forgetDraft();
+  return remembered && historyStep !== "find" ? formFor(remembered.name, remembered.party) : null;
+}
+
 export default function WeddingRsvp() {
-  const { content } = useOutletContext();
+  const { content, guest: remembered, setGuest: setRemembered, forgetGuest } = useOutletContext();
   const { state } = useLocation();
   const navigate = useNavigate();
   const { palette } = useTheme();
-  const [kept] = useState(loadDraft);
-  const [form, setForm] = useState(kept?.form ?? BLANK_FORM);
+  const [opened] = useState(() => openForm(remembered, state?.step));
+  const [form, setForm] = useState(opened ?? BLANK_FORM);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -238,8 +252,9 @@ export default function WeddingRsvp() {
   const events = party ? askedEvents(content, party) : [];
 
   // The step is kept in the browser's history, so a phone's back gesture goes back a step instead of leaving.
-  // Coming from another page there is none yet, so the RSVP picks up where it was.
-  const step = fittingStep(form, events, state?.step ?? loadDraft()?.step);
+  // Coming from another page there is none yet, so the RSVP picks up where it was. A remembered guest starts
+  // at what's saved, or at the first question without an answer.
+  const step = fittingStep(form, events, state?.step ?? loadDraft()?.step ?? (opened ? "summary" : "find"));
 
   useEffect(() => {
     onPage.current = true;
@@ -263,26 +278,26 @@ export default function WeddingRsvp() {
     }
   }, [navigate, state, step]);
 
-  // If the RSVP was changed since it was kept, such as on a partner's phone, starts from that instead.
+  // If the RSVP was changed since it was loaded, such as on a partner's phone, starts from that instead.
   // Anything the guest does before the answer arrives wins.
   useEffect(() => {
-    if (!kept) {
+    if (!opened) {
       return;
     }
-    weddingPost("rsvp/find", { name: kept.form.name })
+    weddingPost("rsvp/find", { name: opened.name })
       .then((response) => response.json())
       .then((data) => {
-        if (data.party?.id !== kept.form.party.id) {
+        if (data.party?.id !== opened.party.id) {
           return;
         }
-        const latest = formFor(kept.form.name, data.party);
-        if (JSON.stringify(latest.party) !== JSON.stringify(kept.form.party)) {
-          setForm((current) => (current === kept.form ? latest : current));
+        const latest = formFor(opened.name, data.party);
+        if (JSON.stringify(latest.party) !== JSON.stringify(opened.party)) {
+          setForm((current) => (current === opened ? latest : current));
         }
       })
-      // What was kept still works without it.
+      // What was loaded still works without it.
       .catch(() => {});
-  }, [kept]);
+  }, [opened]);
 
   if (!content.rsvpOpen) {
     return (
@@ -311,6 +326,20 @@ export default function WeddingRsvp() {
     goTo("find");
   };
 
+  // Someone else's invitation doesn't change who is remembered.
+  const isRemembered = Boolean(party) && party.id === remembered?.party.id;
+  const notMe = () => {
+    if (!isRemembered) {
+      startOver();
+      return;
+    }
+    forgetGuest().then((forgotten) => {
+      if (forgotten && onPage.current) {
+        startOver();
+      }
+    });
+  };
+
   const updateAnswer = (guest, change) => updateForm({
     answers: { ...answers, [guest.id]: { ...answers[guest.id], ...change } },
   });
@@ -319,9 +348,10 @@ export default function WeddingRsvp() {
     event.preventDefault();
     setError("");
     setBusy(true);
-    weddingPost("rsvp/find", { name })
+    weddingPost("rsvp/find", { name, remember: true })
       .then(readResponse)
       .then((data) => {
+        setRemembered(data.guest);
         if (!onPage.current) {
           return;
         }
@@ -363,9 +393,14 @@ export default function WeddingRsvp() {
     );
   }
 
+  const greeting = isRemembered ? (
+    <Greeting onNotMe={notMe} sx={styles.greeting}>Hi, {remembered.name}!</Greeting>
+  ) : null;
+
   if (step === "done") {
     return (
       <WeddingPage title="RSVP">
+        {greeting}
         <Box sx={styles.form}>
           <StepHeading key="done">
             {isAnyoneComing(events, party.guests) ? "See you there!" : "We'll miss you!"}
@@ -388,6 +423,7 @@ export default function WeddingRsvp() {
   if (step === "summary") {
     return (
       <WeddingPage title="RSVP">
+        {greeting}
         <Box sx={styles.form}>
           <StepHeading key="summary">Your RSVP</StepHeading>
           {justSaved ? (
@@ -458,6 +494,7 @@ export default function WeddingRsvp() {
       .then(readResponse)
       .then((data) => {
         const savedForm = formFor(name, data.party);
+        setRemembered((current) => (current?.party.id === data.party.id ? { ...current, party: data.party } : current));
         // Someone who has moved on to another page isn't pulled back, but finds it saved when they return.
         // Logging out has already forgotten the draft, so it stays forgotten.
         if (!onPage.current) {
@@ -499,7 +536,7 @@ export default function WeddingRsvp() {
 
   // After coming from another page, the step before this one isn't in the browser's history.
   const goBack = (to) => (state?.from === to ? navigate(-1) : goTo(to));
-  let backButton = <Button color="secondary" onClick={startOver}>Not your invitation?</Button>;
+  let backButton = <Button color="secondary" onClick={notMe}>Not your invitation?</Button>;
   if (previous) {
     backButton = <Button color="secondary" onClick={() => goBack(previous)}>Back</Button>;
   } else if (events.every((entry) => isAnswered(entry, guests))) {
@@ -519,6 +556,7 @@ export default function WeddingRsvp() {
 
   return (
     <WeddingPage title="RSVP">
+      {greeting}
       {stops.length > 0 ? <RsvpStops steps={stops} current={step} events={events} onGoBack={goBack} /> : null}
       {event?.date ? <EventHeading key={step} event={event} /> : null}
       <Box component="form" sx={styles.form} onSubmit={handleSubmit}>

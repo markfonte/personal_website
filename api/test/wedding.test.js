@@ -200,6 +200,7 @@ test('logging out clears the guest cookie', async () => {
   const res = await call('POST', '/logout', { cookie: await login() });
   assert.equal(res.status, 200);
   assert.match(res.setCookie, /^wedding_auth=;.*Expires=Thu, 01 Jan 1970/);
+  assert.match(res.setCookie, /wedding_guest=;.*Expires=Thu, 01 Jan 1970/);
 });
 
 test('login lockout only applies to the client that failed', async () => {
@@ -273,6 +274,55 @@ test('a guest can be found by any alias, and the form shows their main name', as
     assert.equal(JSON.stringify(found.json).includes('Alexandra'), false);
   }
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Alexandra Fonte' }, cookie })).status, 404);
+});
+
+test('the first guest looked up by name is remembered, until the browser is told to forget them', async () => {
+  const cookie = await login();
+  const find = (name, cookies = cookie) => call('POST', '/rsvp/find', { body: { name, remember: true }, cookie: cookies });
+  const guestFor = async (cookies) => (await call('GET', '/content', { cookie: cookies })).json.guest;
+  assert.equal(await guestFor(cookie), null);
+
+  const found = await find('samuel example');
+  assert.match(found.setCookie, /^wedding_guest=sam; Max-Age=10368000;.*HttpOnly/);
+  assert.equal(found.json.guest.name, "Sam O'Example");
+  assert.deepEqual(found.json.guest.party, found.json.party);
+  const remembered = cookie + '; ' + found.setCookie.split(';')[0];
+  assert.deepEqual(await guestFor(remembered), found.json.guest);
+
+  const other = await find('Jordan Sample', remembered);
+  assert.equal(other.json.party.id, 'jordan-party');
+  assert.deepEqual(other.json.guest, found.json.guest);
+  assert.equal(other.setCookie, null);
+
+  const forgotten = await call('POST', '/rsvp/forget', { cookie: remembered });
+  assert.match(forgotten.setCookie, /^wedding_guest=;.*Expires=Thu, 01 Jan 1970/);
+});
+
+test('a lookup that does not ask to be remembered, or finds nobody, leaves no cookie', async () => {
+  const cookie = await login();
+  const lookedUp = await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie });
+  assert.equal(lookedUp.setCookie, null);
+  assert.equal('guest' in lookedUp.json, false);
+  const unknown = await call('POST', '/rsvp/find', { body: { name: 'Nobody Here', remember: true }, cookie });
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.setCookie, null);
+});
+
+test('a remembered guest who left the list is forgotten, and the next one found takes their place', async () => {
+  const cookie = await login() + '; wedding_guest=long-gone';
+  assert.equal((await call('GET', '/content', { cookie })).json.guest, null);
+  const found = await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample', remember: true }, cookie });
+  assert.match(found.setCookie, /^wedding_guest=jordan;/);
+});
+
+test('being remembered replaces no password and shows no private events', async () => {
+  assert.equal((await call('GET', '/content', { cookie: 'wedding_guest=sam' })).status, 401);
+  const logIn = (password) => call('POST', '/login', { body: { password }, cookie: 'wedding_guest=sam', ip: '198.51.100.21' });
+  const eventsOf = (res) => Object.keys(res.json.guest.party.guests[0].events);
+  assert.deepEqual(eventsOf(await logIn('test-password')), []);
+  assert.deepEqual(eventsOf(await logIn('test-private-password')), ['private-event']);
+  const res = await call('GET', '/content', { cookie: await login() + '; wedding_guest=sam' });
+  assert.deepEqual(eventsOf(res), []);
 });
 
 test('a lone alias string counts as one name, and a bad alias entry breaks nothing', async () => {

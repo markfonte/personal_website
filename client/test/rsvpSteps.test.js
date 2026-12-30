@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { askedEvents } from "../src/wedding/rsvpEvents.js";
-import { changesIn, fittingStep, formFor, hasChanges, stepsToWalk } from "../src/wedding/rsvpSteps.js";
+import { changesIn, draftToOpen, fittingStep, formFor, hasChanges, stepsToWalk } from "../src/wedding/rsvpSteps.js";
 
 const schedule = [
   { title: "Drinks", rsvp: "drinks" },
@@ -49,6 +49,19 @@ test("a saved RSVP has no steps left, unless someone new is coming or an event w
   assert.deepEqual(stepsToWalk(edited(savedParty, { guest1: { attending: true } }), events), ["guests", "details", "last"]);
   const eventAdded = partyWith([true, null], [false, null]);
   assert.deepEqual(stepsToWalk(edited(eventAdded), events), ["event-drinks"]);
+});
+
+test("a finished RSVP for someone else gives way to the remembered guest's own, and an unfinished one doesn't", () => {
+  const guest = { name: "Guest 0", party: savedParty };
+  const own = { step: "done", form: edited(savedParty) };
+  const other = { step: "done", form: edited({ ...savedParty, id: "other" }) };
+  assert.equal(draftToOpen(own, guest), own);
+  assert.equal(draftToOpen(other, guest), null);
+  assert.equal(draftToOpen({ ...other, step: "summary" }, guest), null);
+  const unfinished = { ...other, step: "guests" };
+  assert.equal(draftToOpen(unfinished, guest), unfinished);
+  assert.equal(draftToOpen(other, null), other);
+  assert.equal(draftToOpen(null, guest), null);
 });
 
 test("nobody gets past an event that still needs an answer", () => {

@@ -8,9 +8,11 @@ var router = express.Router();
 
 const COOKIE_NAME = 'wedding_auth';
 const ADMIN_COOKIE_NAME = 'wedding_admin';
+const GUEST_COOKIE_NAME = 'wedding_guest';
 const SONG_QUERY_MAX = 200;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const ADMIN_MS = 30 * 24 * 60 * 60 * 1000;
+const GUEST_MS = 120 * 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const CONTENT_FILE = process.env.WEDDING_CONTENT_FILE || path.join(__dirname, '..', 'wedding_content.json');
@@ -73,8 +75,17 @@ function guestContent(showPrivate) {
   return content;
 }
 
-function contentResponse(showPrivate) {
-  return { ok: true, ...guestContent(showPrivate), rsvpOpen: rsvp.isOpen() };
+// The guest a browser remembers, so they don't have to type their name again. It's no proof of who they are:
+// any guest can look up any name, so nothing private may depend on it.
+function rememberedGuest(guestId, visibleEvents) {
+  const { party, guest } = rsvp.findById(guestId);
+  return party ? { name: guest.name, party: rsvp.guestView(party, visibleEvents) } : null;
+}
+
+function contentResponse(req, showPrivate) {
+  const content = guestContent(showPrivate);
+  const guest = rememberedGuest(readCookie(req, GUEST_COOKIE_NAME), eventIds(content));
+  return { ok: true, ...content, rsvpOpen: rsvp.isOpen(), guest };
 }
 
 // The schedule events the RSVP asks about. The "main" one is the wedding itself, so its answer is whether
@@ -239,11 +250,12 @@ router.post('/login', function (req, res) {
     ...cookieOptions(req),
     maxAge: YEAR_MS,
   });
-  res.json(contentResponse(password === getPrivatePassword()));
+  res.json(contentResponse(req, password === getPrivatePassword()));
 });
 
 router.post('/logout', function (req, res) {
   res.clearCookie(COOKIE_NAME, cookieOptions(req));
+  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
   res.json({ ok: true });
 });
 
@@ -306,15 +318,31 @@ router.get('/session', function (req, res) {
 });
 
 router.get('/content', requireAuth, function (req, res) {
-  res.json(contentResponse(seesPrivate(req)));
+  res.json(contentResponse(req, seesPrivate(req)));
 });
 
 router.post('/rsvp/find', requireAuth, function (req, res) {
-  const party = rsvp.findParty(req.body && req.body.name);
+  const { name, remember } = req.body || {};
+  const { party, guest } = rsvp.findByName(name);
   if (!party) {
     return res.status(404).json({ ok: false });
   }
-  res.json({ ok: true, party: rsvp.guestView(party, guestEventIds(req)) });
+  const visibleEvents = guestEventIds(req);
+  const response = { ok: true, party: rsvp.guestView(party, visibleEvents) };
+  if (remember) {
+    // Looking up someone else, such as a grandparent, doesn't change who is remembered.
+    response.guest = rememberedGuest(readCookie(req, GUEST_COOKIE_NAME), visibleEvents);
+    if (!response.guest) {
+      res.cookie(GUEST_COOKIE_NAME, guest.id, { ...cookieOptions(req), maxAge: GUEST_MS });
+      response.guest = { name: guest.name, party: response.party };
+    }
+  }
+  res.json(response);
+});
+
+router.post('/rsvp/forget', function (req, res) {
+  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  res.json({ ok: true });
 });
 
 router.post('/rsvp', requireAuth, function (req, res) {
