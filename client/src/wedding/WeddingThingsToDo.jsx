@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
+import { groupEntries } from "./groups.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
@@ -22,20 +23,6 @@ const styles = {
     objectFit: "cover",
   },
 };
-
-// An entry with only a heading starts a new group.
-function groupPlaces(entries) {
-  const groups = [];
-  for (const entry of entries) {
-    if (entry.heading || groups.length === 0) {
-      groups.push({ heading: entry.heading, places: [] });
-    }
-    if (!entry.heading) {
-      groups.at(-1).places.push(entry);
-    }
-  }
-  return groups.filter((group) => group.places.length > 0);
-}
 
 function PlaceCard({ place, titleComponent }) {
   const directions = place.address && mapsUrl(place.address);
@@ -74,12 +61,11 @@ PlaceCard.propTypes = {
 
 export default function WeddingThingsToDo() {
   const { content } = useOutletContext();
-  const entries = Array.isArray(content["things-to-do"]) ? content["things-to-do"] : [];
-  const groups = groupPlaces(entries);
+  const groups = groupEntries(content["things-to-do"]);
   return (
     <WeddingPage title="Things To Do">
       {groups.length > 0 ? (
-        groups.map(({ heading, places }, index) => (
+        groups.map(({ heading, entries: places }, index) => (
           <Box key={index} sx={styles.group}>
             {heading ? (
               <Typography variant="h5" component="h3" color="secondary" sx={styles.heading}>{heading}</Typography>

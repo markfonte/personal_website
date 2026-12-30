@@ -70,8 +70,16 @@
     }
   ],
   "faqs": [
+    { "heading": "Travel", "icon": "travel" },
     {
       "title": "Example question?",
+      "details": "Example answer.",
+      "link": { "label": "See the schedule", "url": "/ellie/schedule" }
+    },
+    { "heading": "Getting around", "icon": "car" },
+    {
+      "title": "Where do I park?",
+      "address": "123 Example Street, City, State",
       "details": "Example answer."
     }
   ]

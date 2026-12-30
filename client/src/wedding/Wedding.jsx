@@ -30,6 +30,7 @@ const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
   schedule: lazy(() => import("./WeddingSchedule.jsx")),
   "things-to-do": lazy(() => import("./WeddingThingsToDo.jsx")),
+  faqs: lazy(() => import("./WeddingFaqs.jsx")),
   registry: lazy(() => import("./WeddingRegistry.jsx")),
 };
 

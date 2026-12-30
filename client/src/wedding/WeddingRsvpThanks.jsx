@@ -1,15 +1,16 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Link, useOutletContext } from "react-router";
-import { Box, Button, Grow, Typography } from "@mui/material";
+import { useOutletContext } from "react-router";
+import { Box, Grow, Typography } from "@mui/material";
 import weddingCover from "../static/photos/wedding_cover.webp";
 import { weddingPhotoUrl } from "./api.js";
+import PageButton from "./PageButton.jsx";
 import { weddingPages } from "./pages.js";
 import { askedEventShape, isAnyoneComing } from "./rsvpEvents.js";
 import { Attendance, SavedMessage } from "./WeddingRsvpSummary.jsx";
 
 // Worth a look once a guest knows they're coming.
-const TRIP_PAGES = ["schedule", "hotels", "things-to-do"];
+const TRIP_PAGES = ["schedule", "hotels", "things-to-do", "faqs"];
 
 const styles = {
   event: {
@@ -62,11 +63,7 @@ export default function RsvpThanks({ events, guests }) {
         <>
           <Typography variant="h6" component="h4">Plan your trip</Typography>
           <Box sx={styles.pages}>
-            {tripPages.map((page) => (
-              <Button key={page.path} component={Link} to={page.path} variant="outlined" color="secondary">
-                {page.name}
-              </Button>
-            ))}
+            {tripPages.map((page) => <PageButton key={page.path} to={page.path}>{page.name}</PageButton>)}
           </Box>
         </>
       ) : null}
