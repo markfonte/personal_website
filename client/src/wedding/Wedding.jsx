@@ -38,8 +38,9 @@ const fadeUp = keyframes`
   to { opacity: 1; transform: none; }
 `;
 
+// Using "both" here would keep the back to top button above the song player, even after the fade.
 const fadeIn = {
-  animation: `${fadeUp} 0.6s ease-out both`,
+  animation: `${fadeUp} 0.6s ease-out backwards`,
   "@media (prefers-reduced-motion: reduce)": { animation: "none" },
 };
 
@@ -70,6 +71,8 @@ const styles = {
   sectionCard: {
     width: "100%",
     paddingTop: "16px",
+    // Lets song suggestions run past the end of the card.
+    overflow: "visible",
   },
   cover: {
     width: "100%",

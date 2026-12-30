@@ -10,13 +10,14 @@ const TIMEOUT_MS = 5000;
 const RESULTS = 5;
 const MAX_IDS = 100;
 const CACHE_SIZE = 500;
-const searches = createCache(10 * 60 * 1000);
-const songs = createCache(24 * 60 * 60 * 1000);
+const CACHE_MS = 10 * 60 * 1000;
+const searches = createCache();
+const songs = createCache();
 let token = null;
 let pausedUntil = 0;
 
 // Spotify's terms only allow keeping song details for a short time, so they stay in memory.
-function createCache(maxAge) {
+function createCache() {
   const entries = new Map();
   return {
     get(key) {
@@ -25,7 +26,7 @@ function createCache(maxAge) {
     },
     set(key, value) {
       entries.delete(key);
-      entries.set(key, { value, expires: Date.now() + maxAge });
+      entries.set(key, { value, expires: Date.now() + CACHE_MS });
       if (entries.size > CACHE_SIZE) {
         entries.delete(entries.keys().next().value);
       }

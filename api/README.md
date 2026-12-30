@@ -37,7 +37,13 @@ That page can add, rename, move and remove guests, edit their nicknames, and set
 ## Song requests
 Each party can ask for up to 3 songs when they RSVP, with suggestions from Spotify as they type. This needs an app from the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), whose owner must have Spotify Premium. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env` and restart the API. Without them, or while Spotify is down, guests can still type a song themselves.
 
-Spotify's terms don't allow keeping song details, so a picked song is saved as only its link, and its title is looked up when it's shown. Once the songs are no longer needed, clear them by running `UPDATE rsvp_parties SET song = NULL;` on the database. The terms also require the Spotify logo next to song details, and don't allow giving song details to AI tools, so the tests use made-up songs.
+Spotify's terms don't allow keeping song details, so a picked song is saved as only its link, and its title is looked up when it's shown. Once the songs are no longer needed, clear them by running `UPDATE rsvp_parties SET song = NULL;` on the database. The terms also don't allow giving song details to AI tools, so the tests use made-up songs.
+
+Wherever songs are shown, Spotify's rules also ask for:
+- the Spotify logo nearby, and a link to each song on Spotify
+- the green logo only on pure white or black, and the plain black or white one anywhere else
+- nothing on top of the album covers or the player
+- the terms and privacy notes under the suggestions, which guests agree to by using the search
 
 ## Test
 From `/api` directory:

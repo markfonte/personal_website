@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Link, Typography } from "@mui/material";
+import { smoothScrollTo } from "./scroll.js";
 
 const PLAYER_SCRIPT = "https://open.spotify.com/embed/iframe-api/v1";
 // The smallest size Spotify recommends.
@@ -10,6 +11,9 @@ const styles = {
   player: {
     width: "100%",
     height: PLAYER_HEIGHT + "px",
+    // Keeps the back to top button from covering the player, which Spotify doesn't allow.
+    position: "relative",
+    zIndex: 1201,
     borderRadius: "12px",
     backgroundColor: "action.hover",
   },
@@ -41,7 +45,7 @@ export default function SongPlayer({ link }) {
     let current = true;
     let controller;
     const player = playerRef.current;
-    player.scrollIntoView({ block: "nearest" });
+    smoothScrollTo(player, "nearest");
 
     loadPlayerApi()
       .then((api) => {
@@ -72,7 +76,7 @@ export default function SongPlayer({ link }) {
   }, [link]);
 
   return failed ? (
-    <Typography variant="body2">
+    <Typography variant="body2" role="alert" sx={{ width: "100%" }}>
       The player didn&#39;t load.{" "}
       <Link color="inherit" href={link} target="_blank" rel="noopener">
         Listen on Spotify

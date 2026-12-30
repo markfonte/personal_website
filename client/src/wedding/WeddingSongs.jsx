@@ -7,21 +7,24 @@ import {
   IconButton,
   InputAdornment,
   Link,
+  Paper,
   Skeleton,
   TextField,
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Add, Close, ExpandLess, MusicNote, PlayArrow, Search } from "@mui/icons-material";
+import { Add, Close, ExpandLess, MusicNote, OpenInNew, PlayArrow, Search } from "@mui/icons-material";
 import spotifyLogoLight from "../static/logos/spotify_logo_light.svg";
 import spotifyLogoDark from "../static/logos/spotify_logo_dark.svg";
 import { LIMITS, weddingPost } from "./api.js";
+import { smoothScrollTo } from "./scroll.js";
 import SongPlayer from "./WeddingSongPlayer.jsx";
+import SongTerms from "./WeddingSongTerms.jsx";
 
 const TRACK_URL = "https://open.spotify.com/track/";
 const SEARCH_DELAY_MS = 300;
 // Room for the heading, the field and a full list of suggestions.
-const PICKER_HEIGHT = 540;
+const PICKER_HEIGHT = 580;
 
 const styles = {
   picker: {
@@ -48,7 +51,6 @@ const styles = {
   },
   buttons: {
     display: "flex",
-    flexShrink: 0,
   },
   suggestionPlayer: {
     padding: "6px 16px",
@@ -88,6 +90,10 @@ const styles = {
     display: "block",
     width: "76px",
     height: "21px",
+  },
+  greenLogo: {
+    backgroundColor: "common.white",
+    boxShadow: (theme) => `0 0 0 11px ${theme.palette.common.white}`,
   },
 };
 
@@ -173,15 +179,21 @@ function useSongSearch(text) {
   return {
     results: related ? search.results : [],
     failed: related && search.failed,
-    searching: query !== search.query,
+    searching: Boolean(query) && query !== search.query,
   };
 }
 
-// Spotify only allows its green logo on black or white, so dark mode gets the white one.
+// Spotify only allows its green logo on pure black or white, so light mode puts white
+// behind it, out to the clear space the logo needs, and dark mode gets the white logo.
 export function SpotifyLogo() {
   const isDark = useTheme().palette.mode === "dark";
   return (
-    <Box component="img" src={isDark ? spotifyLogoDark : spotifyLogoLight} alt="Spotify" sx={styles.logo} />
+    <Box
+      component="img"
+      src={isDark ? spotifyLogoDark : spotifyLogoLight}
+      alt="Spotify"
+      sx={[styles.logo, !isDark && styles.greenLogo]}
+    />
   );
 }
 
@@ -281,6 +293,19 @@ SongList.propTypes = {
   onRemove: PropTypes.func,
 };
 
+function SuggestionsPaper({ children, ...props }) {
+  return (
+    <Paper {...props}>
+      {children}
+      <SongTerms />
+    </Paper>
+  );
+}
+
+SuggestionsPaper.propTypes = {
+  children: PropTypes.node,
+};
+
 function helperText(count, failed) {
   if (count >= LIMITS.songs) {
     return `That's all ${LIMITS.songs}. Remove one to pick another.`;
@@ -310,8 +335,7 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
   useEffect(() => {
     const picker = pickerRef.current;
     if (hasSuggestions && window.visualViewport.height - picker.getBoundingClientRect().top < PICKER_HEIGHT) {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      picker.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+      smoothScrollTo(picker, "start");
     }
   }, [hasSuggestions]);
 
@@ -324,6 +348,13 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
   const closeSuggestions = () => {
     setOpen(false);
     setPlaying(null);
+  };
+
+  // Focus can move to the terms, or into the player, which has no relatedTarget.
+  const handleBlur = ({ currentTarget, relatedTarget }) => {
+    if (open && relatedTarget && !currentTarget.contains(relatedTarget)) {
+      closeSuggestions();
+    }
   };
 
   // Pressing Enter without choosing a suggestion passes the typed text itself.
@@ -351,10 +382,12 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
         Song requests (optional)
       </Typography>
       <ClickAwayListener mouseEvent="onMouseDown" onClickAway={() => open && closeSuggestions()}>
-        <Box>
+        <Box onBlur={handleBlur}>
           <Autocomplete
             freeSolo
             disableClearable
+            // Keeps the terms next in line for the Tab key.
+            disablePortal
             value={null}
             inputValue={text}
             onInputChange={(event, value, reason) => {
@@ -366,9 +399,7 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
             open={open}
             onOpen={() => setOpen(true)}
             onClose={(event, reason) => {
-              // Pressing something in the player takes focus from the field, but shouldn't close the player.
-              const inPlayer = reason === "blur" && playing && !event.relatedTarget;
-              if (!inPlayer) {
+              if (reason !== "blur") {
                 closeSuggestions();
               }
             }}
@@ -380,8 +411,10 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
             loading={searching}
             loadingText="Searching…"
             disabled={full}
+            slots={{ paper: SuggestionsPaper }}
             slotProps={{
               popper: { modifiers: [{ name: "flip", enabled: false }] },
+              paper: { sx: { textAlign: "left" } },
               listbox: { sx: styles.suggestions },
             }}
             renderOption={({ key, ...props }, option) => (
@@ -390,17 +423,24 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
                   <SongCover image={option.image} Icon={option.typed ? Add : MusicNote} />
                   <SongWords title={option.typed ? `Add “${option.typed}”` : option.title} artists={option.artists} />
                   {option.link ? (
-                    // Keyboards and screen readers can't reach a button in a suggestion, so they get one on picked songs.
-                    <PlayButton
-                      title={option.title}
-                      playing={option.link === playing}
-                      aria-hidden
-                      tabIndex={-1}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        togglePlaying(option.link);
-                      }}
-                    />
+                    // Keyboards and screen readers can't reach these in a suggestion, so they get them on picked songs.
+                    <Box sx={styles.buttons} aria-hidden onClick={(event) => event.stopPropagation()}>
+                      <PlayButton
+                        title={option.title}
+                        playing={option.link === playing}
+                        tabIndex={-1}
+                        onClick={() => togglePlaying(option.link)}
+                      />
+                      <IconButton
+                        href={option.link}
+                        target="_blank"
+                        rel="noopener"
+                        title="Listen on Spotify"
+                        tabIndex={-1}
+                      >
+                        <OpenInNew fontSize="small" />
+                      </IconButton>
+                    </Box>
                   ) : null}
                 </Box>
                 {option.link && option.link === playing ? (

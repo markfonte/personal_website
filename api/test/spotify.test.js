@@ -195,6 +195,18 @@ test('song details skip typed songs and songs Spotify no longer has, and are rem
   assert.deepEqual(callsTo('/v1/tracks').map((call) => call.params.ids), [idOf('a') + ',' + idOf('gone')]);
 });
 
+test('song details are forgotten after 10 minutes', async (t) => {
+  const start = Date.now();
+  const lookUp = async (minutes) => {
+    t.mock.method(Date, 'now', () => start + minutes * 60 * 1000);
+    await post('/songs/find', { links: [linkOf('brief')] }, guest);
+    return callsTo('/v1/tracks').length;
+  };
+  assert.equal(await lookUp(0), 1);
+  assert.equal(await lookUp(9), 1);
+  assert.equal(await lookUp(11), 2);
+});
+
 test('a song keeps the link that was picked when Spotify answers with another release', async () => {
   answer = (call) => (call.path === '/v1/tracks' ? reply({ tracks: [track(idOf('other'), 'Same Song')] }) : defaultAnswer(call));
   assert.deepEqual((await post('/songs/find', { links: [linkOf('picked')] }, guest)).json.songs, [song(idOf('picked'), 'Same Song')]);
