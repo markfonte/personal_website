@@ -17,10 +17,11 @@ import {
 } from "@mui/material";
 import { ExpandMore } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
-import { accordionPanel, tint } from "./accordionPanel.js";
+import { accordionPanel } from "./accordionPanel.js";
 import { LIMITS, readResponse, weddingLoad, weddingPost } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import { nextTitle, titleFor } from "./roseTitles.js";
+import { focusRing, tint } from "./styles.js";
 
 const SEND_EVERY_MS = 1000;
 const NEWS_MS = 4000;
@@ -84,7 +85,7 @@ const styles = {
     "@media (hover: hover)": { "&:hover": { filter: "brightness(0.92)" } },
     "&:active": { transform: "scale(0.92)" },
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "3px" },
+    "&.Mui-focusVisible": { ...focusRing, outlineOffset: "3px" },
     "& > svg": { color: "secondary.contrastText" },
   },
   floating: {

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Fade, Typography } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
-import { WeddingPage } from "./Wedding.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import { lastSeen, saveSeen } from "./seen.js";
+import WeddingPage from "./WeddingPage.jsx";
 
 // Kept on the server with the other wedding photos, out of the public repo.
 const noGiftsPhoto = weddingPhotoUrl("no-gifts.webp");

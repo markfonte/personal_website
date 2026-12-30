@@ -1,9 +1,9 @@
 import PropTypes from "prop-types";
 import { Box, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import appStoreBadge from "../static/logos/app_store_badge.svg";
 import googlePlayBadge from "../static/logos/google_play_badge.webp";
 import { weddingPhotoUrl } from "./api.js";
+import { bordered, tint } from "./styles.js";
 
 const styles = {
   // Reaches past the text around it, so both badges fit side by side on a phone.
@@ -16,7 +16,7 @@ const styles = {
     marginX: "-8px",
     padding: "12px",
     borderRadius: "12px",
-    backgroundColor: ({ palette }) => alpha(palette.secondary.main, 0.08),
+    backgroundColor: tint(0.08),
   },
   app: {
     display: "flex",
@@ -26,9 +26,7 @@ const styles = {
   icon: {
     width: "56px",
     height: "56px",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
   },
   title: {
     fontWeight: 500,

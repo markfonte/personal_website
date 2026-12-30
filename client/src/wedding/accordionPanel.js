@@ -1,6 +1,4 @@
-import { alpha } from "@mui/material/styles";
-
-export const tint = (amount) => ({ palette }) => alpha(palette.secondary.main, amount);
+import { focusRing, tint } from "./styles.js";
 
 // An accordion that stands on its own, with a tinted title.
 export const accordionPanel = {
@@ -17,7 +15,7 @@ export const accordionPanel = {
     "&:hover": { backgroundColor: tint(0.14) },
     "&.Mui-focusVisible": {
       borderRadius: "12px",
-      outline: "2px solid",
+      ...focusRing,
       outlineOffset: "-4px",
     },
   },

@@ -1,10 +1,10 @@
 import PropTypes from "prop-types";
 import { Box, Button, Link, Typography } from "@mui/material";
 import { DirectionsOutlined } from "@mui/icons-material";
-import { alpha } from "@mui/material/styles";
 import { weddingPhotoUrl } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import { PageLink } from "./PageButton.jsx";
+import { bordered, tint } from "./styles.js";
 
 const styles = {
   card: {
@@ -12,9 +12,7 @@ const styles = {
     flexDirection: "column",
     gridTemplate: '"media text" 1fr "buttons text" auto / 56% 1fr',
     height: "100%",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
     overflow: "hidden",
     textAlign: "left",
   },
@@ -39,10 +37,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     color: "secondary.main",
-    background: ({ palette }) => {
-      const tint = (amount) => alpha(palette.secondary.main, amount);
-      return `linear-gradient(135deg, ${tint(0.06)}, ${tint(0.24)})`;
-    },
+    background: (theme) => `linear-gradient(135deg, ${tint(0.06)(theme)}, ${tint(0.24)(theme)})`,
     "& > :not(:nth-of-type(2))": { opacity: 0.45 },
   },
   chips: {

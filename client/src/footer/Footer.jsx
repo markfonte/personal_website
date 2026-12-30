@@ -186,8 +186,8 @@ export default function Footer({ isDarkTheme }) {
     fetch(apiUrl, { method: "HEAD" })
       .then((res) => {
         if (res.status === 200) {
-          // back online! reload the page, but never wipe a half-filled wedding RSVP
-          if (serverCrashed.current && !isWeddingPath(window.location.pathname)) {
+          // back online! reload the page
+          if (serverCrashed.current) {
             window.location.reload();
           }
           setApiResponse(true);
@@ -207,12 +207,16 @@ export default function Footer({ isDarkTheme }) {
       });
   };
   useEffect(() => {
+    // The wedding footer doesn't show it, and a reload would wipe a half-filled RSVP.
+    if (wedding) {
+      return undefined;
+    }
     const interval = setInterval(() => {
       checkForAPIHeartbeat();
     }, HEARTBEAT_INTERVAL);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [wedding]);
 
   if (wedding) {
     return (

@@ -6,12 +6,13 @@ import { weddingPhotoUrl } from "./api.js";
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries, linkedIndex, listOf } from "./groups.js";
 import MapBox, { useCityMap } from "./MapBox.jsx";
+import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import { PageLink } from "./PageButton.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
-import { WeddingPage, mapsUrl } from "./Wedding.jsx";
+import WeddingPage from "./WeddingPage.jsx";
 
 const styles = {
   thumbnail: {

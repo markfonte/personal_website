@@ -14,16 +14,18 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { alpha, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import { smoothScrollTo } from "../shared/util/scroll.js";
 import { LIMITS, readResponse, weddingPost } from "./api.js";
 import { throwConfetti, throwRoses } from "./confetti.js";
+import Greeting from "./Greeting.jsx";
 import { joinNames } from "./guests.js";
 import { forgetDraft, loadDraft, saveDraft } from "./rsvpDraft.js";
 import { answerTo, askedEvents, askedEventShape, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
 import { BLANK_FORM, changesIn, draftToOpen, fittingStep, formFor, hasChanges, stepsToWalk } from "./rsvpSteps.js";
 import { plainSong } from "./songLinks.js";
-import { Greeting, WeddingPage } from "./Wedding.jsx";
+import { tint } from "./styles.js";
+import WeddingPage from "./WeddingPage.jsx";
 import RoseGame from "./WeddingRoses.jsx";
 import RsvpStops from "./WeddingRsvpStops.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
@@ -36,7 +38,7 @@ const SAVED_HINT = "Already saved, but hidden for privacy. Anything you type her
 const DIETARY_EXAMPLES = "Allergies, vegetarian, etc.";
 
 const FIND_ERRORS = {
-  "not-found": "We couldn't find that name. Try it exactly as it's written on your invitation, or reach out to us.",
+  "not-found": "We couldn't find that name. Try your first and last name, or reach out to us.",
   unauthorized: "You've been logged out. Reload the page and log in again.",
 };
 
@@ -50,7 +52,7 @@ const option = {
   borderRadius: "28px",
   "&:has(:checked)": {
     borderColor: "secondary.main",
-    backgroundColor: (theme) => alpha(theme.palette.secondary.main, 0.1),
+    backgroundColor: tint(0.1),
   },
 };
 

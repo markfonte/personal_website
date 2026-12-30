@@ -431,7 +431,7 @@ router.get('/photos/:file', requireAuth, function (req, res) {
   sendPrivateFile(res, PHOTOS_DIR, req.params.file, 'max-age=86400');
 });
 
-// The map on the Lodging page, which browsers keep but check for a newer one.
+// Browsers keep the map but check for a newer one.
 router.get('/map', requireAuth, function (req, res) {
   sendPrivateFile(res, path.dirname(MAP_FILE), path.basename(MAP_FILE), 'no-cache');
 });

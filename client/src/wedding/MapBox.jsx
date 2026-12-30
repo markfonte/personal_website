@@ -6,6 +6,7 @@ import { ApartmentOutlined, CottageOutlined } from "@mui/icons-material";
 import { weddingLoad } from "./api.js";
 import { readCity } from "./cityMap.js";
 import { listOf } from "./groups.js";
+import { bordered } from "./styles.js";
 
 export const stayIcons = { house: CottageOutlined, hotel: ApartmentOutlined };
 
@@ -14,9 +15,7 @@ const styles = {
     position: "relative",
     height: { xs: "440px", md: "460px" },
     marginBottom: "12px",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
     overflow: "hidden",
   },
   short: {

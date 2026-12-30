@@ -16,12 +16,13 @@ import {
   RoomServiceOutlined,
 } from "@mui/icons-material";
 import { listOf } from "./groups.js";
+import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { StopText } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { countdown, formatDate, openingEvent } from "./schedule.js";
-import { WeddingPage, mapsUrl } from "./Wedding.jsx";
+import WeddingPage from "./WeddingPage.jsx";
 
 const RingsIcon = createSvgIcon(
   <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
@@ -146,6 +147,7 @@ export default function WeddingSchedule() {
           items={events}
           start={openingEvent(events, params.get("open"))}
           line
+          level
           renderStop={(event) => <EventStop icon={event.icon} />}
           renderLabel={(event) => (
             <StopText top={formatDate(event.date, "short")} title={event.title} count={events.length} />

@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { listOf } from "./groups.js";
 
 const event = {
   title: PropTypes.string.isRequired,
@@ -18,7 +19,7 @@ export function withMainEvent(events) {
 // The events the RSVP asks about, in the schedule's order. The one marked "main" is the wedding itself,
 // and those with an "rsvp" id have their own answer, if the server sent one for this guest.
 export function askedEvents({ schedule }, party) {
-  const asked = (Array.isArray(schedule) ? schedule : [])
+  const asked = listOf(schedule)
     .filter((entry) => entry.main || party.guests.every((guest) => entry.rsvp in guest.events));
   return withMainEvent(asked).map((entry) => ({ ...entry, step: entry.main ? "guests" : "event-" + entry.rsvp }));
 }

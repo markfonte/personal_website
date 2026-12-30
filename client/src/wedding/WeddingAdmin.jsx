@@ -7,15 +7,27 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { LIMITS, weddingLoad, weddingLogin } from "./api.js";
-import { guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { LIMITS, weddingLoad } from "./api.js";
+import { dietaryNeeds, guestShape, isWaiting, joinNames, partyShape, splitNames } from "./guests.js";
+import PasswordForm from "./PasswordForm.jsx";
 import { answerTo, eventShape, withMainEvent } from "./rsvpEvents.js";
-import { PasswordForm, WeddingPage, loadErrorMessage, loginErrorMessage } from "./Wedding.jsx";
+import { useLogin } from "./useLogin.js";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
+import WeddingPage from "./WeddingPage.jsx";
 import WeddingSearch from "./WeddingSearch.jsx";
 import { SongList, songPanel, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
+
+const listItem = {
+  width: "100%",
+  maxWidth: "520px",
+  "& + &": {
+    borderTop: 1,
+    borderColor: "divider",
+    paddingTop: "16px",
+  },
+};
 
 const styles = {
   intro: {
@@ -65,17 +77,11 @@ const styles = {
     gap: "16px",
   },
   missingParty: {
+    ...listItem,
     display: "flex",
     flexDirection: "column",
     gap: "8px",
-    width: "100%",
-    maxWidth: "520px",
     textAlign: "left",
-    "& + &": {
-      borderTop: 1,
-      borderColor: "divider",
-      paddingTop: "16px",
-    },
   },
   missingName: {
     display: "grid",
@@ -112,7 +118,6 @@ function MissingName({ guest, onSaved }) {
     setTyped("");
     onSaved(parties);
   });
-  const label = guest.name ? "Last name" : "Full name";
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -123,11 +128,11 @@ function MissingName({ guest, onSaved }) {
   return (
     <Box component="form" sx={styles.missingName} onSubmit={handleSubmit}>
       <Typography variant="body1" sx={styles.missingGuest}>
-        {guestName(guest)}
+        {guest.name}
       </Typography>
       <TextField
         size="small"
-        label={label}
+        label="Last name"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
         error={Boolean(error)}
@@ -135,7 +140,7 @@ function MissingName({ guest, onSaved }) {
         slotProps={{
           htmlInput: {
             maxLength: LIMITS.name - guest.name.length - 1,
-            "aria-label": `${label} for ${guestName(guest)}`,
+            "aria-label": `Last name for ${guest.name}`,
           },
         }}
       />
@@ -144,7 +149,7 @@ function MissingName({ guest, onSaved }) {
         variant="contained"
         color="secondary"
         disabled={busy || !typed.trim()}
-        aria-label={"Save name for " + guestName(guest)}
+        aria-label={"Save name for " + guest.name}
       >
         Save
       </Button>
@@ -217,11 +222,24 @@ PartySongs.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
 };
 
+function DietaryNeeds({ needs }) {
+  return needs.map((guests) => (
+    <Box key={guests[0].id} sx={listItem}>
+      <Typography variant="body1" sx={styles.message}>{guests[0].dietary}</Typography>
+      <Typography variant="body2" color="text.secondary">{joinNames(guests)}</Typography>
+    </Box>
+  ));
+}
+
+DietaryNeeds.propTypes = {
+  needs: PropTypes.arrayOf(PropTypes.arrayOf(guestShape)).isRequired,
+};
+
 function PartyNotes({ parties }) {
   return parties
     .filter((party) => party.note)
     .map((party) => (
-      <Box key={party.id}>
+      <Box key={party.id} sx={listItem}>
         <Typography variant="body1" sx={styles.message}>
           “{party.note}”
         </Typography>
@@ -240,7 +258,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
   const [search, setSearch] = useState("");
   const lists = useRef(null);
   const wanted = simplify(search.trim());
-  const isWanted = (guest) => [guestName(guest), ...guest.aliases].some((name) => simplify(name).includes(wanted));
+  const isWanted = (guest) => [guest.name, ...guest.aliases].some((name) => simplify(name).includes(wanted));
   const isShown = (party) => party.guests.some(isWanted);
   const shown = parties.filter(isShown);
 
@@ -254,7 +272,8 @@ function RsvpList({ parties, events, onPartiesChange }) {
   const mainEvent = events.find((event) => event.main);
   const count = (attending, event = mainEvent) =>
     guests.filter((guest) => (answerTo(event, guest) ?? null) === attending).length;
-  const answered = parties.filter((party) => party.guests.every((guest) => guest.attending !== null));
+  const answered = parties.filter((party) => !isWaiting(party));
+  const needs = dietaryNeeds(shownGuests);
   const newestFirst = [...shown].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
 
   // The search can be used from anywhere on the page, so bring the matches to it.
@@ -312,7 +331,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
                     <MissingName key={guest.id} guest={guest} onSaved={onPartiesChange} />
                   ) : (
                     <Typography key={guest.id} variant="body1">
-                      {guestName(guest)}
+                      {guest.name}
                     </Typography>
                   )))}
                 </Box>
@@ -329,6 +348,11 @@ function RsvpList({ parties, events, onPartiesChange }) {
             onPartiesChange={onPartiesChange}
           />
         </Section>
+        {needs.length > 0 ? (
+          <Section title={`Dietary needs (${needs.flat().length})`}>
+            <DietaryNeeds needs={needs} />
+          </Section>
+        ) : null}
         {shown.some((party) => party.songs.length > 0) ? (
           <Section title="Song requests">
             <PartySongs parties={newestFirst} />
@@ -355,51 +379,25 @@ function mainEventFirst(events) {
   return [...all.filter((event) => event.main), ...all.filter((event) => !event.main)];
 }
 
+const loadParties = (signal) => weddingLoad("admin/rsvps", signal);
+
 export default function WeddingAdmin({ onAuthenticated }) {
-  const [status, setStatus] = useState("loading");
-  const [error, setError] = useState("");
   const [parties, setParties] = useState(null);
   const [events, setEvents] = useState([]);
 
   const enter = useCallback((data) => {
     setParties(data.parties);
     setEvents(mainEventFirst(data.events));
-    setStatus("authed");
     onAuthenticated();
   }, [onAuthenticated]);
+  const { loading, form } = useLogin("admin/login", loadParties, enter);
 
-  useEffect(() => {
-    const abortController = new window.AbortController();
-    weddingLoad("admin/rsvps", abortController.signal)
-      .then(enter)
-      .catch((err) => {
-        if (err.name === "AbortError") {
-          return;
-        }
-        setError(loadErrorMessage(err));
-        setStatus("login");
-      });
-
-    return () => abortController.abort();
-  }, [enter]);
-
-  const handleLogin = (password) => {
-    setError("");
-    setStatus("submitting");
-    weddingLogin("admin/login", password)
-      .then(enter)
-      .catch((err) => {
-        setError(loginErrorMessage(err));
-        setStatus("login");
-      });
-  };
-
-  if (status === "loading") {
-    return <WeddingLoading />;
+  if (parties) {
+    return <RsvpList parties={parties} events={events} onPartiesChange={setParties} />;
   }
 
-  if (status === "authed" && parties) {
-    return <RsvpList parties={parties} events={events} onPartiesChange={setParties} />;
+  if (loading) {
+    return <WeddingLoading />;
   }
 
   return (
@@ -408,12 +406,7 @@ export default function WeddingAdmin({ onAuthenticated }) {
         This page is just for Ellie and Mark. Enter the admin password to see everyone&#39;s answers and
         edit the guest list.
       </Typography>
-      <PasswordForm
-        username="Wedding admin"
-        submitting={status === "submitting"}
-        error={error}
-        onSubmit={handleLogin}
-      />
+      <PasswordForm username="Wedding admin" {...form} />
     </WeddingPage>
   );
 }

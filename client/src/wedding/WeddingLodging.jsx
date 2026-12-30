@@ -16,8 +16,9 @@ import MapBox, { stayIcons, useCityMap } from "./MapBox.jsx";
 import { toTop } from "./PageButton.jsx";
 import { CardRow, linkShape } from "./PhotoCard.jsx";
 import { StopText } from "./Stops.jsx";
+import { bordered, focusRing } from "./styles.js";
 import SwipeCards from "./SwipeCards.jsx";
-import { WeddingPage } from "./Wedding.jsx";
+import WeddingPage from "./WeddingPage.jsx";
 
 const styles = {
   card: {
@@ -27,9 +28,7 @@ const styles = {
     gridTemplateRows: { md: "auto 1fr" },
     gap: "16px 32px",
     padding: { xs: "16px", sm: "24px" },
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
     textAlign: "left",
   },
   overview: {
@@ -81,7 +80,7 @@ const styles = {
     "& > svg:first-of-type": { color: "secondary.main" },
     "& > svg:last-of-type": { marginLeft: "auto", color: "text.secondary" },
     "@media (hover: hover)": { "&:hover": { color: "secondary.main" } },
-    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "2px" },
+    "&.Mui-focusVisible": focusRing,
   },
 };
 

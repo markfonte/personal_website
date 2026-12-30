@@ -861,15 +861,15 @@ test('a guest the list knows only by a first name cannot be found yet', async ()
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'pat ' }, cookie })).status, 404);
 });
 
-test('a guest listed without a name comes back with an empty one', async () => {
+test('a guest listed without a name comes back with an empty one, and the others can still be found', async () => {
   const original = fs.readFileSync(guestsFile);
-  fs.writeFileSync(guestsFile, JSON.stringify([{ id: 'robin', guests: [{ id: 'robin', name: 'Robin Sample' }, { id: 'partner' }] }]));
+  fs.writeFileSync(guestsFile, JSON.stringify([{ id: 'robin', guests: [{ id: 'partner' }, { id: 'robin', name: 'Robin Sample' }] }]));
   try {
     const found = await call('POST', '/rsvp/find', { body: { name: 'Robin Sample' }, cookie: await login() });
-    assert.equal(found.json.party.guests[1].name, '');
+    assert.equal(found.json.party.guests[0].name, '');
     const list = await call('GET', '/admin/rsvps', { cookie: await adminLogin() });
-    assert.equal(list.json.parties[0].guests[1].name, '');
-    assert.equal(list.json.parties[0].guests[1].needsName, true);
+    assert.equal(list.json.parties[0].guests[0].name, '');
+    assert.equal(list.json.parties[0].guests[0].needsName, true);
   } finally {
     fs.writeFileSync(guestsFile, original);
   }

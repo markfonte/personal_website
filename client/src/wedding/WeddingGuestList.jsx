@@ -13,12 +13,13 @@ import {
   TableHead,
   TableRow,
   TextField,
+  ToggleButton,
   Typography,
 } from "@mui/material";
-import { Add, Edit } from "@mui/icons-material";
+import { Add, Edit, FilterList } from "@mui/icons-material";
 import { getCookie, setCookie } from "../shared/util/Cookies.js";
 import { AddGuestsForm, EditGuestForm } from "./WeddingGuestForms.jsx";
-import { answers, guestName, guestShape, partyShape } from "./guests.js";
+import { answerLabel, answers, guestShape, isWaiting, partyShape } from "./guests.js";
 import { eventShape } from "./rsvpEvents.js";
 
 const styles = {
@@ -30,7 +31,20 @@ const styles = {
     gap: "16px",
     width: "100%",
   },
+  view: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "16px",
+  },
+  waiting: {
+    flexGrow: { xs: 1, sm: 0 },
+    gap: "8px",
+    color: "text.primary",
+    whiteSpace: "nowrap",
+  },
   sort: {
+    flexGrow: 1,
+    minWidth: "150px",
     width: { sm: "240px" },
     textAlign: "left",
   },
@@ -78,8 +92,10 @@ const styles = {
   answerCell: {
     whiteSpace: "nowrap",
   },
+  // Next to the answer, the date would squeeze the names on phones.
   answerDate: {
-    marginLeft: "8px",
+    display: { xs: "block", sm: "inline" },
+    marginLeft: { xs: "4px", sm: "8px" },
   },
   editCell: {
     textAlign: "right",
@@ -102,13 +118,13 @@ const styles = {
 };
 
 const collator = new Intl.Collator("en", { sensitivity: "base" });
-const byName = (a, b) => collator.compare(guestName(a), guestName(b));
+const byName = (a, b) => collator.compare(a.name, b.name);
 const answerOrder = (guest) => answers.findIndex((answer) => answer.attending === guest.attending);
-const lastName = (guest) => guestName(guest).split(" ").at(-1);
+const lastName = (guest) => guest.name.split(" ").at(-1);
 const answeredAt = (guest) => guest.updated || "";
 
 const sorts = [
-  { key: "answer", label: "RSVP Status (Default)", compare: (a, b) => answerOrder(a) - answerOrder(b) || byName(a, b) },
+  { key: "answer", label: "RSVP status", compare: (a, b) => answerOrder(a) - answerOrder(b) || byName(a, b) },
   { key: "first", label: "First name", compare: byName },
   { key: "last", label: "Last name", compare: (a, b) => collator.compare(lastName(a), lastName(b)) || byName(a, b) },
   { key: "newest", label: "Newest RSVP", compare: (a, b) => answeredAt(b).localeCompare(answeredAt(a)) || byName(a, b) },
@@ -143,7 +159,7 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
     <>
       <TableRow sx={styles.row}>
         <TableCell component="th" scope="row">
-          {guestName(guest)}
+          {guest.name}
           {guest.aliases.length > 0 ? (
             <Typography component="span" variant="body2" color="text.secondary" sx={styles.aliases}>
               {` (${guest.aliases.join(", ")})`}
@@ -156,22 +172,16 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
           ) : null}
           {events.filter(({ rsvp }) => rsvp in guest.events).map(({ rsvp, title }) => (
             <Typography key={rsvp} component="div" variant="caption" color="text.secondary">
-              {title}: {guest.events[rsvp] ? "Attending" : "Not attending"}
+              {title}: {answerLabel(guest.events[rsvp])}
             </Typography>
           ))}
         </TableCell>
         <TableCell sx={styles.answerCell}>
           {guest.attending === null ? (
-            <Typography variant="body2" color="text.secondary">
-              No answer
-            </Typography>
+            <Typography variant="body2" color="text.secondary">{answerLabel()}</Typography>
           ) : (
             <>
-              {guest.attending ? (
-                <Chip size="small" color="success" label="Yes" />
-              ) : (
-                <Chip size="small" color="error" label="No" />
-              )}
+              <Chip size="small" color={guest.attending ? "success" : "error"} label={answerLabel(guest.attending)} />
               <Typography variant="caption" color="text.secondary" sx={styles.answerDate}>
                 {formatDate(guest.updated)}
               </Typography>
@@ -182,7 +192,7 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
         <TableCell sx={styles.editCell}>
           <IconButton
             ref={editButton}
-            aria-label={"Edit " + guestName(guest)}
+            aria-label={"Edit " + guest.name}
             aria-expanded={editing}
             onClick={() => setEditing(!editing)}
             sx={[styles.editButton, !editing && styles.wholeRow]}
@@ -219,6 +229,7 @@ GuestRow.propTypes = {
 
 export default function WeddingGuestList({ parties, events, isShown, searching, onPartiesChange }) {
   const [sort, setSort] = useState(savedSort);
+  const [waitingOnly, setWaitingOnly] = useState(false);
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState({ open: false, message: "" });
   const addButton = useRef(null);
@@ -228,8 +239,16 @@ export default function WeddingGuestList({ parties, events, isShown, searching, 
   const sorted = parties
     .map((party) => ({ ...party, guests: [...party.guests].sort(compare) }))
     .sort((a, b) => compare(a.guests[0], b.guests[0]));
-  const anyShown = parties.some(isShown);
-  const makeRoom = searching && anyShown && styles.hiddenOnPhones;
+  const isListed = (party) => isShown(party) && (!waitingOnly || isWaiting(party));
+  const anyListed = parties.some(isListed);
+  const makeRoom = searching && anyListed && !waitingOnly && styles.hiddenOnPhones;
+
+  let emptyMessage = "Everyone has answered.";
+  if (!parties.some(isShown)) {
+    emptyMessage = "Nobody matches your search.";
+  } else if (searching) {
+    emptyMessage = "Everyone who matches your search has answered.";
+  }
 
   const handleSort = (event) => {
     setSort(event.target.value);
@@ -265,20 +284,33 @@ export default function WeddingGuestList({ parties, events, isShown, searching, 
           Add guests
         </Button>
         {parties.length > 0 ? (
-          <TextField
-            select
-            size="small"
-            label="Sort by"
-            value={sort}
-            onChange={handleSort}
-            sx={styles.sort}
-          >
-            {sorts.map((option) => (
-              <MenuItem key={option.key} value={option.key}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </TextField>
+          <Box sx={styles.view}>
+            <ToggleButton
+              value="waiting"
+              size="small"
+              color="secondary"
+              selected={waitingOnly}
+              onChange={() => setWaitingOnly(!waitingOnly)}
+              sx={styles.waiting}
+            >
+              <FilterList fontSize="small" />
+              {answerLabel()}
+            </ToggleButton>
+            <TextField
+              select
+              size="small"
+              label="Sort by"
+              value={sort}
+              onChange={handleSort}
+              sx={styles.sort}
+            >
+              {sorts.map((option) => (
+                <MenuItem key={option.key} value={option.key}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
         ) : null}
       </Box>
       {adding ? (
@@ -286,7 +318,7 @@ export default function WeddingGuestList({ parties, events, isShown, searching, 
           <AddGuestsForm parties={parties} events={events} onSaved={handleAdded} onClose={closeAdd} />
         </Box>
       ) : null}
-      <Activity mode={anyShown ? "visible" : "hidden"}>
+      <Activity mode={anyListed ? "visible" : "hidden"}>
         <Table size="small" sx={styles.table}>
           <TableHead>
             <TableRow>
@@ -297,7 +329,7 @@ export default function WeddingGuestList({ parties, events, isShown, searching, 
             </TableRow>
           </TableHead>
           {sorted.map((party) => (
-            <Activity key={party.id} mode={isShown(party) ? "visible" : "hidden"}>
+            <Activity key={party.id} mode={isListed(party) ? "visible" : "hidden"}>
               <TableBody>
                 {party.guests.map((guest) => (
                   <GuestRow
@@ -314,8 +346,8 @@ export default function WeddingGuestList({ parties, events, isShown, searching, 
           ))}
         </Table>
       </Activity>
-      {parties.length > 0 && !anyShown ? (
-        <Typography variant="body1">Nobody matches your search.</Typography>
+      {parties.length > 0 && !anyListed ? (
+        <Typography variant="body1">{emptyMessage}</Typography>
       ) : null}
       <Snackbar
         open={saved.open}

@@ -13,7 +13,8 @@ export function splitLinks(text = "") {
   return split.filter((part) => part.text);
 }
 
-// Keeps the last three words of each paragraph on one line, so none of them ends up alone.
+// Keeps the last two words of each paragraph on one line, so none of them ends up alone.
+// Any more would leave a gap at the end of the line above on phones.
 export function joinLastWords(text) {
-  return text.replace(/ (\S+) (\S+)$/gm, "\u00a0$1\u00a0$2");
+  return text.replace(/ (\S+)$/gm, "\u00a0$1");
 }

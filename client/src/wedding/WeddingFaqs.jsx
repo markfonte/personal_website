@@ -13,12 +13,14 @@ import {
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries } from "./groups.js";
 import LinkedText from "./LinkedText.jsx";
+import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
 import { linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
+import { bordered, focusRing } from "./styles.js";
 import SwipeCards from "./SwipeCards.jsx";
-import { WeddingPage, mapsUrl } from "./Wedding.jsx";
+import WeddingPage from "./WeddingPage.jsx";
 
 const icons = {
   travel: LuggageOutlined,
@@ -29,9 +31,7 @@ const icons = {
 
 const styles = {
   card: {
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
     overflow: "hidden",
     textAlign: "left",
   },
@@ -48,7 +48,7 @@ const styles = {
       "&.Mui-focusVisible": {
         borderRadius: "12px",
         backgroundColor: "transparent",
-        outline: "2px solid",
+        ...focusRing,
         outlineOffset: "-4px",
       },
     },

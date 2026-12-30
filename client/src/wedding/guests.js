@@ -26,14 +26,26 @@ export const answers = [
   { key: "waiting", attending: null, label: "No answer yet" },
 ];
 
-const listFormat = new Intl.ListFormat("en");
-
-export function guestName(guest) {
-  return guest.name || "Unnamed guest";
+// For a guest's answer to any event, which is missing until they give one.
+export function answerLabel(attending = null) {
+  return answers.find((answer) => answer.attending === attending).label;
 }
 
+// The guest list's answers are about the wedding itself, so other events don't count here.
+export function isWaiting(party) {
+  return party.guests.some((guest) => guest.attending === null);
+}
+
+const listFormat = new Intl.ListFormat("en");
+
 export function joinNames(guests) {
-  return listFormat.format(guests.map(guestName));
+  return listFormat.format(guests.map(({ name }) => name));
+}
+
+// The guests who share each need, with the most common need first. They type these, so "Vegan" and "vegan" are the same.
+export function dietaryNeeds(guests) {
+  const sameNeed = Map.groupBy(guests.filter((guest) => guest.dietary), (guest) => guest.dietary.toLowerCase());
+  return [...sameNeed.values()].sort((a, b) => b.length - a.length || a[0].dietary.localeCompare(b[0].dietary));
 }
 
 // Names are typed as one line: the full name first, then any nicknames, split by commas.

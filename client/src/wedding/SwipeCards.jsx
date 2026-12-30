@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box, Tab, Tabs, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { lastSeen, saveSeen } from "./seen.js";
 import { Stop, StopRow, stopButton } from "./Stops.jsx";
+import { focusRing } from "./styles.js";
 
 // Long enough to slide past a card without stopping on it.
 export const SETTLE_MS = 300;
@@ -18,7 +19,7 @@ const styles = {
       "&:first-of-type": { borderRadius: "999px 0 0 999px" },
       "&:last-of-type": { borderRadius: "0 999px 999px 0" },
       "&.Mui-selected, &.Mui-selected:hover": { color: "secondary.contrastText", backgroundColor: "secondary.main" },
-      "&.Mui-focusVisible": { zIndex: 1, outline: "2px solid", outlineColor: "text.primary", outlineOffset: "2px" },
+      "&.Mui-focusVisible": { zIndex: 1, ...focusRing },
     },
   },
   tab: {
@@ -31,10 +32,10 @@ const styles = {
     // Each card's offsetLeft is measured from here.
     position: "relative",
     display: "flex",
-    alignItems: { xs: "flex-start", md: "stretch" },
+    alignItems: "flex-start",
     gap: "12px",
     // As tall as the open card, so a short one doesn't leave a gap below it.
-    height: { xs: "var(--card-height)", md: "auto" },
+    height: "var(--card-height)",
     transition: "height 0.25s",
     overflowX: "auto",
     overflowY: "hidden",
@@ -46,10 +47,9 @@ const styles = {
     "&::-webkit-scrollbar": { display: "none" },
     marginX: { xs: "-8px", sm: 0 },
   },
-  // The tallest card can be in another group, so these don't stretch to match it.
-  fitted: {
-    alignItems: { md: "flex-start" },
-    height: { md: "var(--card-height)" },
+  level: {
+    alignItems: { md: "stretch" },
+    height: { md: "auto" },
   },
   card: {
     flex: { xs: "0 0 calc(100% - 24px)", sm: "0 0 100%" },
@@ -74,6 +74,7 @@ export default function SwipeCards({
   start,
   stopSize = 48,
   line = false,
+  level = false,
   renderStop,
   renderLabel,
   renderBetween,
@@ -171,7 +172,7 @@ export default function SwipeCards({
         </Tabs>
       </StopRow>
       {renderBetween?.(selected, scrollToCard, timesRepicked)}
-      <Box ref={cards} sx={[styles.cards, group && styles.fitted]} onScroll={handleScroll}>
+      <Box ref={cards} sx={[styles.cards, level && styles.level]} onScroll={handleScroll}>
         {items.map((item, index) => (
           <Box
             key={item.title}
@@ -198,6 +199,8 @@ SwipeCards.propTypes = {
   start: PropTypes.number,
   stopSize: PropTypes.number,
   line: PropTypes.bool,
+  // Gives the cards one height on wide screens, for cards that can fill it.
+  level: PropTypes.bool,
   renderStop: PropTypes.func.isRequired,
   renderLabel: PropTypes.func.isRequired,
   renderBetween: PropTypes.func,

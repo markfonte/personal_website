@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Alert, Autocomplete, Box, Button, IconButton, MenuItem, TextField, Typography } from "@mui/material";
 import { Close } from "@mui/icons-material";
 import { LIMITS, changeGuests } from "./api.js";
-import { answers, guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { answers, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
 import { answerTo, eventShape } from "./rsvpEvents.js";
 
 const styles = {
@@ -273,9 +273,9 @@ function RemoveGuestForm({ guest, party, onSaved, onCancel }) {
 
   return (
     <GuestForm
-      label={"Remove " + guestName(guest)}
+      label={"Remove " + guest.name}
       error={error}
-      onSubmit={() => send("remove", { guestId: guest.id }, `${guestName(guest)} removed`)}
+      onSubmit={() => send("remove", { guestId: guest.id }, `${guest.name} removed`)}
       buttons={
         <>
           <Button autoFocus color="secondary" onClick={onCancel}>
@@ -288,7 +288,7 @@ function RemoveGuestForm({ guest, party, onSaved, onCancel }) {
       }
     >
       <Typography variant="body1">
-        Remove {guestName(guest)} from the guest list? This can&#39;t be undone.
+        Remove {guest.name} from the guest list? This can&#39;t be undone.
         {guest.attending !== null ? " Their RSVP is deleted too." : ""}
         {isLast && (party.songs.length > 0 || party.note) ? " Any song request or note they left is deleted." : ""}
       </Typography>
@@ -335,9 +335,9 @@ export function EditGuestForm({ guest, party, parties, events, onSaved, onClose 
 
   return (
     <GuestForm
-      label={"Edit " + guestName(guest)}
+      label={"Edit " + guest.name}
       error={error}
-      onSubmit={() => send("edit", { guestId: guest.id, ...change }, `${name || guestName(guest)} saved`)}
+      onSubmit={() => send("edit", { guestId: guest.id, ...change }, `${name || guest.name} saved`)}
       startButton={
         <Button color="error" onClick={() => setRemoving(true)}>
           Remove

@@ -25,6 +25,7 @@ import { mapStyle, selectArea, showRoute } from "./mapStyle.js";
 import { PageLink } from "./PageButton.jsx";
 import { Credit } from "./PhotoCard.jsx";
 import { formatDate } from "./schedule.js";
+import { bordered, focusRing } from "./styles.js";
 import { SETTLE_MS } from "./SwipeCards.jsx";
 import { EventStop } from "./WeddingSchedule.jsx";
 
@@ -61,7 +62,7 @@ const halo = ({ palette }) => ({
 });
 
 const focusOutline = {
-  "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "2px", borderRadius: "6px" },
+  "&.Mui-focusVisible": { ...focusRing, borderRadius: "6px" },
 };
 
 const styles = {
@@ -74,7 +75,7 @@ const styles = {
     "& .maplibregl-marker": { pointerEvents: "none", "& button": { pointerEvents: "auto" } },
     "& .maplibregl-canvas": {
       outline: "none",
-      "&.Mui-focusVisible:focus": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "-4px" },
+      "&.Mui-focusVisible:focus": { ...focusRing, outlineOffset: "-4px" },
     },
     "& .maplibregl-ctrl-group": { backgroundColor: "background.paper" },
     "& .maplibregl-ctrl-group button:focus-visible": ({ palette }) => (
@@ -195,7 +196,7 @@ const styles = {
     lineHeight: 1.2,
     whiteSpace: "nowrap",
     "& > svg": { display: { xs: "none", sm: "block" }, fontSize: "17px" },
-    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "2px" },
+    "&.Mui-focusVisible": focusRing,
   },
   chosen: {
     color: "secondary.contrastText",
@@ -250,9 +251,7 @@ const styles = {
     maxWidth: "420px",
     marginX: "auto",
     padding: "10px 6px 10px 12px",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
+    ...bordered,
     backgroundColor: "background.paper",
     boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
     textAlign: "left",

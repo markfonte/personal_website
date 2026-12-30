@@ -23,7 +23,7 @@ test("a question without an answer yet has no parts", () => {
   assert.deepEqual(splitLinks(undefined), []);
 });
 
-test("the last three words of each paragraph stay together", () => {
-  assert.equal(joinLastWords("Come to the party!\n\nIt is on Saturday."), "Come to\u00a0the\u00a0party!\n\nIt is\u00a0on\u00a0Saturday.");
-  assert.equal(joinLastWords("Hi there"), "Hi there");
+test("the last two words of each paragraph stay together", () => {
+  assert.equal(joinLastWords("Come to the party!\n\nIt is on Saturday."), "Come to the\u00a0party!\n\nIt is on\u00a0Saturday.");
+  assert.equal(joinLastWords("Hi"), "Hi");
 });

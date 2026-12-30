@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { Box, Typography } from "@mui/material";
+import { focusRing } from "./styles.js";
 
 const TOP = 12;
 
@@ -37,7 +38,7 @@ const styles = {
     fontSize: "26px",
     transition: "all 0.3s ease",
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-    ".Mui-focusVisible > &": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "3px" },
+    ".Mui-focusVisible > &": { ...focusRing, outlineOffset: "3px" },
   },
   textTop: {
     textWrap: "balance",
