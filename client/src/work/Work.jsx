@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Typography, CircularProgress, Box } from "@mui/material";
+import { Typography, Box } from "@mui/material";
 import PropTypes from "prop-types";
-import { Masonry } from "@mui/lab";
+import CardColumns from "../shared/CardColumns.jsx";
+import CardLoader from "../shared/CardLoader.jsx";
+import ScrollToCard from "../shared/ScrollToCard.jsx";
 import InteractionCard from "../shared/InteractionCard.jsx";
 const LAZCard = lazy(() => import("./LazCard.jsx"));
 const RevolutionUC8Card = lazy(() => import("./Revolutionuc8Card.jsx"));
@@ -23,7 +25,25 @@ const JustlightCard = lazy(() => import("./JustlightCard.jsx"));
 const TeslaCard = lazy(() => import("./TeslaCard.jsx"));
 const IndexCard = lazy(() => import("../shared/IndexCard.jsx"));
 
-const renderLoader = () => <CircularProgress color="secondary" />;
+const cards = [
+  TeslaCard,
+  JustlightCard,
+  AmazonCard,
+  JPMorganCard,
+  LAZCard,
+  CompletedCourseworkCard,
+  MISymptomsCard,
+  MHacks12Card,
+  WalklensCard,
+  Spartahack5Card,
+  ClippCard,
+  RoadMapperCard,
+  RevolutionUC8Card,
+  Grizzhacks3Card,
+  SpotlightCard,
+  DoggieDoodlesCard,
+];
+const rightCards = cards.filter((_, i) => i % 2);
 
 const styles = {
   root: {
@@ -31,10 +51,6 @@ const styles = {
   },
   title: {
     marginBottom: "16px",
-  },
-  masonryContainer: {
-    marginLeft: "auto",
-    marginRight: "auto",
   },
 };
 
@@ -58,31 +74,15 @@ export default function Work({ isDarkTheme }) {
         My full time jobs, internships, side projects, hackathon projects and
         schooling
       </Typography>
-      <Suspense fallback={renderLoader()}>
-        <Masonry
-          columns={{ sm: 1, md: 2 }}
-          spacing={3}
-          sx={styles.masonryContainer}
-        >
-          <TeslaCard />
-          <JustlightCard isDarkTheme={isDarkTheme} />
-          <AmazonCard />
-          <JPMorganCard />
-          <LAZCard />
-          <CompletedCourseworkCard />
-          <MISymptomsCard />
-          <MHacks12Card />
-          <WalklensCard />
-          <Spartahack5Card />
-          <ClippCard />
-          <RoadMapperCard />
-          <RevolutionUC8Card />
-          <Grizzhacks3Card />
-          <SpotlightCard />
-          <DoggieDoodlesCard />
-        </Masonry>
+      <Suspense fallback={<CardLoader />}>
+        <CardColumns
+          cards={cards}
+          rightCards={rightCards}
+          isDarkTheme={isDarkTheme}
+        />
         <IndexCard />
         <InteractionCard likeName="work" />
+        <ScrollToCard />
       </Suspense>
     </Box>
   );

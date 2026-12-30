@@ -32,7 +32,6 @@ import justlightSunflower from "../static/screenshots/justlight_sunflower.webp";
 import LikeButton from "../shared/LikeButton";
 
 const justlightLink = `https://www.justlight.com/`;
-const sunflowerAndroidLink = `https://play.google.com/store/apps/details?id=com.justlight.sunflower`;
 const sunfloweriOSLink = `https://apps.apple.com/us/app/sunflower-by-justlight/id1566792431`;
 const pbmDatabaseLink = `https://docs.google.com/spreadsheets/d/1ZKl5Me4XwPj4YgJCBes3VSCJjiVO4XI0tIR0rbMBj08/edit?usp=sharing`;
 
@@ -74,6 +73,7 @@ const tags = [
 const styles = {
   justlightLogo: {
     width: "100%",
+    aspectRatio: "500 / 141",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -129,7 +129,7 @@ const styles = {
 
 export default function JustlightCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
+    <Card raised id="justlight_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="JustLight"
@@ -141,9 +141,6 @@ export default function JustlightCard({ isDarkTheme }) {
             </Tooltip>
           }
         >
-          <a name="justlight_card" href="#justlight_card" className="gone">
-            JustLight Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -154,8 +151,8 @@ export default function JustlightCard({ isDarkTheme }) {
               sx={styles.justlightLogo}
               image={
                 isDarkTheme
-                  ? "media/justlight_logo_light.png"
-                  : "media/justlight_logo_dark.png"
+                  ? "/media/justlight_logo_light.png"
+                  : "/media/justlight_logo_dark.png"
               }
               title="JustLight logo"
               alt="JustLight logo"
@@ -170,7 +167,6 @@ export default function JustlightCard({ isDarkTheme }) {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -232,7 +228,7 @@ export default function JustlightCard({ isDarkTheme }) {
               the equator. Knowing that this isn&#39;t possible leads to the
               suggestion of some sort of indoor chamber where people can soak up
               their daily dosage of light and continue their normal life. This
-              is certainly possible,, but is infeasible as a consumer product at
+              is certainly possible, but is infeasible as a consumer product at
               the moment. Hence Sunflower. The flexible neck allows it to be
               pointed at whatever part of the body is experiencing the most
               issues (ex. head for Alzheimer&#39;s, the hand for arthritis,
@@ -256,11 +252,8 @@ export default function JustlightCard({ isDarkTheme }) {
               software engineers on my team and we were off!
               <br></br>
               There are two consumer products and one internal product that my
-              software department manages: the consumer Android application (
-              <Link color="secondary" href={sunflowerAndroidLink}>
-                check it out here
-              </Link>
-              ), the consumer iOS application (
+              software department manages: the consumer Android application, the
+              consumer iOS application (
               <Link color="secondary" href={sunfloweriOSLink}>
                 check it out here
               </Link>

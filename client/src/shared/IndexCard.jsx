@@ -7,7 +7,7 @@ import kotlinLogo from "../static/logos/kotlin_logo.svg";
 import pythonLogo from "../static/logos/python_logo.svg";
 import reactLogo from "../static/logos/react_logo.svg";
 import reactNativeLogo from "../static/logos/react_native_logo.svg";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Build, Business, MenuBook, School, Work } from "@mui/icons-material";
 import {
   Card,
@@ -17,7 +17,7 @@ import {
   AccordionSummary,
   AccordionDetails,
   List,
-  ListItem,
+  ListItemButton,
   ListItemText,
   Typography,
   Tooltip,
@@ -129,7 +129,7 @@ const indexItems = [
       {
         cardId: "spartahack5",
         cardName: "Laughable Lyrics",
-        subtitle: "Hackathon Project & SpartaHack V",
+        subtitle: "Hackathon Project @ SpartaHack V",
       },
     ],
   },
@@ -194,7 +194,7 @@ const indexItems = [
       {
         cardId: "spartahack5",
         cardName: "Laughable Lyrics",
-        subtitle: "Hackathon Project & SpartaHack V",
+        subtitle: "Hackathon Project @ SpartaHack V",
       },
       {
         cardId: "spotlight",
@@ -297,7 +297,7 @@ const indexItems = [
       {
         cardId: "spartahack5",
         cardName: "Laughable Lyrics",
-        subtitle: "Hackathon Project & SpartaHack V",
+        subtitle: "Hackathon Project @ SpartaHack V",
       },
       {
         cardId: "laz",
@@ -334,7 +334,7 @@ const indexItems = [
       {
         cardId: "spartahack5",
         cardName: "Laughable Lyrics",
-        subtitle: "Hackathon Project & SpartaHack V",
+        subtitle: "Hackathon Project @ SpartaHack V",
       },
       {
         cardId: "spotlight",
@@ -442,11 +442,6 @@ const styles = {
 
 export default function IndexCard() {
   const [expanded, setExpanded] = useState(false);
-  const navigate = useNavigate();
-
-  const handleClick = (path) => {
-    navigate(path);
-  };
 
   const handlePanelChange = (panel) => (event, isExpanded) => {
     setExpanded(isExpanded ? panel : false);
@@ -456,12 +451,10 @@ export default function IndexCard() {
     <Box sx={styles.root}>
       <Card
         raised
+        id="index_card"
         className="small-card"
         sx={{ maxWidth: "400px", paddingTop: "16px" }}
       >
-        <a name="index_card" href="#index_card" className="gone">
-          Index Card
-        </a>
         <CardHeader className="card-header" title="Index" />
         <CardContent sx={styles.expansionPanel}>
           {indexItems.map((indexItem) => (
@@ -485,7 +478,7 @@ export default function IndexCard() {
               >
                 {indexItem.icon ? indexItem.icon : ""}
                 {indexItem.logo ? (
-                  <img src={indexItem.logo} style={styles.tagIcon} />
+                  <img src={indexItem.logo} alt="" style={styles.tagIcon} />
                 ) : null}
                 <Typography
                   variant="subtitle1"
@@ -500,18 +493,13 @@ export default function IndexCard() {
               <AccordionDetails>
                 <List component="nav" sx={{ width: "100%" }}>
                   {indexItem.projects.map((project, i) => (
-                    <ListItem
-                      component="a"
-                      button
+                    <ListItemButton
+                      component={Link}
+                      to={
+                        project.overrideLink ?? `/work#${project.cardId}_card`
+                      }
                       key={project.cardName + i}
                       sx={{ padding: "0px" }}
-                      onClick={() =>
-                        handleClick(
-                          project.overrideLink
-                            ? project.overrideLink
-                            : "/work#" + project.cardId + "_card"
-                        )
-                      }
                     >
                       <ListItemText
                         primary={project.cardName}
@@ -520,7 +508,7 @@ export default function IndexCard() {
                           primary: { color: "secondary" },
                         }}
                       />
-                    </ListItem>
+                    </ListItemButton>
                   ))}
                 </List>
               </AccordionDetails>

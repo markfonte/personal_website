@@ -20,6 +20,7 @@ import laughableLyricsScreenshotOne from "../static/screenshots/laughable_lyrics
 import laughableLyricsScreenshotTwo from "../static/screenshots/laughable_lyrics_screenshot_2.webp";
 import laughableLyricsScreenshotThree from "../static/screenshots/laughable_lyrics_screenshot_3.webp";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const laughableLyricsDevpostLink = `https://devpost.com/software/laughable-lyrics`;
 const laughableLyricsGithubLink = `https://github.com/nathan815/Laughable-Lyrics`;
@@ -70,6 +71,7 @@ const tags = [
 const styles = {
   spartahack5Banner: {
     width: "100%",
+    aspectRatio: "818 / 243",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -102,7 +104,7 @@ const styles = {
 
 export default function Spartahack5Card() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="spartahack5_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="SpartaHack V"
@@ -114,9 +116,6 @@ export default function Spartahack5Card() {
             </Tooltip>
           }
         >
-          <a name="spartahack5_card" href="#spartahack5_card" className="gone">
-            SpartHack V Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -139,7 +138,6 @@ export default function Spartahack5Card() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -270,12 +268,13 @@ export default function Spartahack5Card() {
               </Link>{" "}
               or{" "}
               <Link color="secondary" href={laughableLyricsGithubLink}>
-                Github
+                GitHub
               </Link>
             </Typography>
-            <img
+            <Box
+              component="img"
               src={laughableLyricsLogo}
-              style={styles.laughableLyricsLogo}
+              sx={[styles.laughableLyricsLogo, whiteInDarkMode]}
               title="Laughable Lyrics logo"
               alt="Laughable Lyrics logo"
             />

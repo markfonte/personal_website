@@ -22,8 +22,9 @@ const styles = {
     margin: '8px',
   },
   contactImage: {
-    maxHeight: '400px',
+    height: '400px',
     maxWidth: '100%',
+    aspectRatio: '3 / 4',
   },
 };
 
@@ -60,20 +61,24 @@ export default function Contact() {
             avatar={<Avatar alt="Gmail logo" src={gmailLogo + ""} />}
             label='Email'
             variant='outlined'
-            onClick={() => window.open(emailLink)}
+            component="a"
+            href={emailLink}
             clickable />
         </Tooltip>
         <Tooltip
           arrow
           placement="top"
-          title="&quot;DEW IT&quot; -Emporer Palpatine">
+          title="&quot;DEW IT&quot; -Emperor Palpatine">
           <Chip
             sx={styles.buttonDefault}
             key='Venmo chip'
             avatar={<Avatar alt="Venmo logo" src={venmoLogo + ""} />}
             label='Venmo'
             variant='outlined'
-            onClick={() => window.open(venmoLink)}
+            component="a"
+            href={venmoLink}
+            target="_blank"
+            rel="noreferrer"
             clickable />
         </Tooltip>
       </Box>

@@ -20,6 +20,7 @@ import {
   Box,
 } from "@mui/material";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const tags = [
   {
@@ -29,6 +30,7 @@ const tags = [
   {
     label: "Express.js",
     icon: expressLogo,
+    whiteInDark: true,
   },
   {
     label: "GitHub",
@@ -38,6 +40,7 @@ const tags = [
   {
     label: "Material-UI",
     icon: materialUILogo,
+    whiteInDark: true,
   },
   {
     label: "Nginx",
@@ -46,6 +49,7 @@ const tags = [
   {
     label: "NodeJS",
     icon: nodeLogo,
+    whiteInDark: true,
   },
   {
     label: "React",
@@ -54,6 +58,7 @@ const tags = [
   {
     label: "SQLite",
     icon: sqliteLogo,
+    whiteInDark: true,
   },
   {
     label: "Trello",
@@ -86,10 +91,7 @@ const styles = {
 
 export default function TechStackCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
-      <a name="tech_stack_card" href="#tech_stack_card" className="gone">
-        Tech Stack Card
-      </a>
+    <Card raised id="tech_stack_card" className="large-card">
       <CardHeader
         className="card-header"
         title="Tech Stack 🛠️"
@@ -106,7 +108,11 @@ export default function TechStackCard({ isDarkTheme }) {
                 !isDarkTheme && tag.iconDark ? (
                   <Avatar alt={tag.label} src={tag.iconDark + ""} />
                 ) : (
-                  <Avatar alt={tag.label} src={tag.icon + ""} />
+                  <Avatar
+                    alt={tag.label}
+                    src={tag.icon + ""}
+                    sx={tag.whiteInDark ? whiteInDarkMode : null}
+                  />
                 )
               }
               label={tag.label}

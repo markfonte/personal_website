@@ -17,6 +17,7 @@ import {
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const jpmorganLink = `https://www.jpmorganchase.com/`;
 const paymentNetLink = `https://m.jpmorgan.com/`;
@@ -60,6 +61,7 @@ const tags = [
 const styles = {
   jpMorganLogo: {
     width: "100%",
+    aspectRatio: "360 / 45",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -89,7 +91,7 @@ const styles = {
 
 export default function JPMorganCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="jpmorgan_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="JPMorgan"
@@ -101,9 +103,6 @@ export default function JPMorganCard() {
             </Tooltip>
           }
         >
-          <a name="jpmorgan_card" href="#jpmorgan_card" className="gone">
-            J.P. Morgan Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -111,7 +110,7 @@ export default function JPMorganCard() {
               subheader="Software Engineering Intern"
             />
             <CardMedia
-              sx={styles.jpMorganLogo}
+              sx={[styles.jpMorganLogo, whiteInDarkMode]}
               image="/media/jpmorgan_logo.svg"
               title="J.P. Morgan Chase logo"
               alt="J.P. Morgan Chase logo"
@@ -126,7 +125,6 @@ export default function JPMorganCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -178,18 +176,18 @@ export default function JPMorganCard() {
               </Link>{" "}
               and{" "}
               <Link color="secondary" href={jqueryLink}>
-                JQuery
-              </Link>{" "}
+                jQuery
+              </Link>
               . Given my previous knowledge in React, I was able to refactor and
               reshape much of the codebase to remove the dependency on third
-              party libraries like JQuery. I replaced legacy React components
+              party libraries like jQuery. I replaced legacy React components
               with an internal J.P. Morgan adaptation of the{" "}
               <Link color="secondary" href={materialUILink}>
                 Material-UI
               </Link>{" "}
               library. These custom components were much more responsive,
-              reusable and accessible. For example, I replaced Boostrap modal
-              pop-ups throughout the application with J.P. Morgan-branded
+              reusable and accessible. For example, I replaced Bootstrap modal
+              pop-ups throughout the application with a J.P. Morgan-branded
               version of{" "}
               <Link color="secondary" href={materialUIDialogLink}>
                 Material-UI Dialog

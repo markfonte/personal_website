@@ -39,7 +39,8 @@ import githubLogoLight from "../static/logos/github_logo_light.svg";
 import githubLogoDark from "../static/logos/github_logo_dark.svg";
 import linkedinLogo from "../static/logos/linkedin_logo.svg";
 import instagramLogo from "../static/logos/instagram_logo.svg";
-import twitterLogo from "../static/logos/twitter_logo.svg";
+import xLogoLight from "../static/logos/x_logo_light.svg";
+import xLogoDark from "../static/logos/x_logo_dark.svg";
 
 const highlightedArticles = [
   {
@@ -105,7 +106,7 @@ const articles = [
     blurb: `@Tesla_AI is the most hardcore AI team on earth. A decade of hard work on to building best AI software and hardware to start @robotaxi service for the public. Today establishes the new era of physical AI dominance for Tesla. So grateful to be part of this mission!`,
     isQuote: true,
     relationship:
-      "Antoine Desanti, Leon Vieth and I built and own the software that the Tesla Robotaxi fleet uses to maintenance the vehicles each night",
+      "Antoine Desanti, Leon Vieth and I built and own the software that the Tesla Robotaxi fleet uses to maintain the vehicles each night",
   },
   {
     id: 14,
@@ -155,7 +156,7 @@ const articles = [
     link: "https://www.notateslaapp.com/news/2367/first-look-at-teslas-new-service-history-feature-photos",
     cover: newsArticle7,
     date: "November 12, 2024",
-    blurb: `Antoine Desanti and I released a panel on all vehicles in Service Mode that allows to users to view and record the physical maintenance that was performed on it. This adds transparency and even persists change of ownership and factory reset.`,
+    blurb: `Antoine Desanti and I released a panel on all vehicles in Service Mode that allows users to view and record the physical maintenance that was performed on it. This adds transparency and even persists change of ownership and factory reset.`,
     isQuote: false,
   },
   {
@@ -257,7 +258,7 @@ const articles = [
 const githubLink = `https://github.com/markfonte`;
 const linkedinLink = `https://linkedin.com/in/mark-fonte/`;
 const instagramLink = `https://www.instagram.com/mark_fonte21/`;
-const twitterLink = `https://x.com/markfonte`;
+const xLink = `https://x.com/markfonte`;
 
 const links = [
   {
@@ -277,9 +278,10 @@ const links = [
     link: instagramLink,
   },
   {
-    name: "Twitter",
-    image: twitterLogo,
-    link: twitterLink,
+    name: "X",
+    image: xLogoLight,
+    imageDark: xLogoDark,
+    link: xLink,
   },
 ];
 
@@ -298,6 +300,12 @@ const styles = {
   articleCover: {
     maxWidth: "385px",
     width: "100%",
+  },
+  highlightedCover: {
+    maxWidth: "385px",
+    width: "100%",
+    aspectRatio: "1200 / 609",
+    objectFit: "contain",
   },
   highlightedArticle: {
     maxWidth: "374px",
@@ -322,7 +330,7 @@ const styles = {
 
 export default function NewsCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
+    <Card raised id="news_card" className="large-card">
       <Accordion>
         <AccordionSummary
           aria-label="News"
@@ -334,9 +342,6 @@ export default function NewsCard({ isDarkTheme }) {
             </Tooltip>
           }
         >
-          <a name="news_card" href="#news_card" className="gone">
-            News Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -352,7 +357,8 @@ export default function NewsCard({ isDarkTheme }) {
                   ) : (
                     <img
                       src={article.cover}
-                      style={styles.articleCover}
+                      alt=""
+                      style={styles.highlightedCover}
                       loading="lazy"
                     />
                   )}
@@ -433,6 +439,7 @@ export default function NewsCard({ isDarkTheme }) {
                 <Card raised key={article.id} sx={styles.article}>
                   <img
                     src={article.cover}
+                    alt=""
                     style={styles.articleCover}
                     loading="lazy"
                   />

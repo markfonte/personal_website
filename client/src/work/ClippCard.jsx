@@ -21,6 +21,7 @@ import {
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const universityOfMichiganLink = `https://umich.edu`;
 const reactNativeLink = `https://reactnative.dev/`;
@@ -58,6 +59,7 @@ const styles = {
   },
   clippLogo: {
     width: "100%",
+    aspectRatio: "1",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -87,21 +89,18 @@ const styles = {
 
 export default function ClippCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="clipp_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
-          aria-label="Learning A-Z"
-          aria-controls="learningaz-content"
-          id="learningaz-header"
+          aria-label="Clipp"
+          aria-controls="clipp-content"
+          id="clipp-header"
           expandIcon={
             <Tooltip title="expand / collapse card" arrow>
               <ExpandMoreIcon />
             </Tooltip>
           }
         >
-          <a name="clipp_card" href="#clipp_card" className="gone">
-            Clipp Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -109,7 +108,7 @@ export default function ClippCard() {
               subheader="Full Stack Developer"
             />
             <CardMedia
-              sx={styles.clippLogo}
+              sx={[styles.clippLogo, whiteInDarkMode]}
               image="/media/clipp_logo.svg"
               title="Clipp logo"
               alt="Clipp logo"
@@ -124,7 +123,6 @@ export default function ClippCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -137,7 +135,7 @@ export default function ClippCard() {
             }}>
               Clipp is a mobile application startup for trading pre-owned items
               without any monetary exchange. The idea is that you can post items
-              on a virtual market that you would would like to exchange, then
+              on a virtual market that you would like to exchange, then
               swipe through items you would be willing to exchange for the item.
               If two people &quot;swipe right&quot; on each other&apos;s items,
               then they can meet up to exchange them without ever spending a

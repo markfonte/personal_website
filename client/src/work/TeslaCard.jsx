@@ -28,7 +28,7 @@ const tags = [
     icon: <DateRangeIcon />,
   },
   {
-    label: "Full Time",
+    label: "Full-Time",
     color: "primary",
     variant: "default",
   },
@@ -67,6 +67,7 @@ const tags = [
 const styles = {
   teslaBanner: {
     width: "100%",
+    aspectRatio: "2 / 1",
     maxWidth: "400px",
   },
   tags: {
@@ -89,7 +90,7 @@ const styles = {
 
 export default function TeslaCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="tesla_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Tesla"
@@ -101,9 +102,6 @@ export default function TeslaCard() {
             </Tooltip>
           }
         >
-          <a name="tesla_card" href="#tesla_card" className="gone">
-            Tesla Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -126,7 +124,6 @@ export default function TeslaCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -171,7 +168,7 @@ export default function TeslaCard() {
               whatever provides the most value to users. Since these features
               have millions of users, the value compounds!{" "}
               <Link href="https://www.notateslaapp.com/tesla-app-updates">
-                <i>Notateslapp</i> does a good job of highlighting some of these
+                <i>Not a Tesla App</i> does a good job of highlighting some of these
                 improvements each release
               </Link>
             </Typography>
@@ -222,10 +219,26 @@ export default function TeslaCard() {
               <br />· Mentoring some fantastic interns! (shoutout Yassine and
               Jason)
             </Typography>
-            <img style={styles.teslaPhoto} src={teslaRobotaxiPhoto} />{" "}
-            <img style={styles.teslaPhoto} src={teslaOnboardPhotoTwo} />{" "}
-            <img style={styles.teslaPhoto} src={teslaOnboardPhotoOne} />{" "}
-            <img style={styles.teslaPhoto} src={teslaCyberPhoto} />
+            <img
+              style={styles.teslaPhoto}
+              src={teslaRobotaxiPhoto}
+              alt="Tesla Robotaxi launch"
+            />{" "}
+            <img
+              style={styles.teslaPhoto}
+              src={teslaOnboardPhotoTwo}
+              alt="Tesla onboard photo 2"
+            />{" "}
+            <img
+              style={styles.teslaPhoto}
+              src={teslaOnboardPhotoOne}
+              alt="Tesla onboard photo 1"
+            />{" "}
+            <img
+              style={styles.teslaPhoto}
+              src={teslaCyberPhoto}
+              alt="Tesla Cybertruck"
+            />
             <LikeButton likeType="card" likeName="tesla_card" />
           </CardContent>
         </AccordionDetails>

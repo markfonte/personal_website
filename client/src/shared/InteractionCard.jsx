@@ -14,10 +14,7 @@ const styles = {
 const InteractionCard = ({ likeName }) => {
   return (
     <Box sx={styles.root}>
-      <Card raised className="small-card">
-        <a name="interaction_card" href="#interaction_card" className="gone">
-          Interaction Card
-        </a>
+      <Card raised id="interaction_card" className="small-card">
         {likeName === 'home' ? <CardContent><Settings /></CardContent> : null}
         <LikeButton likeType="page" likeName={likeName} />
       </Card>

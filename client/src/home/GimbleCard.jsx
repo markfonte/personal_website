@@ -1,4 +1,3 @@
-import WebIcon from "@mui/icons-material/Web";
 import spotifyLogo from "../static/logos/spotify_logo.svg";
 // import googlePlayMusicLogo from '../static/logos/google_play_music.svg';
 import appleMusicLogo from "../static/logos/apple_music_logo.svg";
@@ -21,7 +20,6 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
 
-const websiteLink = `https://www.gimbleacappella.com/`;
 const spotifyLink = `https://open.spotify.com/artist/0CgETTTImSmkeCBkoUJiMg?autoplay=true&v=A`;
 // const googlePlayMusicLink = `https://play.google.com/music/m/A6i265eewm2mhu5p2fvikdbf5tm?play=1`;
 const appleMusicLink = `https://itunes.apple.com/us/artist/gimble-a-cappella/1221861150?ign-gact=3&ls=1`;
@@ -101,6 +99,7 @@ const spotifyAlbums = [
 const styles = {
   gimbleCardMedia: {
     width: "100%",
+    aspectRatio: "740 / 416",
     marginTop: "4px",
     marginBottom: "0px",
   },
@@ -130,7 +129,7 @@ const styles = {
 
 export default function GimbleCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="gimble_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Gimble"
@@ -142,9 +141,6 @@ export default function GimbleCard() {
             </Tooltip>
           }
         >
-          <a name="gimble_card" href="#gimble_card" className="gone">
-            Gimble Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -155,6 +151,7 @@ export default function GimbleCard() {
               sx={styles.gimbleCardMedia}
               image="/media/gimble_group_pic.webp"
               title="Gimble group pic"
+              alt="Gimble group pic"
               component="img"
             />
           </Box>
@@ -199,15 +196,6 @@ export default function GimbleCard() {
             </IconButton>
           </Tooltip>
         ))}
-        <Tooltip title="see website" arrow>
-          <IconButton
-            aria-label="Go to website"
-            href={websiteLink}
-            size="medium"
-          >
-            <WebIcon />
-          </IconButton>
-        </Tooltip>
         <LikeButton likeType="card" likeName="gimble_card" />
       </CardActions>
     </Card>

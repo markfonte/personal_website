@@ -6,6 +6,7 @@ export default function TicTacToeBoard({ squares, onClick }) {
   const renderSquare = (i) => {
     return (
       <TicTacToeSquare
+        label={`Square ${i + 1}`}
         value={squares[i]}
         onClick={() => onClick(i)}
       />

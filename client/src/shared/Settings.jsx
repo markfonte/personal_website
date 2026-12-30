@@ -89,7 +89,7 @@ export default function Settings() {
             sx={styles.switch}
             color="secondary"
             slotProps={{
-              input: { "aria-label": "primary checkbox" },
+              input: { "aria-label": "colorful mode" },
             }}
           />
         </Tooltip>
@@ -105,7 +105,7 @@ export default function Settings() {
             sx={styles.switch}
             color="secondary"
             slotProps={{
-              input: { "aria-label": "primary checkbox" },
+              input: { "aria-label": "show advertisements" },
             }}
           />
         </Tooltip>

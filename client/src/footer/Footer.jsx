@@ -15,7 +15,8 @@ import linkedinLogo from "../static/logos/linkedin_logo.svg";
 import instagramLogo from "../static/logos/instagram_logo.svg";
 import youtubeLogo from "../static/logos/youtube_logo.svg";
 import spotifyLogo from "../static/logos/spotify_logo.svg";
-import twitterLogo from "../static/logos/twitter_logo.svg";
+import xLogoLight from "../static/logos/x_logo_light.svg";
+import xLogoDark from "../static/logos/x_logo_dark.svg";
 import PropTypes from "prop-types";
 
 const HEARTBEAT_INTERVAL = 30000;
@@ -64,7 +65,7 @@ const stackOverflowLink = `https://stackoverflow.com/users/8266770/mark-fonte`;
 const commitHistoryLink = `https://github.com/markfonte/personal_website/commits/main`;
 const spotifyLink = `https://open.spotify.com/artist/5rVdyxve8VvmsgT3HSWB1a`;
 const michiganClockLink = `https://x.com/MichiganClock`;
-const twitterLink = `https://x.com/markfonte`;
+const xLink = `https://x.com/markfonte`;
 
 const buttons = [
   {
@@ -104,26 +105,32 @@ const buttons = [
     link: youtubeLink,
   },
   {
-    name: "Twitter",
-    logo: twitterLogo,
-    link: twitterLink,
+    name: "X",
+    logo: xLogoLight,
+    logoDark: xLogoDark,
+    link: xLink,
   },
 ];
 
 const badges = [
   {
-    url: "https://img.shields.io/maintenance/yes/2026",
+    name: "Maintained: yes",
+    url: "https://img.shields.io/badge/maintained-yes-brightgreen",
   },
   {
+    name: "Uptime",
     url: "https://img.shields.io/uptimerobot/ratio/m783268782-cdf759be1e3aff1f04fa698e",
   },
   {
+    name: "Latest release",
     url: "https://img.shields.io/github/release/markfonte/personal_website",
   },
   {
+    name: "Release date",
     url: "https://img.shields.io/github/release-date/markfonte/personal_website",
   },
   {
+    name: "Commits since latest release",
     url: "https://img.shields.io/github/commits-since/markfonte/personal_website/latest",
   },
 ];
@@ -251,12 +258,12 @@ export default function Footer({ isDarkTheme }) {
           )}
         </Box>
         <Box sx={{ marginTop: "8px" }}>
-          {badges.map((badge, i) => (
+          {badges.map((badge) => (
             <img
               src={badge.url}
               style={styles.badge}
-              alt={`${badge.url} button`}
-              key={i}
+              alt={badge.name}
+              key={badge.name}
             />
           ))}
         </Box>
@@ -300,7 +307,7 @@ export default function Footer({ isDarkTheme }) {
           </Tooltip>
         </Box>
         <Box sx={{ margin: "4px" }}>
-          <Tooltip arrow placement="right" title="suggest an edit on Github">
+          <Tooltip arrow placement="right" title="suggest an edit on GitHub">
             <Link
               variant="caption"
               color="textSecondary"

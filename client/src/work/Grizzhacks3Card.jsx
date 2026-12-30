@@ -20,6 +20,7 @@ import congoaiScreenshotOne from "../static/screenshots/congoai_screenshot_1.web
 
 import congoaiDemoOne from "../static/photos/congoai_demo_1.webp";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const grizzhacks3DevpostLink = `https://devpost.com/software/congoai`;
 const grizzhacks3GithubLink = `https://github.com/nathan815/CongoAI`;
@@ -51,6 +52,7 @@ const tags = [
 const styles = {
   grizzhacks3Banner: {
     width: "100%",
+    aspectRatio: "1200 / 445",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -88,7 +90,7 @@ const styles = {
 
 const Grizzhacks3Card = () => {
   return (
-    <Card raised className="large-card">
+    <Card raised id="grizzhacks3_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="GrizzHacks 3"
@@ -100,9 +102,6 @@ const Grizzhacks3Card = () => {
             </Tooltip>
           }
         >
-          <a name="grizzhacks3_card" href="#grizzhacks3_card" className="gone">
-            Grizzhacks 3 Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -125,7 +124,6 @@ const Grizzhacks3Card = () => {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -209,7 +207,7 @@ const Grizzhacks3Card = () => {
               </Link>{" "}
               or{" "}
               <Link color="secondary" href={grizzhacks3GithubLink}>
-                Github
+                GitHub
               </Link>
             </Typography>
             <img
@@ -218,9 +216,10 @@ const Grizzhacks3Card = () => {
               alt="Congo demo 1"
             />
             <br />
-            <img
+            <Box
+              component="img"
               src={congoaiLogo}
-              style={styles.congoaiLogo}
+              sx={[styles.congoaiLogo, whiteInDarkMode]}
               title="CongoAI logo"
               alt="CongoAI logo"
             />

@@ -19,11 +19,10 @@ import {
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
-const walklensGooglePlayLink = `https://play.google.com/store/apps/details?id=fonte.com.walklens&hl=en_US`;
 const walklensGithubLink = `https://github.com/markfonte/WalkLens`;
-const eecs441Link = `https://art.ai.umich.edu/course/EECS%20441/`;
-const okHttpLink = `https://square.github.io/okhttp/`;
+const okHttpLink = `https://github.com/lysine-dev/okhttp`;
 const mapsSdkForAndroidLink = `https://developers.google.com/maps/documentation/android-sdk/intro`;
 const roadsAPILink = `https://developers.google.com/maps/documentation/roads/intro`;
 const navigationArchitectureComponentLink = `https://developer.android.com/guide/navigation`;
@@ -66,6 +65,7 @@ const styles = {
   },
   walklensLogo: {
     width: "100%",
+    aspectRatio: "1",
     maxWidth: "200px",
     marginBottom: "16px",
     marginTop: "16px",
@@ -86,7 +86,7 @@ const styles = {
 
 export default function WalklensCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="walklens_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="WalkLens"
@@ -98,9 +98,6 @@ export default function WalklensCard() {
             </Tooltip>
           }
         >
-          <a name="walklens_card" href="#walklens_card" className="gone">
-            WalkLens Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -109,7 +106,7 @@ export default function WalklensCard() {
             />
             <CardMedia
               image="/media/walklens_logo.svg"
-              sx={styles.walklensLogo}
+              sx={[styles.walklensLogo, whiteInDarkMode]}
               title="WalkLens logo"
               alt="WalkLens logo"
               component="img"
@@ -123,7 +120,6 @@ export default function WalklensCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -134,11 +130,8 @@ export default function WalklensCard() {
             <Typography variant="body1" sx={{
               marginBottom: "16px"
             }}>
-              This project was built in my{" "}
-              <Link color="secondary" href={eecs441Link}>
-                EECS 441: Mobile App Development for Entrepreneurs
-              </Link>{" "}
-              class during senior year. The idea is that users give permission
+              This project was built in my EECS 441: Mobile App Development for
+              Entrepreneurs class during senior year. The idea is that users give permission
               to the application to periodically poll their location to see if
               they are approaching a crosswalk. If the app determines that a
               user is approaching a road, they receive a pop-up notification.
@@ -199,8 +192,8 @@ export default function WalklensCard() {
             <Typography variant="body1" sx={{
               marginBottom: "16px"
             }}>
-              At the time of writing, it is available on the Google Play Store.
-              There are no plans to make an iOS version of WalkLens.
+              It was available on the Google Play Store. There are no plans to
+              make an iOS version of WalkLens.
             </Typography>
             <img
               src={walklensScreenshotOne}
@@ -223,12 +216,7 @@ export default function WalklensCard() {
               View it on
               <Link color="secondary" href={walklensGithubLink}>
                 {" "}
-                Github{" "}
-              </Link>
-              or the
-              <Link color="secondary" href={walklensGooglePlayLink}>
-                {" "}
-                Google Play Store
+                GitHub
               </Link>
             </Typography>
             <LikeButton likeType="card" likeName="walklens_card" />

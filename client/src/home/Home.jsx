@@ -7,11 +7,21 @@ const WelcomeCard = lazy(() => import("./WelcomeCard.jsx"));
 const SammyCard = lazy(() => import("./SammyCard.jsx"));
 const TeslaCard = lazy(() => import("../work/TeslaCard.jsx"));
 import PropTypes from "prop-types";
-import { Typography, Link, CircularProgress, Box } from "@mui/material";
-import { Masonry } from "@mui/lab";
+import { Typography, Link, Box } from "@mui/material";
+import CardColumns from "../shared/CardColumns.jsx";
+import CardLoader from "../shared/CardLoader.jsx";
+import ScrollToCard from "../shared/ScrollToCard.jsx";
 import NewsCard from "./NewsCard.jsx";
 
-const renderLoader = () => <CircularProgress color="secondary" />;
+const cards = [
+  WelcomeCard,
+  NewsCard,
+  TeslaCard,
+  GimbleCard,
+  SammyCard,
+  TechStackCard,
+];
+const rightCards = [NewsCard, SammyCard];
 
 const justlightLink = "https://www.justlight.com/about";
 const teslaLink = "https://www.tesla.com/";
@@ -30,10 +40,6 @@ const styles = {
     maxWidth: "1100px",
     textAlign: "center",
     justifyContent: "center",
-  },
-  masonryContainer: {
-    marginLeft: "auto",
-    marginRight: "auto",
   },
 };
 
@@ -59,10 +65,6 @@ export default function Home({ isDarkTheme }) {
   const michiganColor = isDarkTheme
     ? "michigan-color-light"
     : "michigan-color-dark";
-  const webColor = isDarkTheme ? "web-color-light" : "web-color-dark";
-  const androidColor = isDarkTheme
-    ? "android-color-light"
-    : "android-color-dark";
   const fullStackColor = isDarkTheme
     ? "full-stack-color-light"
     : "full-stack-color-dark";
@@ -87,26 +89,18 @@ export default function Home({ isDarkTheme }) {
           University of Michigan
         </Link>{" "}
         computer science in engineering ·{" "}
-        <Link href="" className={fullStackColor} underline="hover">
-          Full stack
-        </Link>{" "}
+        <span className={fullStackColor}>Full stack</span>{" "}
         developer
       </Typography>
-      <Suspense styles={styles.root} fallback={renderLoader()}>
-        <Masonry
-          columns={{ sm: 1, md: 2 }}
-          spacing={3}
-          sx={styles.masonryContainer}
-        >
-          <WelcomeCard isDarkTheme={isDarkTheme} />
-          <NewsCard isDarkTheme={isDarkTheme} />
-          <TeslaCard />
-          <GimbleCard />
-          <SammyCard />
-          <TechStackCard isDarkTheme={isDarkTheme} />
-        </Masonry>
+      <Suspense fallback={<CardLoader />}>
+        <CardColumns
+          cards={cards}
+          rightCards={rightCards}
+          isDarkTheme={isDarkTheme}
+        />
         <TicTacToeCard />
         <InteractionCard likeType="page" likeName="home" />
+        <ScrollToCard />
       </Suspense>
     </Box>
   );

@@ -20,11 +20,9 @@ import {
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
-const instEventsDevpostLink = `https://devpost.com/software/instevent`;
 const instEventsGithubLink = `https://github.com/markfonte/InstEvents`;
 const nathanWebsiteLink = `https://nathanieljohnson.me/`;
 const mhacksLink = `https://staging.mhacks.org/`;
-const ala256Link = `https://atlas.ai.umich.edu/course/ALA%20256/`;
 const googleMapsLink = `https://www.google.com/maps`;
 const recyclerViewLink = `https://developer.android.com/reference/kotlin/androidx/recyclerview/widget/RecyclerView`;
 const cardsLink = `https://material.io/develop/android/components/cards/`;
@@ -64,6 +62,7 @@ const tags = [
 const styles = {
   mhacks12Banner: {
     width: "100%",
+    aspectRatio: "820 / 360",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -92,7 +91,7 @@ const styles = {
 
 export default function MHacks12Card() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="mhacks12_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="MHacks 12"
@@ -104,9 +103,6 @@ export default function MHacks12Card() {
             </Tooltip>
           }
         >
-          <a name="mhacks12_card" href="#mhack12_card" className="gone">
-            MHacks 12 Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -129,7 +125,6 @@ export default function MHacks12Card() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -148,11 +143,8 @@ export default function MHacks12Card() {
               <Link color="secondary" href={mhacksLink}>
                 MHacks 12
               </Link>
-              . The idea for the app came out of{" "}
-              <Link color="secondary" href={ala256Link}>
-                one of my entrepreneurship classes
-              </Link>{" "}
-              where we were asked to &quot;explore&quot; something new on campus
+              . The idea for the app came out of one of my entrepreneurship
+              classes where we were asked to &quot;explore&quot; something new on campus
               every week. It didn&apos;t matter where we went - concerts,
               festivals, restaurants - as long as it was something we had never
               done before. Thus, I was craving an app that I could open up to
@@ -259,12 +251,8 @@ export default function MHacks12Card() {
               marginBottom: "16px"
             }}>
               View it on{" "}
-              <Link color="secondary" href={instEventsDevpostLink}>
-                Devpost
-              </Link>{" "}
-              or{" "}
               <Link color="secondary" href={instEventsGithubLink}>
-                Github
+                GitHub
               </Link>
             </Typography>
             <img

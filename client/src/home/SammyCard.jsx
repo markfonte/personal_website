@@ -22,6 +22,7 @@ import sammyArticle3 from "../static/photos/sammy_article_3.webp";
 import sammyArticle4 from "../static/photos/sammy_article_4.webp";
 import sammyArticle5 from "../static/photos/sammy_article_5.webp";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const articles = [
   {
@@ -74,6 +75,7 @@ const articles = [
 const styles = {
   michiganDailyBanner: {
     width: "100%",
+    aspectRatio: "600 / 82",
     maxWidth: "600px",
     margin: "8px",
   },
@@ -106,7 +108,7 @@ const styles = {
 
 export default function SammyCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="sammy_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Sammy"
@@ -118,9 +120,6 @@ export default function SammyCard() {
             </Tooltip>
           }
         >
-          <a name="sammy_card" href="#sammy_card" className="gone">
-            Sammy Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -128,7 +127,7 @@ export default function SammyCard() {
               subheader="check out my brother's articles"
             />
             <CardMedia
-              sx={styles.michiganDailyBanner}
+              sx={[styles.michiganDailyBanner, whiteInDarkMode]}
               image="/media/michigan_daily_logo.png"
               title="Michigan Daily banner"
               alt="Michigan Daily banner"
@@ -141,7 +140,7 @@ export default function SammyCard() {
             <Box sx={styles.articles}>
               {articles.map((article) => (
                 <Card raised key={article.id} sx={styles.article}>
-                  <img src={article.cover} style={styles.articleCover} />
+                  <img src={article.cover} alt="" style={styles.articleCover} />
                   <br />
                   <Link variant="h5" href={article.link} underline="hover">
                     {article.title}

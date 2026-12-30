@@ -48,6 +48,7 @@ const tags = [
 const styles = {
   doggieDoodlesBanner: {
     width: "100%",
+    aspectRatio: "4 / 1",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -79,7 +80,7 @@ const styles = {
 
 export default function DoggieDoodlesCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="doggie_doodles_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Doggie Doodles"
@@ -91,13 +92,6 @@ export default function DoggieDoodlesCard() {
             </Tooltip>
           }
         >
-          <a
-            name="doggie_doodles_card"
-            href="#doggie_doodles_card"
-            className="gone"
-          >
-            Doggie Doodles Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -120,7 +114,6 @@ export default function DoggieDoodlesCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -147,7 +140,7 @@ export default function DoggieDoodlesCard() {
             <img
               src={doggieDoodlesScreenshotOne}
               style={styles.webScreenshot}
-              alt="Rocky #2"
+              alt="Doggie Doodles screenshot 1"
             />
             <br />
             <br />

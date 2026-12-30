@@ -18,7 +18,6 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import roadMapperScreenshotOne from "../static/screenshots/ice_road_mappers_screenshot_1.webp";
 import LikeButton from "../shared/LikeButton";
 
-const eecs493Link = `https://atlas.ai.umich.edu/course/EECS%20493/`;
 const vueLink = `https://vuejs.org/`;
 const mapboxApiLink = `https://docs.mapbox.com/api/`;
 const wazeLink = `https://www.waze.com/`;
@@ -70,6 +69,7 @@ const styles = {
   },
   roadMapperLogo: {
     width: "100%",
+    aspectRatio: "1",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -80,7 +80,7 @@ const styles = {
 
 export default function RoadMapperCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="road_mapper_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Road Mapper"
@@ -92,9 +92,6 @@ export default function RoadMapperCard() {
             </Tooltip>
           }
         >
-          <a name="road_mapper_card" href="#road_mapper_card" className="gone">
-            Road Mapper Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -103,7 +100,7 @@ export default function RoadMapperCard() {
             />
             <CardMedia
               sx={styles.roadMapperLogo}
-              image="media/road_mapper_logo.png"
+              image="/media/road_mapper_logo.png"
               title="Road Mapper logo"
               alt="Road Mapper logo"
               component="img"
@@ -117,7 +114,6 @@ export default function RoadMapperCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -126,10 +122,7 @@ export default function RoadMapperCard() {
         <AccordionDetails>
           <CardContent>
             <Typography variant="body1" gutterBottom>
-              This was just a small project that we worked on for{" "}
-              <Link color="secondary" href={eecs493Link}>
-                EECS 493
-              </Link>{" "}
+              This was just a small project that we worked on for EECS 493
               during my final semester in college. It was really fun because I
               got to use{" "}
               <Link color="secondary" href={vueLink}>

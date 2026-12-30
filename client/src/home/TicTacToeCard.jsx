@@ -1,6 +1,5 @@
 import TicTacToeGame from './TicTacToeGame.jsx';
 import {
-  Typography,
   Card,
   CardContent,
   CardHeader,
@@ -22,16 +21,12 @@ const styles = {
 export default function TicTacToeCard() {
   return (
     <Box sx={styles.root}>
-      <Card raised className="small-card" sx={{ minWidth: '300px', paddingTop: '16px' }} >
-        <a name="tic_tac_toe_card" href="#tic_tac_toe_card" className="gone">
-          Tic Tac Toe Card
-        </a>
+      <Card raised id="tic_tac_toe_card" className="small-card" sx={{ minWidth: '300px', paddingTop: '16px' }} >
         <CardHeader
           className="card-header"
           title="Tic Tac Toe"
           subheader="" />
         <CardContent sx={styles.cardContent}>
-          <Typography variant="subtitle1" />
           <TicTacToeGame />
         </CardContent>
         <hr />

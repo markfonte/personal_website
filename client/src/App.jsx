@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import './App.css';
-import profilePicture
-  from './static/photos/mark_circle.svg';
+import profilePicture from './static/photos/mark_circle.webp';
 import weddingProfile from './static/photos/wedding_profile.webp';
 import WorkPage from './work/Work.jsx';
 import ContactPage from './contact/Contact.jsx';
 import HomePage from './home/Home.jsx';
-import Blog from './blog/Blog.jsx';
 import WeddingLoading from './wedding/WeddingLoading.jsx';
 const Wedding = lazy(() => import('./wedding/Wedding.jsx'));
 const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
@@ -20,12 +18,14 @@ import {
   Tab,
   CssBaseline,
   Box,
+  ButtonBase,
   Tooltip,
   Snackbar,
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
 import CornerButton from './shared/CornerButton.jsx';
 import ThemeToggle from './shared/ThemeToggle.jsx';
+import NotFound from './shared/NotFound.jsx';
 import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
 import PropTypes from 'prop-types';
 
@@ -102,13 +102,14 @@ function ProfilePicture({ spinning, onClick }) {
   const { pathname } = useLocation();
   const wedding = isWeddingPath(pathname);
   return (
-    <Tooltip title={spinning ? 'weeeeeeeeeee!!' : 'click me!'} arrow>
-      <img
-        onClick={onClick}
-        src={wedding ? weddingProfile : profilePicture}
-        style={spinning ? styles.profileLogoSpinning : styles.profileLogo}
-        alt={wedding ? 'Ellie and Mark' : 'headshot'}
-      />
+    <Tooltip title={spinning ? 'weeeeeeeeeee!!' : 'click me!'} arrow describeChild>
+      <ButtonBase onClick={onClick} disableRipple sx={styles.profileButton}>
+        <img
+          src={wedding ? weddingProfile : profilePicture}
+          style={spinning ? styles.profileLogoSpinning : styles.profileLogo}
+          alt={wedding ? 'Ellie and Mark' : 'Mark Fonte'}
+        />
+      </ButtonBase>
     </Tooltip>
   );
 }
@@ -185,10 +186,8 @@ function PageTheme({ siteTheme, isDarkTheme, children }) {
 
   // Some phones color the bar around the page with this.
   useEffect(() => {
-    if (wedding) {
-      document.querySelector('meta[name="theme-color"]').content = theme.palette.background.default;
-    }
-  }, [wedding, theme]);
+    document.querySelector('meta[name="theme-color"]').content = theme.palette.background.default;
+  }, [theme]);
 
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
@@ -254,8 +253,6 @@ const lightTheme = createTheme({
 const profileLogo = {
   height: '100px',
   width: '100px',
-  alignSelf: 'center',
-  zIndex: 2,
   borderRadius: '50%',
   objectFit: 'cover',
 };
@@ -270,6 +267,12 @@ const styles = {
     padding: '4px',
     paddingTop: '28px',
     margin: 'auto',
+  },
+  profileButton: {
+    alignSelf: 'center',
+    zIndex: 2,
+    borderRadius: '50%',
+    '&.Mui-focusVisible': { outline: '3px solid', outlineOffset: '2px' },
   },
   profileLogo,
   profileLogoSpinning: {
@@ -415,7 +418,6 @@ export default function App() {
                 <Route path="home" element={<HomePage isDarkTheme={theme === darkTheme} />} />
                 <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
                 <Route path="contact" element={<ContactPage />} />
-                <Route path="blog" element={<Blog />} />
                 <Route path="wedding/*" element={<WeddingRoute />} />
                 <Route
                   path="ellie/admin"
@@ -437,6 +439,7 @@ export default function App() {
                     </WeddingRoute>
                   }
                 />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </PageErrorBoundary>
             <ScrollToTop />

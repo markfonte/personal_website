@@ -35,10 +35,14 @@ const highlightedPhotoData = [
   {
     img: welcomeImageSeven,
     title: "",
+    width: 450,
+    height: 600,
   },
   {
     img: welcomeImageNine,
     title: "",
+    width: 400,
+    height: 533,
   },
 ];
 
@@ -107,7 +111,7 @@ export default function WelcomeCard({ isDarkTheme }) {
     : "android-color-dark";
 
   return (
-    <Card raised className="large-card">
+    <Card raised id="welcome_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Welcome"
@@ -119,15 +123,17 @@ export default function WelcomeCard({ isDarkTheme }) {
             </Tooltip>
           }
         >
-          <a name="welcome_card" href="#welcome_card" className="gone">
-            Welcome Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader className="card-header" title="Welcome!" subheader="" />
             <ImageList variant="masonry" cols={2} sx={{ marginBottom: "0px" }}>
               {highlightedPhotoData.map((item, i) => (
                 <ImageListItem key={item.img + " " + i}>
-                  <img src={item.img} alt={item.title} loading="lazy" />
+                  <img
+                    src={item.img}
+                    alt={item.title}
+                    width={item.width}
+                    height={item.height}
+                  />
                 </ImageListItem>
               ))}
             </ImageList>
@@ -156,7 +162,7 @@ export default function WelcomeCard({ isDarkTheme }) {
             <Typography variant="body1" sx={{
               marginBottom: "16px"
             }}>
-              I&#39;m a senior software engineer at{" "}
+              I&#39;m a senior software engineering team lead at{" "}
               <Tooltip arrow title="go to Tesla">
                 <Link
                   color="secondary"
@@ -190,7 +196,7 @@ export default function WelcomeCard({ isDarkTheme }) {
                   Amazon Web Services
                 </Link>
               </Tooltip>
-              , I have bachelor&#39;s of computer science in engineering degree
+              , I have a bachelor&#39;s of computer science in engineering degree
               with a minor in entrepreneurship from{" "}
               <Tooltip arrow placement="bottom" title="go blue...">
                 <Link
@@ -208,13 +214,9 @@ export default function WelcomeCard({ isDarkTheme }) {
             }}>
               Outside of coding, I love reading, writing, teaching, playing
               basketball and making cool shit. I especially love building{" "}
-              <Link href="" className={androidColor} underline="hover">
-                Android
-              </Link>{" "}
+              <span className={androidColor}>Android</span>{" "}
               and{" "}
-              <Link href="" className={webColor} underline="hover">
-                web
-              </Link>{" "}
+              <span className={webColor}>web</span>{" "}
               applications. I built this website to be an interactive sandbox
               where I could break things and have fun. I aim to make it faster,
               more intuitive, and easier to navigate. Hopefully the experience

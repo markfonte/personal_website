@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import PropTypes from "prop-types";
 import LikeButton from "../shared/LikeButton";
 
 const universityOfMichiganLink = `https://umich.edu/`;
@@ -21,107 +22,86 @@ const courses = [
   {
     subject: "EECS 482",
     name: "Introduction to Operating Systems",
-    link: `https://art.ai.umich.edu/course/EECS%20482/`,
   },
   {
     subject: "EECS 485",
     name: "Web Systems",
-    link: `https://art.ai.umich.edu/course/EECS%20485/`,
   },
   {
     subject: "EECS 490",
     name: "Programming Languages",
-    link: `https://atlas.ai.umich.edu/course/EECS%20490/`,
   },
   {
     subject: "EECS 493",
     name: "User Interface Development",
-    link: `https://atlas.ai.umich.edu/course/EECS%20493/`,
   },
   {
     subject: "EECS 441",
     name: "Mobile App Development for Entrepreneurs",
-    link: `https://art.ai.umich.edu/course/EECS%20441/`,
   },
   {
     subject: "EECS 481",
     name: "Software Engineering",
-    link: `https://art.ai.umich.edu/course/EECS%20481/`,
   },
   {
     subject: "EECS 388",
     name: "Introduction to Computer Security",
-    link: `https://art.ai.umich.edu/course/EECS%20388/`,
   },
   {
     subject: "EECS 376",
     name: "Foundations of Computer Science",
-    link: `https://art.ai.umich.edu/course/EECS%20376/`,
   },
   {
     subject: "EECS 370",
     name: "Introduction to Computer Organization",
-    link: `https://art.ai.umich.edu/course/EECS%20370/`,
   },
   {
     subject: "EECS 281",
     name: "Data Structures and Algorithms",
-    link: `https://art.ai.umich.edu/course/EECS%20281/`,
   },
   {
     subject: "EECS 280",
     name: "Programming and Introductory Data Structures",
-    link: `https://art.ai.umich.edu/course/EECS%20280/`,
   },
   {
     subject: "EECS 203",
     name: "Discrete Math",
-    link: `https://art.ai.umich.edu/course/EECS%20203/`,
   },
   {
     subject: "EECS 496",
     name: "Major Design Experience-Professionalism",
-    link: `https://art.ai.umich.edu/course/EECS%20496/`,
   },
   {
     subject: "Math 214",
     name: "Applied Linear Algebra",
-    link: `https://art.ai.umich.edu/course/MATH%20214/`,
   },
   {
     subject: "Math 425",
     name: "Introduction to Probability",
-    link: `https://art.ai.umich.edu/course/MATH%20425/`,
   },
   {
     subject: "Math 215",
     name: "Calculus III",
-    link: `https://art.ai.umich.edu/course/MATH%20215/`,
   },
   {
     subject: "Entrepreneurship 411",
     name: "Entrepreneurship Practicum",
-    link: `https://art.ai.umich.edu/course/ENTR%20411/`,
   },
   {
     subject: "ALA 256",
     name: `Innovator's Toolkit`,
-    link: `https://art.ai.umich.edu/course/ALA%20256/`,
   },
   {
     subject: "Physics 240",
     name: "Electricity and Magnetism",
-    link: `https://art.ai.umich.edu/course/PHYSICS%20240/`,
   },
   {
     subject: "Physics 140",
     name: "Mechanics",
-    link: `https://art.ai.umich.edu/course/PHYSICS%20140/`,
   },
   {
     subject: "Engineering 100",
     name: "Wireless Communication Design",
-    link: `https://art.ai.umich.edu/course/ENGR%20100/`,
   },
 ];
 
@@ -137,6 +117,7 @@ const tags = [
 const styles = {
   universityOfMichiganLogo: {
     width: "100%",
+    aspectRatio: "214 / 42.6",
     maxWidth: "500px",
     marginBottom: "16px",
     marginTop: "16px",
@@ -162,9 +143,9 @@ const styles = {
   },
 };
 
-export default function CompletedCourseworkCard() {
+export default function CompletedCourseworkCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
+    <Card raised id="completed_coursework_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Michigan"
@@ -176,13 +157,6 @@ export default function CompletedCourseworkCard() {
             </Tooltip>
           }
         >
-          <a
-            name="completed_coursework_card"
-            href="#completed_coursework_card"
-            className="gone"
-          >
-            Completed Coursework Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -191,7 +165,11 @@ export default function CompletedCourseworkCard() {
             />
             <CardMedia
               sx={styles.universityOfMichiganLogo}
-              image="media/university_of_michigan_logo.svg"
+              image={
+                isDarkTheme
+                  ? "/media/university_of_michigan_logo_light.svg"
+                  : "/media/university_of_michigan_logo.svg"
+              }
               title="University of Michigan banner logo"
               alt="University of Michigan banner logo"
               component="img"
@@ -205,7 +183,6 @@ export default function CompletedCourseworkCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -221,41 +198,19 @@ export default function CompletedCourseworkCard() {
             >
               Completed coursework:
             </Link>
-            <Typography variant="subtitle1">
+            <Box>
               {courses.map((course) => (
-                <Tooltip
-                  arrow
-                  title="View course profile on Atlas"
-                  key={course.name}
-                >
-                  <Link
-                    gutterBottom
-                    variant="subtitle1"
-                    color="textPrimary"
-                    href={course.link}
-                    sx={{
-                      display: "block"
-                    }}
-                  >
-                    <Typography
-                      color="secondary"
-                      variant="h6"
-                      sx={{
-                        display: "inline"
-                      }}
-                    >
-                      {course.subject}
-                    </Typography>
-                    :
-                    <Typography color="textSecondary" sx={{
-                      display: "inline"
-                    }}>
-                      <i>{" " + course.name}</i>
-                    </Typography>
-                  </Link>
-                </Tooltip>
+                <Typography key={course.name} gutterBottom>
+                  <Typography color="secondary" variant="h6" component="span">
+                    {course.subject}
+                  </Typography>
+                  :{" "}
+                  <Typography color="textSecondary" component="i">
+                    {course.name}
+                  </Typography>
+                </Typography>
               ))}
-            </Typography>
+            </Box>
             <Typography variant="caption" color="textSecondary" gutterBottom>
               note: this is only the most relevant coursework, not an exhaustive
               list
@@ -267,3 +222,7 @@ export default function CompletedCourseworkCard() {
     </Card>
   );
 }
+
+CompletedCourseworkCard.propTypes = {
+  isDarkTheme: PropTypes.bool.isRequired,
+};

@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import PropTypes from "prop-types";
 
 import amazonScreenshotOne from "../static/screenshots/amazon_screenshot_1.webp";
 
@@ -75,6 +76,7 @@ const tags = [
 const styles = {
   amazonLogo: {
     width: "100%",
+    aspectRatio: "1000 / 301",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -114,9 +116,9 @@ const styles = {
   },
 };
 
-export default function AmazonCard() {
+export default function AmazonCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
+    <Card raised id="amazon_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Amazon &amp; Amazon Web Services"
@@ -128,9 +130,6 @@ export default function AmazonCard() {
             </Tooltip>
           }
         >
-          <a name="amazon_card" href="#amazon_card" className="gone">
-            Amazon Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -139,7 +138,11 @@ export default function AmazonCard() {
             />
             <CardMedia
               sx={styles.amazonLogo}
-              image="/media/amazon_logo.svg"
+              image={
+                isDarkTheme
+                  ? "/media/amazon_logo_light.svg"
+                  : "/media/amazon_logo.svg"
+              }
               title="Amazon logo"
               alt="Amazon logo"
               component="img"
@@ -153,7 +156,6 @@ export default function AmazonCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -223,7 +225,7 @@ export default function AmazonCard() {
               calling app, could use the library to pop out a video call from
               the WorkSpace into a separate window on the client computer. This
               way, the UDP stream can go directly between the participants
-              instead of hopping through the virutal machine first, resulting in
+              instead of hopping through the virtual machine first, resulting in
               a native-like experience and much better performance. This was an
               interesting challenge because of all the design considerations of
               writing a library (encapsulation, threading, security,
@@ -319,3 +321,7 @@ export default function AmazonCard() {
     </Card>
   );
 }
+
+AmazonCard.propTypes = {
+  isDarkTheme: PropTypes.bool.isRequired,
+};

@@ -16,6 +16,7 @@ import {
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
 const denialDialDevpostLink = `https://devpost.com/software/revolution-banking`;
 const denialDialGithubLink = `https://github.com/nathan815/denial-dial`;
@@ -47,6 +48,7 @@ const tags = [
 const styles = {
   revolutionuc8_logo: {
     width: "100%",
+    aspectRatio: "1200 / 288",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -71,7 +73,7 @@ const styles = {
 
 export default function RevolutionUC8Card() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="revolutionuc8_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Revolution UC 8"
@@ -83,13 +85,6 @@ export default function RevolutionUC8Card() {
             </Tooltip>
           }
         >
-          <a
-            name="revolutionuc8_card"
-            href="#revolutionuc8_card"
-            className="gone"
-          >
-            RevolutionUC 8 Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -97,7 +92,7 @@ export default function RevolutionUC8Card() {
               subheader="Hackathon Project @ RevolutionUC 8"
             />
             <CardMedia
-              sx={styles.revolutionuc8_logo}
+              sx={[styles.revolutionuc8_logo, whiteInDarkMode]}
               image="/media/revolutionuc_logo.webp"
               title="RevolutionUC 8 logo"
               alt="RevolutionUC 8 logo"
@@ -112,7 +107,6 @@ export default function RevolutionUC8Card() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -142,7 +136,7 @@ export default function RevolutionUC8Card() {
               <Link color="secondary" href={expressLink}>
                 Express
               </Link>{" "}
-              server such that if anyone called (614) 782-8989 we could prank
+              server such that if anyone called our number we could prank
               them a little bit. The idea was that you could give someone this
               fake phone number if you didn&apos;t want to give them your real
               phone number. Then we would connect two people who were given that
@@ -181,14 +175,15 @@ export default function RevolutionUC8Card() {
               </Link>{" "}
               or{" "}
               <Link color="secondary" href={denialDialGithubLink}>
-                Github
+                GitHub
               </Link>
             </Typography>
-            <img
+            <Box
+              component="img"
               src={denialDialLogo}
-              style={styles.denialDialLogo}
-              title="CongoAI logo"
-              alt="CongoAI logo"
+              sx={[styles.denialDialLogo, whiteInDarkMode]}
+              title="Denial Dial logo"
+              alt="Denial Dial logo"
             />
             <LikeButton likeType="card" likeName="revolution_uc_card" />
           </CardContent>

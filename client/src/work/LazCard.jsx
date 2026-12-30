@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import PropTypes from "prop-types";
 import LikeButton from "../shared/LikeButton";
 
 const lazLink = `https://www.learninga-z.com/`;
@@ -76,6 +77,7 @@ const tags = [
 const styles = {
   lazLogo: {
     width: "100%",
+    aspectRatio: "605 / 105",
     maxWidth: "500px",
     marginBottom: "16px",
     marginTop: "16px",
@@ -108,9 +110,9 @@ const styles = {
   },
 };
 
-export default function LAZCard() {
+export default function LAZCard({ isDarkTheme }) {
   return (
-    <Card raised className="large-card">
+    <Card raised id="laz_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Learning A-Z"
@@ -122,9 +124,6 @@ export default function LAZCard() {
             </Tooltip>
           }
         >
-          <a name="laz_card" href="#laz_card" className="gone">
-            Learning A-Z Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -133,7 +132,11 @@ export default function LAZCard() {
             />
             <CardMedia
               sx={styles.lazLogo}
-              image="/media/laz_logo.svg"
+              image={
+                isDarkTheme
+                  ? "/media/laz_logo_light.svg"
+                  : "/media/laz_logo.svg"
+              }
               title="Learning A-Z logo"
               component="img"
               alt="Learning A-Z logo"
@@ -147,7 +150,6 @@ export default function LAZCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -161,12 +163,12 @@ export default function LAZCard() {
                 Learning A-Z
               </Link>{" "}
               in Summer 2017 and Summer 2018 on two separate projects. Learning
-              A-Z is a educational software company for elementary school
+              A-Z is an educational software company for elementary school
               students, and both of my projects were features to serve the
               students. Each summer, outside of the main project I worked on a
               small project with the other interns and presented on a computer
               science-related research topic. I was fortunate enough to have two
-              great mentors and had the opportunity work alongside some awesome
+              great mentors and had the opportunity to work alongside some awesome
               coworkers and fellow interns!
             </Typography>
             <Typography variant="h5" gutterBottom>
@@ -201,7 +203,7 @@ export default function LAZCard() {
               because I wanted parents to have a streamlined way of viewing
               their children&#39;s activity instead of adding another user
               segment to the existing application. Later, they merged my code
-              into the existing Android application, which now has seperate
+              into the existing Android application, which now has separate
               logins for students, their parents, and their teachers.
               <br />
               <br />I built it using{" "}
@@ -223,7 +225,7 @@ export default function LAZCard() {
               </Link>
               , modern features like{" "}
               <Link color="secondary" href={kotlinLamdaFunctionsLink}>
-                lamda functions
+                lambda functions
               </Link>{" "}
               and{" "}
               <Link color="secondary" href={kotlinNullSafetyLink}>
@@ -275,7 +277,7 @@ export default function LAZCard() {
               . This is an incentives program for the students in which they
               receive &#34;badges&#34; for achieving goals such as &#34;Read at
               least one book a day for five straight days&#34; or &#34;Complete
-              eight 100% quizzes in a row&#34; <br />
+              eight 100% quizzes in a row&#34;. <br />
               <br />
               This badge program was only an idea at the time that I took it on,
               so much of the work was in planning. I particularly learned a lot
@@ -340,3 +342,7 @@ export default function LAZCard() {
     </Card>
   );
 }
+
+LAZCard.propTypes = {
+  isDarkTheme: PropTypes.bool.isRequired,
+};

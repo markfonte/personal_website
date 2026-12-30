@@ -9,7 +9,6 @@
         "@emotion/styled": "^11.14.1",
         "@fontsource/jost": "^6.0.0",
         "@mui/icons-material": "^9.6.0",
-        "@mui/lab": "^9.0.0-beta.11",
         "@mui/material": "^9.6.0",
         "canvas-confetti": "^1.9.4",
         "maplibre-gl": "^6.23.1",

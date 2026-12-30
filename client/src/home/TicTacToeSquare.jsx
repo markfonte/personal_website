@@ -15,10 +15,10 @@ const styles = {
   },
 };
 
-export default function TicTacToeSquare({ value, onClick }) {
+export default function TicTacToeSquare({ label, value, onClick }) {
   return (
-    <Button variant="outlined" sx={styles.square} onClick={onClick} key={value + " square"}>
-      <Typography variant="h5" color={value === 'X' ? 'secondary' : 'primary'} >
+    <Button variant="outlined" sx={styles.square} onClick={onClick} aria-label={`${label}, ${value ?? 'empty'}`}>
+      <Typography variant="h5" component="span" color={value === 'X' ? 'secondary' : 'primary'} >
         {value}
       </Typography>
     </Button>
@@ -26,6 +26,7 @@ export default function TicTacToeSquare({ value, onClick }) {
 };
 
 TicTacToeSquare.propTypes = {
+  label: PropTypes.string.isRequired,
   value: PropTypes.string, // "null" when neither 'X' nor 'O'
   onClick: PropTypes.func.isRequired,
 };

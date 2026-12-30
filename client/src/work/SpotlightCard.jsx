@@ -42,6 +42,7 @@ const styles = {
   },
   spotlightLogo: {
     width: "100%",
+    aspectRatio: "288 / 115",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -53,7 +54,6 @@ const styles = {
 const androidLink = `https://developer.android.com/`;
 const kotlinLink = `https://kotlinlang.org/`;
 const androidJetpackLink = `https://developer.android.com/jetpack`;
-const psych223Link = `https://atlas.ai.umich.edu/course/PSYCH%20223/`;
 const iOSLink = `https://developer.apple.com/`;
 const firebaseLink = `https://firebase.google.com/`;
 const googleMapsApiLink = `https://developers.google.com/maps/documentation`;
@@ -94,7 +94,7 @@ const tags = [
 
 export default function SpotlightCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="spotlight_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="Spotlight"
@@ -106,9 +106,6 @@ export default function SpotlightCard() {
             </Tooltip>
           }
         >
-          <a name="spotlight_card" href="#spotlight_card" className="gone">
-            Spotlight Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -131,7 +128,6 @@ export default function SpotlightCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -142,10 +138,7 @@ export default function SpotlightCard() {
             <Typography variant="body1" sx={{
               marginBottom: "16px"
             }}>
-              This startup came from a{" "}
-              <Link color="secondary" href={psych223Link}>
-                class project
-              </Link>{" "}
+              This startup came from a class project
               during junior year of college. Since one of our group members was
               in a sorority at school, she saw a need for a mobile application
               that would streamline the &quot;recruitment&quot; process for

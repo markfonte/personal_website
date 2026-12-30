@@ -19,9 +19,10 @@ import miSymptomsScreenshotOne from "../static/screenshots/mi_symptoms_screensho
 import miSymptomsScreenshotTwo from "../static/screenshots/mi_symptoms_screenshot_2.webp";
 import miSymptomsScreenshotThree from "../static/screenshots/mi_symptoms_screenshot_3.webp";
 import LikeButton from "../shared/LikeButton";
+import whiteInDarkMode from "../shared/whiteInDarkMode.js";
 
-const miSymptomsLink = `https://misymptomapp.state.mi.us/`;
-const covid19Link = `https://www.cdc.gov/coronavirus/2019-ncov/index.html`;
+const miSymptomsLink = `https://cse.engin.umich.edu/stories/students-lead-the-way-on-state-of-michigan-web-application-to-help-curb-the-spread-of-covid-19`;
+const covid19Link = `https://www.cdc.gov/covid/`;
 const stateOfMichiganLink = `https://www.michigan.gov/som/`;
 const universityOfMichiganLink = `https://umich.edu/`;
 const umichCAENTeamLink = `https://caen.engin.umich.edu/about/senior-management-team/`;
@@ -87,6 +88,7 @@ const styles = {
   },
   miSymptomsLogo: {
     width: "100%",
+    aspectRatio: "1",
     marginBottom: "16px",
     marginTop: "16px",
     marginLeft: "0px",
@@ -97,7 +99,7 @@ const styles = {
 
 export default function MISymptomsCard() {
   return (
-    <Card raised className="large-card">
+    <Card raised id="mi_symptoms_card" className="large-card">
       <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
         <AccordionSummary
           aria-label="MI Symptoms"
@@ -109,9 +111,6 @@ export default function MISymptomsCard() {
             </Tooltip>
           }
         >
-          <a name="mi_symptoms_card" href="#mi_symptoms_card" className="gone">
-            MI Symptoms Card
-          </a>
           <Box sx={styles.expansionHeaderContainer}>
             <CardHeader
               className="card-header"
@@ -119,7 +118,7 @@ export default function MISymptomsCard() {
               subheader={"Testing Team Lead"}
             />
             <CardMedia
-              sx={styles.miSymptomsLogo}
+              sx={[styles.miSymptomsLogo, whiteInDarkMode]}
               src="/media/mi_symptoms_logo.png"
               title="MI Symptoms logo"
               alt="MI Symptoms logo"
@@ -134,7 +133,6 @@ export default function MISymptomsCard() {
                   label={tag.label}
                   variant={tag.variant ? tag.variant : "outlined"}
                   color={tag.color ? tag.color : "secondary"}
-                  clickable
                 />
               ))}
             </Box>
@@ -212,9 +210,9 @@ export default function MISymptomsCard() {
               building out testing tools to cover different domains like
               <Link color="secondary" href={unitTestingLink}>
                 {" "}
-                unit testing{" "}
+                unit testing
               </Link>
-              ,
+              ,{" "}
               <Link color="secondary" href={endToEndTestingLink}>
                 end-to-end testing
               </Link>

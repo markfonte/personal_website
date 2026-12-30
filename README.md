@@ -1,5 +1,5 @@
 # [My website](https://mark.fonte.com)
-![GitHub release](https://img.shields.io/github/release/markfonte/personal_website) ![Uptime Robot ratio (30 days)](https://img.shields.io/uptimerobot/ratio/m783268782-cdf759be1e3aff1f04fa698e) ![Maintenance](https://img.shields.io/maintenance/yes/2026) ![Website](https://img.shields.io/website/https/mark.fonte.com) ![GitHub issues](https://img.shields.io/github/issues-raw/markfonte/personal_website) ![GitHub pull requests](https://img.shields.io/github/issues-pr-raw/markfonte/personal_website) ![GitHub last commit](https://img.shields.io/github/last-commit/markfonte/personal_website) ![GitHub commit activity](https://img.shields.io/github/commit-activity/w/markfonte/personal_website) ![GitHub Release Date](https://img.shields.io/github/release-date/markfonte/personal_website) ![GitHub commits since latest release](https://img.shields.io/github/commits-since/markfonte/personal_website/latest) ![GitHub repo size](https://img.shields.io/github/repo-size/markfonte/personal_website) ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/markfonte/personal_website)
+![GitHub release](https://img.shields.io/github/release/markfonte/personal_website) ![Uptime Robot ratio (30 days)](https://img.shields.io/uptimerobot/ratio/m783268782-cdf759be1e3aff1f04fa698e) ![Maintenance](https://img.shields.io/badge/maintained-yes-brightgreen) ![Website](https://img.shields.io/website/https/mark.fonte.com) ![GitHub issues](https://img.shields.io/github/issues-raw/markfonte/personal_website) ![GitHub pull requests](https://img.shields.io/github/issues-pr-raw/markfonte/personal_website) ![GitHub last commit](https://img.shields.io/github/last-commit/markfonte/personal_website) ![GitHub commit activity](https://img.shields.io/github/commit-activity/w/markfonte/personal_website) ![GitHub Release Date](https://img.shields.io/github/release-date/markfonte/personal_website) ![GitHub commits since latest release](https://img.shields.io/github/commits-since/markfonte/personal_website/latest) ![GitHub repo size](https://img.shields.io/github/repo-size/markfonte/personal_website) ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/markfonte/personal_website)
 
 ## Motivation
 Resumes stink! This is more fun (for me).
@@ -25,7 +25,7 @@ Check out my public [Trello kanban board](https://trello.com/b/yoLCEs6S/personal
 * [Nginx](https://www.nginx.com/) - web server
 * [NodeJS](https://nodejs.org/) - server environment
 * [React](https://react.dev/) - frontend framework
-* [SQLite](https://www.sqlite.org) - simple persistant storage
+* [SQLite](https://www.sqlite.org) - simple persistent storage
 * [UptimeRobot](https://dashboard.uptimerobot.com/) - uptime monitoring
 
 ## Authors
