@@ -28,7 +28,7 @@ Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party 
 
 Anyone with the guest password can look up any party, so the RSVP page only says whether a note or dietary preferences are saved, not what they say. Leaving one blank keeps what's saved.
 
-To ask for a separate answer to one event, give its `schedule` entry an id, like `"rsvp": "welcome-drinks"`. Only guests who can see the entry are asked, and the answers show on the admin page and in the report. Don't change the id once guests have responded.
+The RSVP asks who is coming to the wedding itself, so add `"main": true` to that event's `schedule` entry to show its name, date and place there. To ask for a separate answer to another event, give its entry an id, like `"rsvp": "welcome-drinks"`. Only guests who can see the entry are asked, and the answers show on the admin page and in the report. Guests who already responded are asked about a new event when they come back. Don't change the id once guests have responded.
 
 Before adding the guest list on a server, create the RSVP tables once. From `/api/db` directory:
 

@@ -20,6 +20,7 @@
       "parking": "Free parking behind the building."
     },
     {
+      "main": true,
       "title": "Ceremony",
       "icon": "rings",
       "date": "2030-06-01",

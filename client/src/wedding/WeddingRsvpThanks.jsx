@@ -5,12 +5,16 @@ import { Box, Button, Grow, Typography } from "@mui/material";
 import weddingCover from "../static/photos/wedding_cover.webp";
 import { weddingPhotoUrl } from "./api.js";
 import { weddingPages } from "./pages.js";
+import { askedEventShape, isAnyoneComing } from "./rsvpEvents.js";
 import { Attendance, SavedMessage } from "./WeddingRsvpSummary.jsx";
 
 // Worth a look once a guest knows they're coming.
 const TRIP_PAGES = ["schedule", "hotels", "things-to-do"];
 
 const styles = {
+  event: {
+    marginTop: "12px",
+  },
   photo: {
     alignSelf: "center",
     maxWidth: "100%",
@@ -25,13 +29,13 @@ const styles = {
   },
 };
 
-export default function RsvpThanks({ guests }) {
+export default function RsvpThanks({ events, guests }) {
   const { content } = useOutletContext();
   const [photo] = useState(() => {
     const photos = Array.isArray(content.photos) ? content.photos : [];
     return photos[Math.floor(Math.random() * photos.length)];
   });
-  const tripPages = guests.some((guest) => guest.attending)
+  const tripPages = isAnyoneComing(events, guests)
     ? weddingPages.filter((page) => TRIP_PAGES.includes(page.segment) && content[page.segment]?.length > 0)
     : [];
 
@@ -39,7 +43,12 @@ export default function RsvpThanks({ guests }) {
     <>
       <div>
         <SavedMessage>Thank you! Your RSVP is saved.</SavedMessage>
-        <Attendance guests={guests} />
+        {events.map((event) => (
+          <Box key={event.step} sx={styles.event}>
+            <Typography variant="h6" component="h4">{event.title}</Typography>
+            <Attendance event={event} guests={guests} />
+          </Box>
+        ))}
       </div>
       <Grow in>
         <Box
@@ -66,5 +75,6 @@ export default function RsvpThanks({ guests }) {
 }
 
 RsvpThanks.propTypes = {
+  events: PropTypes.arrayOf(askedEventShape).isRequired,
   guests: PropTypes.arrayOf(PropTypes.shape({ attending: PropTypes.bool })).isRequired,
 };

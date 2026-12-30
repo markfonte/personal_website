@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box, Button, Divider, Typography } from "@mui/material";
 import { CheckCircleOutlined } from "@mui/icons-material";
 import { joinNames } from "./guests.js";
+import { answerTo, askedEventShape } from "./rsvpEvents.js";
 import { SongList, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
 import SongTerms from "./WeddingSongTerms.jsx";
 
@@ -77,9 +78,9 @@ SummaryRow.propTypes = {
   children: PropTypes.node,
 };
 
-export function Attendance({ guests }) {
-  const coming = guests.filter((guest) => guest.attending);
-  const notComing = guests.filter((guest) => !guest.attending);
+export function Attendance({ event, guests }) {
+  const coming = guests.filter((guest) => answerTo(event, guest));
+  const notComing = guests.filter((guest) => !answerTo(event, guest));
   return (
     <>
       {coming.length > 0 ? <div>Attending: {joinNames(coming)}</div> : null}
@@ -89,11 +90,15 @@ export function Attendance({ guests }) {
 }
 
 Attendance.propTypes = {
-  guests: PropTypes.arrayOf(PropTypes.shape({ attending: PropTypes.bool })).isRequired,
+  event: askedEventShape.isRequired,
+  guests: PropTypes.arrayOf(PropTypes.shape({
+    attending: PropTypes.bool,
+    events: PropTypes.objectOf(PropTypes.bool).isRequired,
+  })).isRequired,
 };
 
 // Any guest can look up any party, so a saved note or dietary preference is mentioned but never shown.
-export default function RsvpSummary({ party, onUpdate }) {
+export default function RsvpSummary({ events, party, onUpdate }) {
   const [details] = useSongDetails(party.songs, "songs/find");
   const [playing, setPlaying] = useState(null);
   const withDietary = party.guests.filter((guest) => guest.attending && guest.hasDietary);
@@ -101,9 +106,11 @@ export default function RsvpSummary({ party, onUpdate }) {
 
   return (
     <>
-      <SummaryRow label="Attendance" onUpdate={() => onUpdate("guests")}>
-        <Attendance guests={party.guests} />
-      </SummaryRow>
+      {events.map((event) => (
+        <SummaryRow key={event.step} label={event.title} onUpdate={() => onUpdate(event.step)}>
+          <Attendance event={event} guests={party.guests} />
+        </SummaryRow>
+      ))}
       {party.guests.some((guest) => guest.attending) ? (
         <>
           <SummaryRow
@@ -139,6 +146,7 @@ export default function RsvpSummary({ party, onUpdate }) {
 }
 
 RsvpSummary.propTypes = {
+  events: PropTypes.arrayOf(askedEventShape).isRequired,
   party: PropTypes.shape({
     songs: PropTypes.arrayOf(PropTypes.string).isRequired,
     hasNote: PropTypes.bool.isRequired,

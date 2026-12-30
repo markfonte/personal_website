@@ -19,6 +19,8 @@ import { LIMITS, weddingPost } from "./api.js";
 import { throwConfetti, throwRoses } from "./confetti.js";
 import { joinNames } from "./guests.js";
 import { forgetDraft, loadDraft, saveDraft } from "./rsvpDraft.js";
+import { answerTo, askedEvents, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
+import { formatDate } from "./schedule.js";
 import { smoothScrollTo } from "./scroll.js";
 import { WeddingPage } from "./Wedding.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
@@ -56,6 +58,10 @@ const styles = {
     outline: "none",
     // Keeps the page's title and the step number in view above it.
     scrollMarginTop: "140px",
+  },
+  eventDetails: {
+    marginTop: "8px",
+    whiteSpace: "pre-line",
   },
   guests: {
     display: "flex",
@@ -114,7 +120,7 @@ function formFor(name, found) {
     party: { ...found, guests: found.guests.map((guest) => ({ ...guest, name: guest.name || "Your guest" })) },
     answers: Object.fromEntries(found.guests.map((guest) => [
       guest.id,
-      { attending: guest.attending, dietary: "" },
+      { attending: guest.attending, dietary: "", events: guest.events },
     ])),
     songs: found.songs,
     // Anyone who said yes before has already checked the box.
@@ -130,10 +136,11 @@ function attendingValue(attending) {
 }
 
 // A blank note or dietary preference keeps what's saved, so only typing in one is a change.
-function hasChanges(guests, answers, note) {
+function hasChanges(events, guests, answers, note) {
   return note.trim() !== "" || guests.some((guest) => {
-    const { attending, dietary } = answers[guest.id];
-    return attending !== guest.attending || (attending && dietary.trim() !== "");
+    const answer = answers[guest.id];
+    return events.some((event) => answerTo(event, answer) !== answerTo(event, guest))
+      || (answer.attending && answer.dietary.trim() !== "");
   });
 }
 
@@ -191,7 +198,7 @@ function GuestChoice({ guest, attending, onChange }) {
           if (nowAttending) {
             throwConfetti();
           }
-          onChange({ attending: nowAttending });
+          onChange(nowAttending);
         }}
         sx={styles.choices}
       >
@@ -211,36 +218,34 @@ GuestChoice.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-// The server also counts a party as answered when only some of its guests are.
-function isComplete(party) {
-  return party.guests.every((guest) => guest.attending !== null);
-}
-
 // The steps left to walk through. A saved RSVP has none and is updated one part at a time,
-// unless someone new is coming and has the other steps to fill in.
-function stepsToWalk({ party, answers }) {
-  if (isComplete(party) && !party.guests.some((guest) => answers[guest.id].attending && !guest.attending)) {
-    return [];
+// unless someone new is coming and has the other steps to fill in, or an event was added since.
+function stepsToWalk({ party, answers }, events) {
+  const someoneNew = party.guests.some((guest) => answers[guest.id].attending && !guest.attending);
+  const steps = events
+    .filter((event) => !isAnswered(event, party.guests) || (event.main && someoneNew))
+    .map((event) => event.step);
+  if (!steps.includes("guests")) {
+    return steps;
   }
   const nobodyComing = party.guests.every((guest) => answers[guest.id].attending === false);
-  return nobodyComing ? ["guests", "last"] : ["guests", "details", "last"];
+  return nobodyComing ? [...steps, "last"] : [...steps, "details", "last"];
 }
 
 // The browser's history can lead back to a step that doesn't fit the invitation that's open now.
-function fittingStep(form, step) {
-  const { party, answers } = form;
-  if (!party || !step || step === "find") {
+function fittingStep(form, events, step) {
+  if (!form.party || !step || step === "find") {
     return "find";
   }
-  if (["summary", "done"].includes(step)) {
-    return isComplete(party) ? step : "guests";
-  }
-  const steps = stepsToWalk(form);
+  const steps = stepsToWalk(form, events);
   if (steps.length === 0) {
-    return ["details", "last"].includes(step) ? "summary" : step;
+    const parts = [...events.map((event) => event.step), "dietary", "songs", "note", "done"];
+    return parts.includes(step) ? step : "summary";
   }
-  const unanswered = party.guests.some((guest) => answers[guest.id].attending === null);
-  return unanswered || !steps.includes(step) ? "guests" : step;
+  // Nobody gets past an event that still needs an answer.
+  const unanswered = events.find((event) => !isAnswered(event, Object.values(form.answers)));
+  const reachable = unanswered ? steps.slice(0, steps.indexOf(unanswered.step) + 1) : steps;
+  return reachable.includes(step) ? step : reachable.at(-1);
 }
 
 export default function WeddingRsvp() {
@@ -254,10 +259,11 @@ export default function WeddingRsvp() {
   const [busy, setBusy] = useState(false);
   const onPage = useRef(false);
   const { name, party, answers, songs, songText, note, noGifts } = form;
+  const events = party ? askedEvents(content, party) : [];
 
   // The step is kept in the browser's history, so a phone's back gesture goes back a step instead of leaving.
   // Coming from another page there is none yet, so the RSVP picks up where it was.
-  const step = fittingStep(form, state?.step ?? loadDraft()?.step);
+  const step = fittingStep(form, events, state?.step ?? loadDraft()?.step);
 
   useEffect(() => {
     onPage.current = true;
@@ -347,10 +353,11 @@ export default function WeddingRsvp() {
         if (!onPage.current) {
           return;
         }
-        setForm(formFor(name, data.party));
+        const found = formFor(name, data.party);
+        setForm(found);
         // So that going back from the first step shows the lookup.
         navigate(".", { replace: true, state: { step: "find" } });
-        goTo(isComplete(data.party) ? "summary" : "guests");
+        goTo(stepsToWalk(found, askedEvents(content, found.party))[0] ?? "summary");
       })
       .catch((err) => {
         setError(err.message === "not-found"
@@ -389,12 +396,13 @@ export default function WeddingRsvp() {
   }
 
   if (step === "done") {
-    const anyoneAttending = party.guests.some((guest) => guest.attending);
     return (
       <WeddingPage title="RSVP">
         <Box sx={styles.form}>
-          <StepHeading key="done">{anyoneAttending ? "See you there!" : "We'll miss you!"}</StepHeading>
-          <RsvpThanks guests={party.guests} />
+          <StepHeading key="done">
+            {isAnyoneComing(events, party.guests) ? "See you there!" : "We'll miss you!"}
+          </StepHeading>
+          <RsvpThanks events={events} guests={party.guests} />
           <Divider />
           <Box sx={styles.links}>
             <Button color="secondary" onClick={() => goTo("summary")}>
@@ -420,6 +428,7 @@ export default function WeddingRsvp() {
             <Typography variant="body1">Update your answers at any time.</Typography>
           )}
           <RsvpSummary
+            events={events}
             party={party}
             onUpdate={(part) => {
               // Drops anything left over from an update that was never submitted.
@@ -439,17 +448,17 @@ export default function WeddingRsvp() {
 
   const { guests } = party;
   const attending = guests.filter((guest) => answers[guest.id].attending);
-  const unanswered = guests.filter((guest) => answers[guest.id].attending === null);
-  const steps = stepsToWalk(form);
+  const event = events.find((entry) => entry.step === step);
+  const unanswered = event ? guests.filter((guest) => answerTo(event, answers[guest.id]) === null) : [];
+  const steps = stepsToWalk(form, events);
   const walking = steps.length > 0;
   const position = steps.indexOf(step);
   const previous = steps[position - 1];
   const next = steps[position + 1];
-  const changed = hasChanges(guests, answers, note)
+  const changed = hasChanges(events, guests, answers, note)
     || (attending.length > 0 && allSongs.join("\n") !== party.songs.join("\n"));
 
   const headings = {
-    guests: guests.length > 1 ? "Who's coming?" : "Will you be there?",
     details: "A few details",
     last: "Almost done",
     dietary: "Dietary preferences",
@@ -458,7 +467,7 @@ export default function WeddingRsvp() {
   };
 
   let hint = "";
-  if (step === "guests" && unanswered.length > 0) {
+  if (unanswered.length > 0) {
     hint = guests.length > 1
       ? `Answer for ${joinNames(unanswered)} to continue`
       : "Choose Attending or Not attending to continue";
@@ -468,8 +477,8 @@ export default function WeddingRsvp() {
     hint = "Nothing has changed yet";
   }
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  const handleSubmit = (submitEvent) => {
+    submitEvent.preventDefault();
     if (next) {
       goTo(next);
       return;
@@ -506,7 +515,7 @@ export default function WeddingRsvp() {
           return;
         }
         goTo("done");
-        if (attending.length > 0) {
+        if (isAnyoneComing(events, Object.values(answers))) {
           throwRoses(palette.secondary.main);
         }
       })
@@ -530,7 +539,7 @@ export default function WeddingRsvp() {
     // After coming from another page, the step before this one isn't in the browser's history.
     const goBack = () => (state?.from === previous ? navigate(-1) : goTo(previous));
     backButton = <Button color="secondary" onClick={goBack}>Back</Button>;
-  } else if (isComplete(party)) {
+  } else if (events.every((entry) => isAnswered(entry, guests))) {
     backButton = <Button color="secondary" onClick={() => goTo("summary")}>Cancel</Button>;
   }
 
@@ -545,24 +554,32 @@ export default function WeddingRsvp() {
     <WeddingPage title="RSVP">
       <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
         <div>
-          {walking ? (
+          {steps.length > 1 ? (
             <Typography variant="body2" color="text.secondary">
               Step {position + 1} of {steps.length}
             </Typography>
           ) : null}
-          <StepHeading key={step}>{headings[step]}</StepHeading>
+          <StepHeading key={step}>{event ? event.title : headings[step]}</StepHeading>
+          {event?.date ? <Typography variant="body1">{formatDate(event.date, "long")}</Typography> : null}
+          {event?.time ? <Typography variant="body1">{event.time}</Typography> : null}
+          {event?.venue ? <Typography variant="body1">{event.venue}</Typography> : null}
+          {event?.details ? (
+            <Typography variant="body2" color="text.secondary" sx={styles.eventDetails}>{event.details}</Typography>
+          ) : null}
           {step === "details" ? (
             <Typography variant="body1">Skip anything that doesn&#39;t apply.</Typography>
           ) : null}
         </div>
-        {step === "guests" ? (
-          <Box sx={styles.guests}>
+        {event ? (
+          <Box key={step} sx={styles.guests}>
             {guests.map((guest) => (
               <GuestChoice
                 key={guest.id}
                 guest={guest}
-                attending={answers[guest.id].attending}
-                onChange={(change) => updateAnswer(guest, change)}
+                attending={answerTo(event, answers[guest.id])}
+                onChange={(coming) => updateAnswer(guest, event.main
+                  ? { attending: coming }
+                  : { events: { ...answers[guest.id].events, [event.rsvp]: coming } })}
               />
             ))}
           </Box>
