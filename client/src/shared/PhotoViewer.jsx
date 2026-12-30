@@ -144,7 +144,7 @@ Slides.propTypes = {
   onClose: PropTypes.func.isRequired,
 };
 
-// Shows one photo at a time, starting with the one a guest picked. It's closed while that is -1.
+// Shows one photo at a time, starting with the one someone picked. It's closed while that is -1.
 export default function PhotoViewer({ label, photos, start, onClose }) {
   return (
     <Dialog

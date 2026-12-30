@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router";
 import { Box, ButtonBase, IconButton, Tooltip } from "@mui/material";
 import { FastForward, Pause, PlayArrow } from "@mui/icons-material";
-import { prefersReducedMotion, scrollBehavior } from "../shared/util/scroll.js";
+import { prefersReducedMotion, scrollBehavior } from "./util/scroll.js";
 import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
-import { columnRatio, photoColumns } from "./photoColumns.js";
+import { columnRatio, photoColumns, shuffled } from "./photoColumns.js";
 
 const PX_PER_SECOND = 29;
 const FAST_FORWARD = 15;
@@ -17,8 +17,6 @@ const styles = {
     position: "relative",
   },
   wall: {
-    // Leaves room for the wedding date on the first screen.
-    height: { xs: "clamp(260px, 100svh - 370px, 440px)", sm: "clamp(300px, 100svh - 340px, 520px)" },
     overflowX: "auto",
     overflowY: "hidden",
     overscrollBehaviorX: "contain",
@@ -111,7 +109,7 @@ PhotoTile.propTypes = {
   onOpen: PropTypes.func.isRequired,
 };
 
-// Slides the wall along by itself until a guest touches it, points at it or uses the keyboard in it.
+// Slides the wall along by itself until someone touches it, points at it or uses the keyboard in it.
 function useDrift(wall, speed) {
   // Turns around at each end, and stays the same while the speed changes.
   const forward = useRef(true);
@@ -124,7 +122,7 @@ function useDrift(wall, speed) {
     let animation = null;
     let timer = 0;
     let held = Boolean(view.querySelector(":focus-visible"));
-    // Where the wall last put itself, to tell its own scroll events from a guest's.
+    // Where the wall last put itself, to tell its own scroll events from a person's.
     let restingAt = view.scrollLeft;
 
     // Turns the drift into a normal scroll position, so a swipe carries on from the same spot.
@@ -231,14 +229,15 @@ function useReach(wall) {
   return reach;
 }
 
-export default function PhotoWall({ label, photos }) {
+export default function PhotoWall({ label, photos, height }) {
   const wall = useRef(null);
   const navigate = useNavigate();
   // Kept in the browser's history, so going back closes the photo instead of leaving the page.
   const open = useLocation().state?.photo;
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   const [fast, setFast] = useState(false);
-  const columns = useMemo(() => photoColumns(photos), [photos]);
+  // A new order each time, so people who come back see different photos first.
+  const [columns] = useState(() => photoColumns(shuffled(photos)));
   const ordered = columns.flat();
   const start = ordered.findIndex((photo) => photo.src === open);
   const reach = useReach(wall);
@@ -269,7 +268,7 @@ export default function PhotoWall({ label, photos }) {
 
   return (
     <Box sx={styles.root}>
-      <Box ref={wall} role="group" aria-label={label} sx={styles.wall} onKeyDown={handleKeyDown}>
+      <Box ref={wall} role="group" aria-label={label} sx={[styles.wall, { height }]} onKeyDown={handleKeyDown}>
         <Box sx={styles.track}>
           {columns.map((column, i) => (
             <Box key={column[0].src} sx={styles.column} style={{ aspectRatio: columnRatio(column) }}>
@@ -321,4 +320,5 @@ export default function PhotoWall({ label, photos }) {
 PhotoWall.propTypes = {
   label: PropTypes.string.isRequired,
   photos: PropTypes.arrayOf(photoShape).isRequired,
+  height: PropTypes.object.isRequired,
 };

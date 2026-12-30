@@ -1,15 +1,13 @@
-import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { Box, CardContent, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
+import PhotoWall from "../shared/PhotoWall.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import { coverPhoto } from "./coverPhoto.js";
 import Greeting from "./Greeting.jsx";
 import { listOf } from "./groups.js";
 import LinkedText from "./LinkedText.jsx";
 import PageButton from "./PageButton.jsx";
-import PhotoWall from "./PhotoWall.jsx";
-import { shuffled } from "./photoColumns.js";
 import { loadDraft } from "./rsvpDraft.js";
 import { hasReplied } from "./rsvpEvents.js";
 import { draftToOpen } from "./rsvpSteps.js";
@@ -17,6 +15,9 @@ import { isUpcoming, privateEvents } from "./schedule.js";
 import { joinLastWords } from "./textLinks.js";
 import { Cover, PageCard, usePageTitle } from "./WeddingPage.jsx";
 import WeddingStory from "./WeddingStory.jsx";
+
+// Leaves room for the wedding date on the first screen.
+const wallHeight = { xs: "clamp(260px, 100svh - 370px, 440px)", sm: "clamp(300px, 100svh - 340px, 520px)" };
 
 const styles = {
   homeText: {
@@ -80,8 +81,7 @@ export default function WeddingHome() {
   const events = privateEvents(content);
   const upcoming = events.filter(isUpcoming);
   const replied = guest ? hasReplied(content, guest.party) : false;
-  // A new order each time, so guests who come back see different photos first.
-  const [photos] = useState(() => shuffled(homePhotos(content.photos)));
+  const photos = homePhotos(content.photos);
   usePageTitle();
 
   const notMe = () => forgetGuest().then((forgotten) => {
@@ -94,7 +94,9 @@ export default function WeddingHome() {
   return (
     <PageCard>
       <Cover title={home.date || "Coming soon."} subheader={home.location} family={events.length > 0}>
-        {photos.length > 1 ? <PhotoWall label="Photos of Ellie and Mark" photos={photos} /> : null}
+        {photos.length > 1 ? (
+          <PhotoWall label="Photos of Ellie and Mark" photos={photos} height={wallHeight} />
+        ) : null}
       </Cover>
       <CardContent sx={styles.homeText}>
         {guest ? (

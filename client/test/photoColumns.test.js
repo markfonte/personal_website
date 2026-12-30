@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { columnRatio, photoColumns, shuffled } from "../src/wedding/photoColumns.js";
+import { columnRatio, photoColumns, shuffled } from "../src/shared/photoColumns.js";
 
 const wide = { width: 1600, height: 1200 };
 const tall = { width: 1200, height: 1600 };
