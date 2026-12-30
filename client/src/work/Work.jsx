@@ -5,16 +5,10 @@ import CardLoader from "../shared/CardLoader.jsx";
 import ScrollToCard from "../shared/ScrollToCard.jsx";
 import InteractionCard from "../shared/InteractionCard.jsx";
 const LAZCard = lazy(() => import("./LazCard.jsx"));
-const RevolutionUC8Card = lazy(() => import("./Revolutionuc8Card.jsx"));
 const Spartahack5Card = lazy(() => import("./Spartahack5Card.jsx"));
-const Grizzhacks3Card = lazy(() => import("./Grizzhacks3Card.jsx"));
-const CompletedCourseworkCard = lazy(() =>
-  import("./CompletedCourseworkCard.jsx")
-);
+const MichiganCard = lazy(() => import("./MichiganCard.jsx"));
 const SpotlightCard = lazy(() => import("./SpotlightCard.jsx"));
-const DoggieDoodlesCard = lazy(() => import("./DoggieDoodlesCard.jsx"));
 const JPMorganCard = lazy(() => import("./JpmorganCard.jsx"));
-const RoadMapperCard = lazy(() => import("./RoadMapperCard.jsx"));
 const MISymptomsCard = lazy(() => import("./MiSymptomsCard.jsx"));
 const AmazonCard = lazy(() => import("./AmazonCard.jsx"));
 const MHacks12Card = lazy(() => import("./Mhacks12Card.jsx"));
@@ -30,17 +24,13 @@ const cards = [
   AmazonCard,
   JPMorganCard,
   LAZCard,
-  CompletedCourseworkCard,
+  MichiganCard,
   MISymptomsCard,
   MHacks12Card,
   WalklensCard,
   Spartahack5Card,
   ClippCard,
-  RoadMapperCard,
-  RevolutionUC8Card,
-  Grizzhacks3Card,
   SpotlightCard,
-  DoggieDoodlesCard,
 ];
 const rightCards = cards.filter((_, i) => i % 2);
 
@@ -70,7 +60,7 @@ export default function Work() {
   return (
     <Box sx={styles.root}>
       <Typography sx={styles.title} variant="h6">
-        My full time jobs, internships, side projects, hackathon projects and
+        My full-time jobs, internships, side projects, hackathon projects and
         schooling
       </Typography>
       <Suspense fallback={<CardLoader />}>

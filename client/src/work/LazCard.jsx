@@ -15,11 +15,6 @@ const androidKidazLink = `https://play.google.com/store/apps/details?id=com.lear
 const kotlinLink = `https://kotlinlang.org/`;
 const javaLink = `https://www.java.com/en/`;
 const kotlinAdoptionLink = `https://developer.android.com/kotlin`;
-const kotlinGradualTypingLink = `https://kotlinlang.org/api/latest/jvm/stdlib/kotlin/-any/`;
-const kotlinLamdaFunctionsLink = `https://kotlinlang.org/docs/reference/lambdas.html`;
-const kotlinNullSafetyLink = `https://kotlinlang.org/docs/reference/null-safety.html`;
-const kotlinAndroidSpecificFeaturesLink = `https://developer.android.com/kotlin`;
-const kotlinInteroperableLink = `https://developer.android.com/kotlin/interop`;
 const studentBadgeProjectLink = `https://www.learninga-z.com/site/breakroom/kidsaz-student-badges`;
 const phpLink = `https://www.php.net/`;
 const mySqlLink = `https://www.mysql.com/`;
@@ -39,7 +34,6 @@ export default function LAZCard() {
   return (
     <WorkCard
       id="laz_card"
-      likeName="laz_card"
       title="Learning A-Z"
       subheader="Software Engineering Intern"
       logo="/media/laz_logo.svg"
@@ -60,9 +54,7 @@ export default function LAZCard() {
         students, and both of my projects were features to serve the
         students. Each summer, outside of the main project I worked on a
         small project with the other interns and presented on a computer
-        science-related research topic. I was fortunate enough to have two
-        great mentors and had the opportunity to work alongside some awesome
-        coworkers and fellow interns!
+        science-related research topic.
       </Typography>
       <Typography variant="h5" gutterBottom>
         <br />
@@ -89,7 +81,7 @@ export default function LAZCard() {
           Android
         </Link>{" "}
         app using the same APIs as the web application. I built a separate
-        application than the{" "}
+        application from the{" "}
         <Link color="secondary" href={androidKidazLink}>
           existing Learning A-Z Android application
         </Link>{" "}
@@ -112,29 +104,7 @@ export default function LAZCard() {
           just been officially adopted as an official language for Android
         </Link>{" "}
         at the time. I found that Kotlin was much easier to write clean
-        code with. It supports many{" "}
-        <Link color="secondary" href={kotlinGradualTypingLink}>
-          gradual typing concepts
-        </Link>
-        , modern features like{" "}
-        <Link color="secondary" href={kotlinLamdaFunctionsLink}>
-          lambda functions
-        </Link>{" "}
-        and{" "}
-        <Link color="secondary" href={kotlinNullSafetyLink}>
-          nullable types/null safety
-        </Link>
-        , and Android-specific features like the ability to{" "}
-        <Link color="secondary" href={kotlinAndroidSpecificFeaturesLink}>
-          refer directly to XML objects
-        </Link>
-        . Plus, it is{" "}
-        <Link color="secondary" href={kotlinInteroperableLink}>
-          interoperable with Java code
-        </Link>{" "}
-        (meaning you can have part-Kotlin, part-Java projects)! I would,
-        without question, recommend that any Android developer use Kotlin
-        instead of Java for all of their projects.
+        code with.
         <br />
         <br />
         The project was picked up by a full-time developer and is{" "}
@@ -177,10 +147,8 @@ export default function LAZCard() {
         from the struggle with how to represent the badges in the database
         in a way that minimizes load, and where to hook in the code that
         could tell us when students earned badges while still minimizing
-        the number of API calls. I am so thankful that I had great
-        engineers around me that could fix and help me learn from my
-        numerous mistakes throughout that summer. This project was my
-        first formal experience writing server-side code in{" "}
+        the number of API calls. This project was my first formal
+        experience writing server-side code in{" "}
         <Link color="secondary" href={phpLink}>
           PHP
         </Link>{" "}
@@ -222,11 +190,7 @@ export default function LAZCard() {
         <br />
         As a final note, I met some of the best people I have ever known
         during my two summers at Learning A-Z. They are welcoming,
-        encouraging, great engineers and just good people. I am very
-        thankful for my time there. To anyone looking for a job in Ann
-        Arbor, I would certainly recommend Learning A-Z. Feel free to
-        contact me and I would be happy to give more details on my
-        experience working there!
+        encouraging, great engineers and just good people.
       </Typography>
     </WorkCard>
   );

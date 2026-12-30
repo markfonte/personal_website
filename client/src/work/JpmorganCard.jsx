@@ -9,16 +9,13 @@ const paymentNetLink = `https://m.jpmorgan.com/`;
 const reactLink = `https://reactjs.org/`;
 const springBootLink = `https://spring.io/projects/spring-boot`;
 const reactNativeLink = `https://reactnative.dev/`;
-const bootstrapLink = `https://getbootstrap.com/`;
 const jqueryLink = `https://jquery.com/`;
 const materialUILink = `https://material-ui.com/`;
-const materialUIDialogLink = `https://material-ui.com/components/dialogs/`;
 
 export default function JPMorganCard() {
   return (
     <WorkCard
       id="jpmorgan_card"
-      likeName="jpmorgan_card"
       title="J.P. Morgan Chase"
       subheader="Software Engineering Intern"
       logo="/media/jpmorgan_logo.svg"
@@ -29,26 +26,18 @@ export default function JPMorganCard() {
       types={["Internship"]}
       skills={["Java", "JavaScript", "Material UI", "React", "React Native"]}
     >
-      <Typography variant="h5" gutterBottom>
-        Summer 2019
-      </Typography>
-      <Typography variant="body1" sx={{
-        marginBottom: "16px"
-      }}>
+      <Typography variant="body1" sx={{ marginBottom: "16px" }}>
         I worked at{" "}
         <Link color="secondary" href={jpmorganLink}>
           J.P. Morgan Chase
         </Link>{" "}
-        throughout Summer 2019 on a mobile application for J.P. Morgan
-        corporate cardholders (for example, Amazon employees who have been
-        given a Chase credit card to use on business trips). The
-        application, called{" "}
+        in summer 2019 on{" "}
         <Link color="secondary" href={paymentNetLink}>
           PaymentNet® Mobile
         </Link>
-        , is a mobile webview for these corporate clients to track their
-        payment history, enter receipts, and perform other necessary
-        cardholder functions. Built in{" "}
+        , a mobile webview for corporate cardholders to track their payment
+        history, enter receipts, and perform other necessary cardholder
+        functions. It was built in{" "}
         <Link color="secondary" href={reactLink}>
           React
         </Link>{" "}
@@ -56,63 +45,33 @@ export default function JPMorganCard() {
         <Link color="secondary" href={springBootLink}>
           Java Spring Boot
         </Link>
-        , there was no <i>native</i> mobile application for PaymentNet®,
-        and they asked us to make a proof of concept for one using{" "}
+        , and they asked us to make a proof of concept for a native mobile
+        application using{" "}
         <Link color="secondary" href={reactNativeLink}>
           React Native
         </Link>
         .
-        <br />
-        <br />
-        After working in React Native for the first half of the summer, I
-        moved my focus to refactoring and cleaning up the React webview.
-        There was lots of legacy code, spaghetti code and a strong
-        dependency on{" "}
-        <Link color="secondary" href={bootstrapLink}>
-          Bootstrap
-        </Link>{" "}
-        and{" "}
+      </Typography>
+      <Typography variant="body1" sx={{ marginBottom: "16px" }}>
+        After working in React Native for the first half of the summer, I moved
+        my focus to refactoring the React webview. I reshaped much of the codebase
+        to remove the dependency on third-party libraries like{" "}
         <Link color="secondary" href={jqueryLink}>
           jQuery
         </Link>
-        . Given my previous knowledge in React, I was able to refactor and
-        reshape much of the codebase to remove the dependency on third
-        party libraries like jQuery. I replaced legacy React components
-        with an internal J.P. Morgan adaptation of the{" "}
+        , and replaced legacy React components with an internal J.P. Morgan
+        adaptation of the{" "}
         <Link color="secondary" href={materialUILink}>
           Material-UI
         </Link>{" "}
-        library. These custom components were much more responsive,
-        reusable and accessible. For example, I replaced Bootstrap modal
-        pop-ups throughout the application with a J.P. Morgan-branded
-        version of{" "}
-        <Link color="secondary" href={materialUIDialogLink}>
-          Material-UI Dialog
-        </Link>{" "}
-        pop-ups.
-        <br />
-        <img
-          src={JPMorganScreenshotOne}
-          style={phoneScreenshot}
-          alt="J.P. Morgan screenshot 1"
-        />
-        <br />
-        Although this was not one of my most challenging technical
-        experiences, I did learn a lot about work cultures where there are
-        lots of manual steps surrounding development. I believe that
-        learning how to navigate these types of situations while
-        maintaining productivity is a crucial skill for me going forward.
-        My main takeaways from J.P. Morgan were:
-        <br />
-        <br />
-        - Adapting to and refactoring legacy code
-        <br />
-        - Navigating corporate red tape
-        <br />
-        - Extensive work with React and React Native
-        <br />
-        - Some awesome friends!
+        library. These components were much more responsive, reusable and
+        accessible.
       </Typography>
+      <img
+        src={JPMorganScreenshotOne}
+        style={phoneScreenshot}
+        alt="J.P. Morgan screenshot 1"
+      />
     </WorkCard>
   );
 }

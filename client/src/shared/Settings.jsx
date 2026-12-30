@@ -4,8 +4,6 @@ import {
   Typography,
   Switch,
   Tooltip,
-  Snackbar,
-  Alert,
   CardHeader,
   Box,
 } from "@mui/material";
@@ -34,7 +32,6 @@ const styles = {
 
 export default function Settings() {
   const [rainbow, setRainbow] = useState(true);
-  const [ads, setAds] = useState(false);
 
   useEffect(() => {
     if (getCookie("rainbow") === "true") {
@@ -56,19 +53,6 @@ export default function Settings() {
       setCookie("rainbow", "false", 1000);
     }
     window.location.reload();
-  };
-
-  const handleAdsChange = () => {
-    if (!ads) {
-      setAds(true);
-    }
-  };
-
-  const handleAdsSnackbarClose = (_, reason) => {
-    if (reason === "clickaway") {
-      return;
-    }
-    setAds(false);
   };
 
   return (
@@ -94,35 +78,6 @@ export default function Settings() {
           />
         </Tooltip>
       </Box>
-      <Box sx={styles.switchContent}>
-        <Typography sx={styles.switchTitle} variant="subtitle1">
-          show advertisements
-        </Typography>
-        <Tooltip placement="right" arrow title={ads ? "" : "show ads"}>
-          <Switch
-            checked={ads}
-            onClick={handleAdsChange}
-            sx={styles.switch}
-            color="secondary"
-            slotProps={{
-              input: { "aria-label": "show advertisements" },
-            }}
-          />
-        </Tooltip>
-      </Box>
-      <Snackbar
-        open={ads}
-        autoHideDuration={4000}
-        onClose={handleAdsSnackbarClose}
-      >
-        <Alert
-          onClose={handleAdsSnackbarClose}
-          severity="success"
-          variant="filled"
-        >
-          Just kidding! I don&#39;t have ads. Thanks for the support though 🙂
-        </Alert>
-      </Snackbar>
     </Card>
   );
 }

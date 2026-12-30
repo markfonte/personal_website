@@ -7,20 +7,16 @@ import { useLocation } from "react-router";
 import { isWeddingPath } from "../wedding/api.js";
 import Ornament from "../wedding/Ornament.jsx";
 import timestamp from "../CommitTimestamp.js";
-import facebookLogo from "../static/logos/facebook_logo.svg";
-import stackOverflowLogo from "../static/logos/stack_overflow_logo.svg";
 import githubLogoLight from "../static/logos/github_logo_light.svg";
 import githubLogoDark from "../static/logos/github_logo_dark.svg";
 import linkedinLogo from "../static/logos/linkedin_logo.svg";
 import instagramLogo from "../static/logos/instagram_logo.svg";
-import youtubeLogo from "../static/logos/youtube_logo.svg";
 import spotifyLogo from "../static/logos/spotify_logo.svg";
 import xLogoLight from "../static/logos/x_logo_light.svg";
 import xLogoDark from "../static/logos/x_logo_dark.svg";
 import PropTypes from "prop-types";
 
 const HEARTBEAT_INTERVAL = 30000;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const relativeTimeFormat = new Intl.RelativeTimeFormat("en", {
   numeric: "auto",
 });
@@ -34,13 +30,6 @@ const RELATIVE_DIVISIONS = [
   { amount: Number.POSITIVE_INFINITY, unit: "year" },
 ];
 
-function daysAgo(isoTimestamp) {
-  const diffInDays = Math.floor(
-    (Date.now() - new Date(isoTimestamp).getTime()) / MS_PER_DAY,
-  );
-  return `${diffInDays} days ago`;
-}
-
 function fromNow(isoTimestamp) {
   let duration = (new Date(isoTimestamp).getTime() - Date.now()) / 1000;
   for (const { amount, unit } of RELATIVE_DIVISIONS) {
@@ -52,32 +41,16 @@ function fromNow(isoTimestamp) {
   return relativeTimeFormat.format(Math.round(duration), "year");
 }
 
-const ohio_timestamp = "2026-11-28T12:30:00.000Z";
-
-const facebookLink = `https://www.facebook.com/mark.fonte.397`;
 const githubLink = `https://github.com/markfonte`;
 const linkedinLink = `https://linkedin.com/in/mark-fonte/`;
 const instagramLink = `https://www.instagram.com/mark_fonte21/`;
-const youtubeLink = `https://www.youtube.com/channel/UCziCrimzV0XM3qy8BJL_JjQ`;
 const websiteGithubLink = `https://github.com/markfonte/personal_website`;
 const suggestEditLink = `https://github.com/markfonte/personal_website/issues/new`;
-const stackOverflowLink = `https://stackoverflow.com/users/8266770/mark-fonte`;
 const commitHistoryLink = `https://github.com/markfonte/personal_website/commits/main`;
 const spotifyLink = `https://open.spotify.com/artist/5rVdyxve8VvmsgT3HSWB1a`;
-const michiganClockLink = `https://x.com/MichiganClock`;
 const xLink = `https://x.com/markfonte`;
 
 const buttons = [
-  {
-    name: "Facebook",
-    logo: facebookLogo,
-    link: facebookLink,
-  },
-  {
-    name: "Stack Overflow",
-    logo: stackOverflowLogo,
-    link: stackOverflowLink,
-  },
   {
     name: "Spotify",
     logo: spotifyLogo,
@@ -98,11 +71,6 @@ const buttons = [
     name: "Instagram",
     logo: instagramLogo,
     link: instagramLink,
-  },
-  {
-    name: "YouTube",
-    logo: youtubeLogo,
-    link: youtubeLink,
   },
   {
     name: "X",
@@ -271,18 +239,6 @@ export default function Footer({ isDarkTheme }) {
             />
           ))}
         </Box>
-        <Typography
-          sx={{ margin: "4px" }}
-          variant="caption"
-          color="textSecondary"
-        >
-          Ohio State last beat Michigan{" "}
-          <Tooltip arrow placement="right" title="">
-            <Link color="secondary" href={michiganClockLink}>
-              {daysAgo(ohio_timestamp)}
-            </Link>
-          </Tooltip>
-        </Typography>
         <Typography
           sx={{ margin: "4px" }}
           variant="caption"

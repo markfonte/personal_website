@@ -21,8 +21,6 @@ import newsArticle7 from "../static/photos/news_article_7.webp";
 import newsArticle8 from "../static/photos/news_article_8.webp";
 import newsArticle9 from "../static/photos/news_article_9.webp";
 import newsArticle10 from "../static/photos/news_article_10.webp";
-import newsArticle11 from "../static/photos/news_article_11.webp";
-import newsArticle13 from "../static/photos/news_article_13.webp";
 import newsArticle14 from "../static/photos/news_article_14.webp";
 import newsArticle15 from "../static/photos/news_article_15.webp";
 import newsArticle16 from "../static/photos/news_article_16.webp";
@@ -100,40 +98,16 @@ const articles = [
     link: "https://x.com/srihari__/status/1936884576661704904",
     date: "June 22, 2025",
     cover: newsArticle15,
-    blurb: `@Tesla_AI is the most hardcore AI team on earth. A decade of hard work on to building best AI software and hardware to start @robotaxi service for the public. Today establishes the new era of physical AI dominance for Tesla. So grateful to be part of this mission!`,
-    isQuote: true,
-    relationship:
-      "Antoine Desanti, Leon Vieth and I built and own the software that the Tesla Robotaxi fleet uses to maintain the vehicles each night",
+    blurb: `Antoine Desanti, Leon Vieth and I built and own the software that the Tesla Robotaxi fleet uses to maintain the vehicles each night`,
+    isQuote: false,
   },
   {
     id: 14,
-    title: "Tesla mobile app v4.43.5",
+    title: "Tesla mobile app updates",
     link: "https://www.notateslaapp.com/tesla-app-updates/version/4.43.5/release-notes",
     date: "March 28, 2025",
     cover: newsArticle14,
-    blurb: `See some of the Service Improvements shipped in this release`,
-    isQuote: false,
-    relationship:
-      "I was on the Service mobile app team and wrote some of the features mentioned here",
-  },
-  {
-    id: 13,
-    title: "Tesla mobile app v4.42.5",
-    link: "https://www.notateslaapp.com/tesla-app-updates/version/4.42.5/release-notes",
-    date: "March 05, 2025",
-    cover: newsArticle13,
-    blurb: `See some of the Service Improvements shipped in this release`,
-    isQuote: false,
-    relationship:
-      "I was on the Service mobile app team and wrote some of the features mentioned here",
-  },
-  {
-    id: 11,
-    title: "Tesla mobile app v4.41.5",
-    link: "https://www.notateslaapp.com/tesla-app-updates/version/4.41.5/release-notes",
-    cover: newsArticle11,
-    date: "January 31, 2025",
-    blurb: `See some of the Service Improvements shipped in this release`,
+    blurb: `See some of the Service Improvements shipped in v4.41.5, v4.42.5 and v4.43.5`,
     isQuote: false,
     relationship:
       "I was on the Service mobile app team and wrote some of the features mentioned here",
@@ -143,7 +117,7 @@ const articles = [
     title: "Maintenance Summary feature",
     link: "https://x.com/tesla_raj/status/1865275664481587253",
     cover: newsArticle8,
-    date: "December 07, 2024",
+    date: "December 7, 2024",
     blurb: `Antoine Desanti and I released a customer-facing extension of the Service History panel, called Maintenance Summary, which shows a simplified view of the last time each category of maintenance was performed on the vehicle. It's easily accessible in the Service tab on the vehicle touchscreen.`,
     isQuote: false,
   },
@@ -162,7 +136,7 @@ const articles = [
     link: "https://service.tesla.com/docs/ModelY/ServiceManual/en-us/GUID-AF834DEF-F232-4A61-8248-98612C2AD7E7.html",
     cover: newsArticle9,
     date: "May 16, 2024",
-    blurb: `Sam Charles and I released a feature on the Vehicle Ops mobile app that enters the vehicle into Service Mode Plus and unlocks the Gateway with a single button click. Since it uses Bluetooth, a technician no longer needs to have wired connection to the vehicle in order to enter into this state!`,
+    blurb: `Sam Charles and I released a feature on the Vehicle Ops mobile app that enters the vehicle into Service Mode Plus and unlocks the Gateway with a single button click. Since it uses Bluetooth, a technician no longer needs to have a wired connection to the vehicle in order to enter into this state!`,
     isQuote: false,
   },
   {
@@ -170,7 +144,7 @@ const articles = [
     title: "Screenshots via ODIN / Toolbox",
     link: "https://www.youtube.com/watch?v=kynjY6b31og",
     cover: newsArticle10,
-    date: "February 05, 2024",
+    date: "February 5, 2024",
     blurb: `Learn how to take a screenshot of your Tesla's center display. This new screenshot feature is enabled on vehicles with Tesla firmware 2024.2.2.1 and above using Tesla's Toolbox software. See service.tesla.com for prices and access`,
     isQuote: true,
     relationship:
@@ -181,8 +155,8 @@ const articles = [
     title: "Tesla diagnostics over OBD port",
     link: "https://n.news.naver.com/mnews/article/029/0002817931",
     cover: newsArticle2,
-    date: "June 06, 2023",
-    blurb: `I helped implement the service that implements the DoIP Protocol (ISO 13400-2) to support these Korean regulations`,
+    date: "June 6, 2023",
+    blurb: `I helped build the service that implements the DoIP Protocol (ISO 13400-2) to support these Korean regulations`,
     isQuote: false,
   },
   {
@@ -217,7 +191,7 @@ const articles = [
     title: "JustLight launches FDA clinical trials",
     link: "https://www.medicaldevice-network.com/news/justlight-sunflower-rx-alzheimers-disease/",
     cover: newsArticle5,
-    date: "April 07, 2022",
+    date: "April 7, 2022",
     blurb: `JustLight has launched clinical trials to evaluate its Sunflower Rx medical device, which provides smart photobiomodulation (PBM) treatment for Alzheimer's disease. PBM is the medicinal use of red or near-infrared light for repairing, energising and healing cells in the body without any side effects. The device uses specific wavelengths of near-infrared light to bypass the skull and be directly absorbed by the brain ... Developed in partnership with Kaiyan Medical and Light Tree Ventures, the technology aims to be the first US Food and Drug Administration (FDA)-approved safe and effective medical device for Alzheimer's in the world.`,
     isQuote: true,
     relationship:

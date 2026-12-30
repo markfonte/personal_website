@@ -18,7 +18,6 @@ export default function TeslaCard() {
   return (
     <WorkCard
       id="tesla_card"
-      likeName="tesla_card"
       title="Tesla"
       subheader="Senior Software Engineering Team Lead"
       logo="/media/tesla_logo.svg"
@@ -45,22 +44,17 @@ export default function TeslaCard() {
         I am the software engineering team lead for the{" "}
         <b>Toolbox team</b> and product. The Toolbox web application is
         the primary tool used by technicians (Tesla and external) to
-        diagnose and repair Tesla vehicles and Optimus robots. It has a
+        diagnose and repair Tesla vehicles, Robotaxis and Optimus robots. It has a
         rich feature set including the ability to connect to vehicles over
         the air or via a wired connection, run diagnostic tests, view
         vehicle data and logs, perform guided troubleshooting, talk to a
         custom chatbot, and much more. It is used by thousands of
         technicians worldwide and is a critical tool for Tesla Service,
-        external technicians and DIY / Right To Repair Tesla owners. It is
-        a huge honor and pleasure to work with such a talented team. Much
-        more to come!
+        external technicians and DIY / Right To Repair Tesla owners.
       </Typography>
-      <Typography
-        variant="body1"
-        sx={{
-          textAlign: "left",
-          marginBottom: "16px"
-        }}>
+      <Typography variant="body1" sx={{
+        marginBottom: "16px"
+      }}>
         Previously at Tesla, I worked on two pods within the same team:
       </Typography>
       <Typography variant="body1" sx={{
@@ -72,19 +66,21 @@ export default function TeslaCard() {
         Service visit and see details about your visit before, during and
         after. My main focus was typically on improving the user
         experience by making navigation, copy, user interactions and more
-        just make <i>sense</i> to users intuitively. Basically, just
-        whatever provides the most value to users. Since these features
-        have millions of users, the value compounds!{" "}
-        <Link href="https://www.notateslaapp.com/tesla-app-updates">
+        just make <i>sense</i> to users intuitively. These features have millions
+        of users.{" "}
+        <Link
+          color="secondary"
+          href="https://www.notateslaapp.com/tesla-app-updates"
+        >
           <i>Not a Tesla App</i> does a good job of highlighting some of these
-          improvements each release
+          improvements each release.
         </Link>
       </Typography>
       <Typography variant="body1" sx={{
         marginBottom: "16px"
       }}>
         On the <b>on-vehicle diagnostics pod</b> I developed on-vehicle
-        diagnostics firmware and center display UI development for Tesla
+        diagnostics firmware and center display UI for Tesla
         vehicles in the Service Engineering organization. This involved
         owning, maintaining and contributing to the on-vehicle diagnostics
         interface, vehicle compliance with Diagnostics over IP protocol,
@@ -94,7 +90,7 @@ export default function TeslaCard() {
         Native (mobile app) development. My goal was to continually
         improve the experience of diagnosing and repairing Tesla vehicles
         for Tesla Service technicians, independent repairers and
-        customers. It&#39;s a blast! ⚡️🚗
+        customers.
       </Typography>
       <Typography
         variant="body1"
@@ -124,8 +120,8 @@ export default function TeslaCard() {
         · Contributing to the Service Mode UI in the vehicle display
         <br />
         · Contributing to the Transport Mode UI in the vehicle display
-        <br />· Mentoring some fantastic interns! (shoutout Yassine and
-        Jason)
+        <br />
+        · Mentoring interns
       </Typography>
       <img
         style={styles.teslaPhoto}

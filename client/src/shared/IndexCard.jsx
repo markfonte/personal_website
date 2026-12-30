@@ -27,7 +27,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 const indexItems = [
   {
-    tagName: "Full Time Position",
+    tagName: "Full-Time Position",
     type: "Project",
     icon: <Work sx={{ width: "28px", height: "auto", marginRight: "12px" }} />,
     projects: [
@@ -39,12 +39,12 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "amazon",
         cardName: "Amazon / Amazon Web Services",
-        subtitle: "Software Development Engineer",
+        subtitle: "Software Engineer",
       },
     ],
   },
@@ -80,11 +80,6 @@ const indexItems = [
     ),
     projects: [
       {
-        cardId: "doggie_doodles",
-        cardName: "Doggie Doodles",
-        subtitle: "Entrepreneur",
-      },
-      {
         cardId: "clipp",
         cardName: "Clipp",
         subtitle: "Full Stack Developer",
@@ -92,12 +87,7 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
-      },
-      {
-        cardId: "mi_symptoms",
-        cardName: "MI Symptoms",
-        subtitle: "Testing Team Lead",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "spotlight",
@@ -111,16 +101,6 @@ const indexItems = [
     type: "Project",
     icon: <Build sx={{ width: "28px", height: "auto", marginRight: "12px" }} />,
     projects: [
-      {
-        cardId: "revolutionuc8",
-        cardName: "Denial Dial",
-        subtitle: "Hackathon Project @ RevolutionUC 8",
-      },
-      {
-        cardId: "grizzhacks3",
-        cardName: "Congo AI",
-        subtitle: "Hackathon Project @ GrizzHacks 3",
-      },
       {
         cardId: "mhacks12",
         cardName: "InstEvents",
@@ -140,16 +120,6 @@ const indexItems = [
       <MenuBook sx={{ width: "28px", height: "auto", marginRight: "12px" }} />
     ),
     projects: [
-      {
-        cardId: "doggie_doodles",
-        cardName: "Doggie Doodles",
-        subtitle: "Entrepreneur",
-      },
-      {
-        cardId: "road_mapper",
-        cardName: "Road Mapper",
-        subtitle: "EECS 493 Class Project",
-      },
       {
         cardId: "spotlight",
         cardName: "Spotlight",
@@ -179,7 +149,7 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "laz",
@@ -220,7 +190,7 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "mhacks12",
@@ -275,19 +245,9 @@ const indexItems = [
         subtitle: "Full Stack Developer",
       },
       {
-        cardId: "grizzhacks3",
-        cardName: "Congo AI",
-        subtitle: "Hackathon Project @ GrizzHacks 3",
-      },
-      {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
-      },
-      {
-        cardId: "revolutionuc8",
-        cardName: "Denial Dial",
-        subtitle: "Hackathon Project @ RevolutionUC 8",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "jpmorgan",
@@ -310,11 +270,6 @@ const indexItems = [
         subtitle: "This website!",
         overrideLink: "/home#tech_stack_card",
       },
-      {
-        cardId: "road_mapper",
-        cardName: "Road Mapper",
-        subtitle: "EECS 493 Class Project",
-      },
     ],
   },
   {
@@ -324,7 +279,12 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
+        subtitle: "Software Engineering Team Lead",
+      },
+      {
+        cardId: "laz",
+        cardName: "Learning A-Z",
+        subtitle: "Software Engineering Intern",
       },
       {
         cardId: "mhacks12",
@@ -357,11 +317,6 @@ const indexItems = [
         cardName: "Tesla",
         subtitle: "Senior Software Engineering Team Lead",
       },
-      {
-        cardId: "road_mapper",
-        cardName: "Road Mapper",
-        subtitle: "EECS 493 Class Project",
-      },
     ],
   },
   {
@@ -381,7 +336,7 @@ const indexItems = [
       {
         cardId: "justlight",
         cardName: "JustLight",
-        subtitle: "Software Engineering Lead",
+        subtitle: "Software Engineering Team Lead",
       },
       {
         cardId: "personal_website",

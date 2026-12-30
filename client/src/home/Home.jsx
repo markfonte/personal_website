@@ -4,7 +4,6 @@ const TicTacToeCard = lazy(() => import("./TicTacToeCard.jsx"));
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));
 const WelcomeCard = lazy(() => import("./WelcomeCard.jsx"));
-const SammyCard = lazy(() => import("./SammyCard.jsx"));
 const TeslaCard = lazy(() => import("../work/TeslaCard.jsx"));
 import PropTypes from "prop-types";
 import { Typography, Link, Box } from "@mui/material";
@@ -18,12 +17,10 @@ const cards = [
   NewsCard,
   TeslaCard,
   GimbleCard,
-  SammyCard,
   TechStackCard,
 ];
-const rightCards = [NewsCard, SammyCard];
+const rightCards = [NewsCard, TechStackCard];
 
-const justlightLink = "https://www.justlight.com/about";
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";
 const awsLink = `https://aws.amazon.com/`;
@@ -75,9 +72,7 @@ export default function Home({ isDarkTheme }) {
           Tesla
         </Link>{" "}
         senior software engineering team lead · ex-
-        <Link href={justlightLink} className={justlightColor} underline="hover">
-          JustLight
-        </Link>{" "}
+        <span className={justlightColor}>JustLight</span>{" "}
         software engineering team lead · ex-
         <Link href={awsLink} className={amazonColor} underline="hover">
           AWS

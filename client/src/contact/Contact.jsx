@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { Typography, Tooltip, Chip, Avatar, Box } from '@mui/material';
 import contactCoverPhoto from '../static/photos/spike_photo.webp';
-import venmoLogo from '../static/logos/venmo_logo.svg';
+import linkedinLogo from '../static/logos/linkedin_logo.svg';
 import gmailLogo from '../static/logos/gmail_logo.svg';
 import InteractionCard from '../shared/InteractionCard.jsx';
 
 const emailLink = `mailto:mark@fonte.com`;
-const venmoLink = `https://venmo.com/Mark-Fonte`;
+const linkedinLink = `https://linkedin.com/in/mark-fonte/`;
 
 const styles = {
   root: {
@@ -48,7 +48,7 @@ export default function Contact() {
         Let&#39;s get in touch
       </Typography>
       <Typography sx={styles.subtitle} variant="subtitle1">
-        My inbox is always open! And so is my Venmo... why not pass me a few bucks? 😉
+        My inbox is always open!
       </Typography>
       <Box>
         <Tooltip
@@ -68,15 +68,15 @@ export default function Contact() {
         <Tooltip
           arrow
           placement="top"
-          title="&quot;DEW IT&quot; -Emperor Palpatine">
+          title="See my LinkedIn">
           <Chip
             sx={styles.buttonDefault}
-            key='Venmo chip'
-            avatar={<Avatar alt="Venmo logo" src={venmoLogo + ""} />}
-            label='Venmo'
+            key='LinkedIn chip'
+            avatar={<Avatar alt="LinkedIn logo" src={linkedinLogo + ""} />}
+            label='LinkedIn'
             variant='outlined'
             component="a"
-            href={venmoLink}
+            href={linkedinLink}
             target="_blank"
             rel="noreferrer"
             clickable />
