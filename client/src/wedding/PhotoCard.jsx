@@ -28,6 +28,11 @@ const styles = {
     aspectRatio: "16 / 9",
     objectFit: "cover",
   },
+  shortPhoto: {
+    aspectRatio: { xs: "5 / 2", md: "16 / 9" },
+    // Keeps the roses clear of the chips.
+    "& > svg": { transform: { xs: "translateY(14px) scale(0.75)", md: "none" } },
+  },
   roses: {
     display: "flex",
     alignItems: "center",
@@ -68,6 +73,7 @@ const styles = {
   title: {
     fontSize: "1.8rem",
     lineHeight: 1.2,
+    outline: "none",
   },
   row: {
     display: "flex",
@@ -114,14 +120,30 @@ AddressLink.propTypes = {
   href: PropTypes.string.isRequired,
 };
 
-export default function PhotoCard({ title, titleComponent, photo, photoCredit, chips, directions, link, children }) {
+export default function PhotoCard({
+  title,
+  titleComponent,
+  titleRef,
+  photo,
+  shortPhoto = false,
+  photoCredit,
+  chips,
+  directions,
+  link,
+  children,
+}) {
   return (
     <Box sx={styles.card}>
       <Box sx={styles.media}>
         {photo ? (
-          <Box component="img" src={weddingPhotoUrl(photo)} alt="" sx={styles.photo} />
+          <Box
+            component="img"
+            src={weddingPhotoUrl(photo)}
+            alt=""
+            sx={[styles.photo, shortPhoto && styles.shortPhoto]}
+          />
         ) : (
-          <Box sx={{ ...styles.photo, ...styles.roses }}>
+          <Box sx={[styles.photo, shortPhoto && styles.shortPhoto, styles.roses]}>
             <Rose size={64} />
             <Rose size={112} />
             <Rose size={64} />
@@ -135,7 +157,15 @@ export default function PhotoCard({ title, titleComponent, photo, photoCredit, c
         ) : null}
       </Box>
       <Box sx={styles.text}>
-        <Typography variant="h4" component={titleComponent} sx={styles.title}>{title}</Typography>
+        <Typography
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+          variant="h4"
+          component={titleComponent}
+          sx={styles.title}
+        >
+          {title}
+        </Typography>
         {children}
       </Box>
       {directions || link ? (
@@ -159,7 +189,11 @@ export const linkShape = PropTypes.shape({ label: PropTypes.string.isRequired, u
 PhotoCard.propTypes = {
   title: PropTypes.string.isRequired,
   titleComponent: PropTypes.string.isRequired,
+  // For moving focus to the title.
+  titleRef: PropTypes.shape({ current: PropTypes.object }),
   photo: PropTypes.string,
+  // Leaves room for what's below the card on phones.
+  shortPhoto: PropTypes.bool,
   photoCredit: linkShape,
   chips: PropTypes.node,
   directions: PropTypes.string,

@@ -1,68 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Tab, Tabs } from "@mui/material";
-
-const STOP_TOP = 12;
+import { Stop, StopRow, stopButton } from "./Stops.jsx";
 
 const styles = {
-  stops: {
-    position: "relative",
-    // The stops' own padding already leaves space above them.
-    marginTop: "-16px",
-    marginBottom: "8px",
-  },
-  track: {
-    position: "absolute",
-    height: "2px",
-    backgroundColor: "divider",
-  },
-  trackFill: {
-    height: "100%",
-    backgroundColor: "secondary.main",
-    transition: "width 0.4s ease",
-    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-  },
   tab: {
-    minWidth: 0,
-    // Lets a long word run slightly past its stop instead of cutting it off.
-    overflow: "visible",
-    padding: `${STOP_TOP}px 4px 8px`,
-    justifyContent: "flex-start",
-    color: "text.primary",
+    ...stopButton,
     textTransform: "none",
     letterSpacing: "normal",
-  },
-  stop: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    maxWidth: "100%",
-    aspectRatio: "1",
-    marginBottom: "8px",
-    border: 2,
-    borderColor: "divider",
-    borderRadius: "50%",
-    overflow: "hidden",
-    backgroundColor: "background.paper",
-    color: "text.secondary",
-    fontSize: "26px",
-    transition: "all 0.3s ease",
-    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-    // Only for a mouse, because a tap would leave the outline on after swiping away.
-    "@media (hover: hover)": {
-      ".MuiTab-root:not(.Mui-selected):hover > &": { borderColor: "secondary.main", color: "secondary.main" },
-    },
-    ".Mui-focusVisible > &": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "3px" },
-  },
-  reachedStop: {
-    borderColor: "secondary.main",
-    color: "secondary.main",
-  },
-  selectedStop: {
-    borderColor: "secondary.main",
-    backgroundColor: "secondary.main",
-    color: "secondary.contrastText",
-    transform: "scale(1.12)",
   },
   // Phones swipe between the cards, and see the edge of the next one.
   cards: {
@@ -107,16 +52,9 @@ export default function SwipeCards({ id, label, items, start = 0, stopSize = 48,
     setSelected(Math.round((scrollLeft / (scrollWidth - clientWidth)) * last) || 0);
   };
 
-  // The line runs between the middles of the first and last stops.
-  const lineEnd = `${50 / items.length}%`;
   return (
     <>
-      <Box sx={styles.stops}>
-        {line ? (
-          <Box sx={styles.track} style={{ top: STOP_TOP + stopSize / 2 - 1, left: lineEnd, right: lineEnd }}>
-            <Box sx={styles.trackFill} style={{ width: last > 0 ? `${(100 * selected) / last}%` : 0 }} />
-          </Box>
-        ) : null}
+      <StopRow count={items.length} selected={selected} stopSize={stopSize} line={line}>
         <Tabs
           value={selected}
           onChange={(_, index) => scrollToCard(index)}
@@ -134,23 +72,16 @@ export default function SwipeCards({ id, label, items, start = 0, stopSize = 48,
               sx={styles.tab}
               label={
                 <>
-                  <Box
-                    style={{ width: stopSize }}
-                    sx={[
-                      styles.stop,
-                      line && index < selected && styles.reachedStop,
-                      index === selected && styles.selectedStop,
-                    ]}
-                  >
+                  <Stop size={stopSize} reached={line && index < selected} selected={index === selected}>
                     {renderStop(item)}
-                  </Box>
+                  </Stop>
                   {renderLabel(item)}
                 </>
               }
             />
           ))}
         </Tabs>
-      </Box>
+      </StopRow>
       <Box ref={cards} sx={styles.cards} onScroll={handleScroll}>
         {items.map((item, index) => (
           <Box

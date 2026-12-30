@@ -1,0 +1,117 @@
+import PropTypes from "prop-types";
+import { Box } from "@mui/material";
+
+const TOP = 12;
+
+const styles = {
+  row: {
+    position: "relative",
+    // The stops' own padding already leaves space above them.
+    marginTop: "-16px",
+    marginBottom: "8px",
+  },
+  line: {
+    position: "absolute",
+    height: "2px",
+    backgroundColor: "divider",
+  },
+  lineFill: {
+    height: "100%",
+    backgroundColor: "secondary.main",
+    transition: "width 0.4s ease",
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  },
+  stop: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    maxWidth: "100%",
+    aspectRatio: "1",
+    marginBottom: "8px",
+    border: 2,
+    borderColor: "divider",
+    borderRadius: "50%",
+    overflow: "hidden",
+    backgroundColor: "background.paper",
+    color: "text.secondary",
+    fontSize: "26px",
+    transition: "all 0.3s ease",
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+    ".Mui-focusVisible > &": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: "3px" },
+  },
+  // Only for a mouse, because a tap would leave the outline on after swiping away.
+  hoverable: {
+    "@media (hover: hover)": {
+      "button:hover > &": { borderColor: "secondary.main", color: "secondary.main" },
+    },
+  },
+  reached: {
+    borderColor: "secondary.main",
+    color: "secondary.main",
+  },
+  selected: {
+    borderColor: "secondary.main",
+    backgroundColor: "secondary.main",
+    color: "secondary.contrastText",
+    transform: "scale(1.12)",
+  },
+};
+
+// For the button around a stop and its label.
+export const stopButton = {
+  minWidth: 0,
+  // Lets a long word run slightly past its stop instead of cutting it off.
+  overflow: "visible",
+  padding: `${TOP}px 4px 8px`,
+  justifyContent: "flex-start",
+  color: "text.primary",
+};
+
+export const stopLabel = {
+  fontSize: { xs: "0.75rem", sm: "0.9rem" },
+  lineHeight: 1.25,
+  textWrap: "balance",
+};
+
+export function Stop({ size, reached, selected, children }) {
+  return (
+    <Box
+      style={{ width: size }}
+      sx={[styles.stop, reached && styles.reached, selected ? styles.selected : styles.hoverable]}
+    >
+      {children}
+    </Box>
+  );
+}
+
+Stop.propTypes = {
+  size: PropTypes.number.isRequired,
+  reached: PropTypes.bool.isRequired,
+  selected: PropTypes.bool.isRequired,
+  children: PropTypes.node.isRequired,
+};
+
+// A row of evenly spaced stops. The line through them fills up to the selected one.
+export function StopRow({ count, selected, stopSize, line = false, children }) {
+  const last = count - 1;
+  // The line runs between the middles of the first and last stops.
+  const lineEnd = `${50 / count}%`;
+  return (
+    <Box sx={styles.row}>
+      {line ? (
+        <Box sx={styles.line} style={{ top: TOP + stopSize / 2 - 1, left: lineEnd, right: lineEnd }}>
+          <Box sx={styles.lineFill} style={{ width: last > 0 ? `${(100 * selected) / last}%` : 0 }} />
+        </Box>
+      ) : null}
+      {children}
+    </Box>
+  );
+}
+
+StopRow.propTypes = {
+  count: PropTypes.number.isRequired,
+  selected: PropTypes.number.isRequired,
+  stopSize: PropTypes.number.isRequired,
+  line: PropTypes.bool,
+  children: PropTypes.node.isRequired,
+};

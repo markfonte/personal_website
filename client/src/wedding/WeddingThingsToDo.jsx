@@ -5,6 +5,7 @@ import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
+import { stopLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
@@ -19,11 +20,6 @@ const styles = {
     width: "100%",
     height: "100%",
     objectFit: "cover",
-  },
-  name: {
-    fontSize: { xs: "0.75rem", sm: "0.9rem" },
-    lineHeight: 1.25,
-    textWrap: "balance",
   },
 };
 
@@ -99,7 +95,7 @@ export default function WeddingThingsToDo() {
                 <Rose size={32} />
               )}
               renderLabel={(place) => (
-                <Typography component="span" variant="body2" sx={styles.name}>{place.title}</Typography>
+                <Typography component="span" variant="body2" sx={stopLabel}>{place.title}</Typography>
               )}
               renderCard={(place) => <PlaceCard place={place} titleComponent={heading ? "h4" : "h3"} />}
             />

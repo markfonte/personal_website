@@ -49,7 +49,7 @@ const styles = {
   },
 };
 
-function EventStop({ icon }) {
+export function EventStop({ icon }) {
   const Icon = icons[icon];
   return Icon ? <Icon fontSize="inherit" /> : <Rose size={28} />;
 }
@@ -58,14 +58,17 @@ EventStop.propTypes = {
   icon: PropTypes.oneOf(Object.keys(icons)),
 };
 
-function EventCard({ event }) {
+// A brief card leaves out what a guest can look up on the Schedule page later.
+export function EventCard({ event, brief = false, titleRef }) {
   const when = countdown(event.date);
-  const directions = event.address && mapsUrl(`${event.venue}, ${event.address}`);
+  const directions = !brief && event.address && mapsUrl(`${event.venue}, ${event.address}`);
   return (
     <PhotoCard
       title={event.title}
       titleComponent="h3"
+      titleRef={titleRef}
       photo={event.photo}
+      shortPhoto={brief}
       photoCredit={event.photoCredit}
       chips={
         <>
@@ -74,7 +77,7 @@ function EventCard({ event }) {
         </>
       }
       directions={directions}
-      link={event.link}
+      link={brief ? undefined : event.link}
     >
       <CardRow Icon={AccessTimeOutlined}>
         <Typography sx={styles.strong}>{formatDate(event.date, "long")}</Typography>
@@ -84,7 +87,7 @@ function EventCard({ event }) {
         <Typography sx={styles.strong}>{event.venue}</Typography>
         {directions ? <AddressLink address={event.address} href={directions} /> : null}
       </CardRow>
-      {notes.filter(({ key }) => event[key]).map(({ key, Icon }) => (
+      {notes.filter(({ key }) => event[key] && (key === "details" || !brief)).map(({ key, Icon }) => (
         <CardRow key={key} Icon={Icon}>{event[key]}</CardRow>
       ))}
     </PhotoCard>
@@ -107,6 +110,8 @@ EventCard.propTypes = {
     link: linkShape,
     private: PropTypes.bool,
   }).isRequired,
+  brief: PropTypes.bool,
+  titleRef: PropTypes.shape({ current: PropTypes.object }),
 };
 
 export default function WeddingSchedule() {

@@ -19,12 +19,13 @@ import { LIMITS, weddingPost } from "./api.js";
 import { throwConfetti, throwRoses } from "./confetti.js";
 import { joinNames } from "./guests.js";
 import { forgetDraft, loadDraft, saveDraft } from "./rsvpDraft.js";
-import { answerTo, askedEvents, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
-import { formatDate } from "./schedule.js";
+import { answerTo, askedEvents, askedEventShape, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
 import { smoothScrollTo } from "./scroll.js";
 import { WeddingPage } from "./Wedding.jsx";
+import RsvpStops from "./WeddingRsvpStops.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
 import RsvpThanks from "./WeddingRsvpThanks.jsx";
+import { EventCard } from "./WeddingSchedule.jsx";
 import SongPicker from "./WeddingSongs.jsx";
 
 const SAVED_HINT = "Already saved, but hidden for privacy. Type here and save to override your previous answer.";
@@ -32,6 +33,9 @@ const SAVED_HINT = "Already saved, but hidden for privacy. Type here and save to
 const DIETARY_EXAMPLES = "Allergies, vegetarian, etc.";
 
 const BLANK_FORM = { name: "", party: null, answers: {}, songs: [], songText: "", note: "", noGifts: false };
+
+// Keeps the stops in view above an opened step.
+const ABOVE_STEP = "140px";
 
 const option = {
   margin: 0,
@@ -56,12 +60,11 @@ const styles = {
     fontSize: "1.8rem",
     marginBottom: "8px",
     outline: "none",
-    // Keeps the page's title and the step number in view above it.
-    scrollMarginTop: "140px",
+    scrollMarginTop: ABOVE_STEP,
   },
-  eventDetails: {
-    marginTop: "8px",
-    whiteSpace: "pre-line",
+  event: {
+    marginBottom: "24px",
+    scrollMarginTop: ABOVE_STEP,
   },
   guests: {
     display: "flex",
@@ -144,13 +147,17 @@ function hasChanges(events, guests, answers, note) {
   });
 }
 
-// Takes focus when a step opens, so screen readers announce it and it's on screen.
+// Moves focus to the heading when a step opens, so screen readers announce it, and scrolls to the step's top.
+function useOpenedStep(heading, top = heading) {
+  useEffect(() => {
+    heading.current.focus({ preventScroll: true });
+    smoothScrollTo(top.current, "nearest");
+  }, [heading, top]);
+}
+
 function StepHeading({ children }) {
   const ref = useRef(null);
-  useEffect(() => {
-    ref.current.focus({ preventScroll: true });
-    smoothScrollTo(ref.current, "nearest");
-  }, []);
+  useOpenedStep(ref);
   return (
     <Typography ref={ref} tabIndex={-1} variant="h4" component="h3" sx={styles.heading}>
       {children}
@@ -160,6 +167,21 @@ function StepHeading({ children }) {
 
 StepHeading.propTypes = {
   children: PropTypes.node.isRequired,
+};
+
+function EventHeading({ event }) {
+  const title = useRef(null);
+  const card = useRef(null);
+  useOpenedStep(title, card);
+  return (
+    <Box ref={card} sx={styles.event}>
+      <EventCard brief event={event} titleRef={title} />
+    </Box>
+  );
+}
+
+EventHeading.propTypes = {
+  event: askedEventShape.isRequired,
 };
 
 // The hint says why the button is off. Phones can't hover, so tapping the button shows it too.
@@ -452,6 +474,8 @@ export default function WeddingRsvp() {
   const unanswered = event ? guests.filter((guest) => answerTo(event, answers[guest.id]) === null) : [];
   const steps = stepsToWalk(form, events);
   const walking = steps.length > 0;
+  // An update shows its event's stop from the start, so nothing jumps if an answer adds more steps.
+  const stops = event && !walking ? [step] : steps;
   const position = steps.indexOf(step);
   const previous = steps[position - 1];
   const next = steps[position + 1];
@@ -534,11 +558,11 @@ export default function WeddingRsvp() {
       .finally(() => setBusy(false));
   };
 
+  // After coming from another page, the step before this one isn't in the browser's history.
+  const goBack = (to) => (state?.from === to ? navigate(-1) : goTo(to));
   let backButton = <Button color="secondary" onClick={startOver}>Not your invitation?</Button>;
   if (previous) {
-    // After coming from another page, the step before this one isn't in the browser's history.
-    const goBack = () => (state?.from === previous ? navigate(-1) : goTo(previous));
-    backButton = <Button color="secondary" onClick={goBack}>Back</Button>;
+    backButton = <Button color="secondary" onClick={() => goBack(previous)}>Back</Button>;
   } else if (events.every((entry) => isAnswered(entry, guests))) {
     backButton = <Button color="secondary" onClick={() => goTo("summary")}>Cancel</Button>;
   }
@@ -552,24 +576,17 @@ export default function WeddingRsvp() {
 
   return (
     <WeddingPage title="RSVP">
+      {stops.length > 0 ? <RsvpStops steps={stops} current={step} events={events} onGoBack={goBack} /> : null}
+      {event?.date ? <EventHeading key={step} event={event} /> : null}
       <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
-        <div>
-          {steps.length > 1 ? (
-            <Typography variant="body2" color="text.secondary">
-              Step {position + 1} of {steps.length}
-            </Typography>
-          ) : null}
-          <StepHeading key={step}>{event ? event.title : headings[step]}</StepHeading>
-          {event?.date ? <Typography variant="body1">{formatDate(event.date, "long")}</Typography> : null}
-          {event?.time ? <Typography variant="body1">{event.time}</Typography> : null}
-          {event?.venue ? <Typography variant="body1">{event.venue}</Typography> : null}
-          {event?.details ? (
-            <Typography variant="body2" color="text.secondary" sx={styles.eventDetails}>{event.details}</Typography>
-          ) : null}
-          {step === "details" ? (
-            <Typography variant="body1">Skip anything that doesn&#39;t apply.</Typography>
-          ) : null}
-        </div>
+        {event?.date ? null : (
+          <div>
+            <StepHeading key={step}>{event ? event.title : headings[step]}</StepHeading>
+            {step === "details" ? (
+              <Typography variant="body1">Skip anything that doesn&#39;t apply.</Typography>
+            ) : null}
+          </div>
+        )}
         {event ? (
           <Box key={step} sx={styles.guests}>
             {guests.map((guest) => (
