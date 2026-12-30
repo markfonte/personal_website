@@ -65,11 +65,7 @@ function missingStep(guests, answers, noGifts) {
   if (guests.some((guest) => answers[guest.id].attending === null)) {
     return "Choose Attending or Not attending for each guest.";
   }
-  const coming = guests.filter((guest) => answers[guest.id].attending);
-  if (coming.some((guest) => guest.plusOne && !answers[guest.id].name.trim())) {
-    return "Enter your guest's name.";
-  }
-  if (coming.length > 0 && !noGifts) {
+  if (guests.some((guest) => answers[guest.id].attending) && !noGifts) {
     return "Tick the no-gifts box to send your RSVP.";
   }
   return "";
@@ -80,7 +76,7 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
   return (
     <Box sx={styles.guest}>
       <Typography variant="h6" component="h3" id={headingId}>
-        {guest.plusOne || !guest.name ? "Your guest" : guest.name}
+        {guest.name || "Your guest"}
       </Typography>
       <RadioGroup
         row
@@ -96,16 +92,6 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
         />
         <FormControlLabel value="no" control={<Radio color="secondary" />} label="Not attending" />
       </RadioGroup>
-      {answer.attending && guest.plusOne ? (
-        <TextField
-          fullWidth
-          required
-          label="Guest's name"
-          value={answer.name}
-          onChange={(event) => onChange({ name: event.target.value })}
-          slotProps={{ htmlInput: { maxLength: LIMITS.name } }}
-        />
-      ) : null}
       {answer.attending ? (
         <TextField
           fullWidth
@@ -124,12 +110,10 @@ GuestAnswer.propTypes = {
   guest: PropTypes.shape({
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
-    plusOne: PropTypes.bool.isRequired,
     hasDietary: PropTypes.bool.isRequired,
   }).isRequired,
   answer: PropTypes.shape({
     attending: PropTypes.bool,
-    name: PropTypes.string.isRequired,
     dietary: PropTypes.string.isRequired,
   }).isRequired,
   autoFocus: PropTypes.bool.isRequired,
@@ -169,7 +153,7 @@ export default function WeddingRsvp() {
     setParty(found);
     setAnswers(Object.fromEntries(found.guests.map((guest) => [
       guest.id,
-      { attending: guest.attending, name: guest.name, dietary: "" },
+      { attending: guest.attending, dietary: "" },
     ])));
     setSongs(found.songs);
     setSongText("");

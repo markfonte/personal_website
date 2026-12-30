@@ -234,8 +234,7 @@ AddGuestsForm.propTypes = {
 
 function RemoveGuestForm({ guest, party, onSaved, onCancel }) {
   const { busy, error, send } = useGuestChange(onSaved);
-  const others = party.guests.filter((other) => other !== guest);
-  const lastListed = others.every((other) => other.plusOne);
+  const isLast = party.guests.length === 1;
 
   return (
     <GuestForm
@@ -256,8 +255,7 @@ function RemoveGuestForm({ guest, party, onSaved, onCancel }) {
       <Typography variant="body1">
         Remove {guestName(guest)} from the guest list? This can&#39;t be undone.
         {guest.attending !== null ? " Their RSVP is deleted too." : ""}
-        {lastListed && others.length > 0 ? " Their plus-one is removed too." : ""}
-        {lastListed && (party.songs.length > 0 || party.note) ? " Any song request or note they left is deleted." : ""}
+        {isLast && (party.songs.length > 0 || party.note) ? " Any song request or note they left is deleted." : ""}
       </Typography>
     </GuestForm>
   );
@@ -296,7 +294,6 @@ export function EditGuestForm({ guest, party, parties, onSaved, onClose }) {
     ...(partyId !== opened.partyId && { partyId }),
   };
   const handleChange = (changed) => setFields({ ...fields, ...changed });
-  const otherListedGuest = party.guests.some((other) => other !== guest && !other.plusOne);
 
   return (
     <GuestForm
@@ -325,14 +322,12 @@ export function EditGuestForm({ guest, party, parties, onSaved, onClose }) {
       }
     >
       <GuestFields fields={fields} onChange={handleChange}>
-        {guest.plusOne ? null : (
-          <PartyPicker
-            parties={parties}
-            newPartyLabel={otherListedGuest ? "Their own party" : null}
-            value={partyId}
-            onChange={(id) => handleChange({ partyId: id })}
-          />
-        )}
+        <PartyPicker
+          parties={parties}
+          newPartyLabel={party.guests.length > 1 ? "Their own party" : null}
+          value={partyId}
+          onChange={(id) => handleChange({ partyId: id })}
+        />
       </GuestFields>
     </GuestForm>
   );

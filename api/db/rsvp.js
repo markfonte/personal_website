@@ -86,14 +86,13 @@ function savedSongs(row) {
 
 function withResponses(party) {
   const saved = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?').get(party.id);
-  const rows = db.prepare('SELECT guestid, attending, name, dietary FROM rsvp_guests WHERE partyid = ?').all(party.id);
+  const rows = db.prepare('SELECT guestid, attending, dietary FROM rsvp_guests WHERE partyid = ?').all(party.id);
   const answers = new Map(rows.map((row) => [row.guestid, row]));
   const guests = party.guests.map((guest) => {
     const answer = answers.get(guest.id);
     return {
       id: guest.id,
-      name: (guest.plusOne ? answer && answer.name : guest.name) || '',
-      plusOne: Boolean(guest.plusOne),
+      name: guest.name || '',
       attending: answer ? Boolean(answer.attending) : null,
       dietary: (answer && answer.dietary) || '',
     };
@@ -160,15 +159,13 @@ function parseResponse(party, body) {
     if (!answer || typeof answer.attending !== 'boolean') {
       return null;
     }
-    const name = guest.plusOne ? readText(answer.name, LIMITS.name) : '';
     const dietary = readText(answer.dietary, LIMITS.dietary);
-    if (name === undefined || dietary === undefined || (guest.plusOne && answer.attending && !name)) {
+    if (dietary === undefined) {
       return null;
     }
     guests.push({
       id: guest.id,
       attending: answer.attending,
-      name: answer.attending && name ? name : null,
       dietary: answer.attending && dietary ? dietary : null,
     });
   }
@@ -176,10 +173,10 @@ function parseResponse(party, body) {
 }
 
 function saveAnswer(partyId, answer) {
-  db.prepare(`INSERT INTO rsvp_guests (guestid, partyid, attending, name, dietary) VALUES (?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO rsvp_guests (guestid, partyid, attending, dietary) VALUES (?, ?, ?, ?)
     ON CONFLICT(guestid) DO UPDATE SET partyid = excluded.partyid, attending = excluded.attending,
-    name = excluded.name, dietary = excluded.dietary, updated = CURRENT_TIMESTAMP`)
-    .run(answer.id, partyId, answer.attending ? 1 : 0, answer.name, answer.dietary);
+    dietary = excluded.dietary, updated = CURRENT_TIMESTAMP`)
+    .run(answer.id, partyId, answer.attending ? 1 : 0, answer.dietary);
 }
 
 // Guests can't see a saved note or dietary needs, so leaving one blank keeps it.
@@ -194,7 +191,6 @@ const saveResponse = db.transaction((party, response) => {
   });
 });
 
-// A plus-one is named when they RSVP, so only listed guests can be missing a name.
 function report() {
   const saved = new Map(db.prepare('SELECT partyid, updated FROM rsvp_parties').all().map((row) => [row.partyid, row.updated]));
   const answered = new Map(db.prepare('SELECT guestid, updated FROM rsvp_guests').all().map((row) => [row.guestid, row.updated]));
@@ -207,7 +203,7 @@ function report() {
         ...guest,
         aliases: aliasesOf(party.guests[index]),
         updated: answered.get(guest.id) || null,
-        needsName: !guest.plusOne && !hasFullName(guest.name),
+        needsName: !hasFullName(guest.name),
       })),
     };
   });
@@ -248,15 +244,11 @@ function findTakenName(parties, party, guests) {
   );
 }
 
-// A plus-one can't be looked up, so any left without a listed guest leave with the last one.
 function takeOut(parties, party, guest) {
-  const listedGuestStays = party.guests.some((other) => other !== guest && !other.plusOne);
-  const leaving = listedGuestStays ? [guest] : party.guests;
-  party.guests = party.guests.filter((other) => !leaving.includes(other));
+  party.guests = party.guests.filter((other) => other !== guest);
   if (party.guests.length === 0) {
     parties.splice(parties.indexOf(party), 1);
   }
-  return leaving;
 }
 
 function findGuest(parties, guestId) {
@@ -269,16 +261,15 @@ function addPartyRow(partyId) {
   db.prepare('INSERT INTO rsvp_parties (partyid) VALUES (?) ON CONFLICT DO NOTHING').run(partyId);
 }
 
-// Answers follow the guests who move. The note and song stay behind unless the old party is now empty.
-function moveAnswers(from, to, guests) {
+// An answer follows the guest who moves. The note and song stay behind unless the old party is now empty.
+function moveAnswer(from, to, guest) {
   const select = db.prepare('SELECT note, song FROM rsvp_parties WHERE partyid = ?');
   const old = select.get(from.id);
   if (!old) {
     return;
   }
   addPartyRow(to.id);
-  const move = db.prepare('UPDATE rsvp_guests SET partyid = ? WHERE guestid = ?');
-  guests.forEach((guest) => move.run(to.id, guest.id));
+  db.prepare('UPDATE rsvp_guests SET partyid = ? WHERE guestid = ?').run(to.id, guest.id);
   if (from.guests.length === 0) {
     const kept = select.get(to.id);
     const note = [kept.note, old.note].filter(Boolean).join('\n').slice(0, LIMITS.note);
@@ -290,7 +281,7 @@ function moveAnswers(from, to, guests) {
 
 // Either part of the answer can change on its own. No attending answer clears what was saved.
 function changeAnswer(party, guest, attending, dietary) {
-  const saved = db.prepare('SELECT attending, name, dietary FROM rsvp_guests WHERE guestid = ?').get(guest.id);
+  const saved = db.prepare('SELECT attending, dietary FROM rsvp_guests WHERE guestid = ?').get(guest.id);
   const next = attending === undefined && saved ? Boolean(saved.attending) : attending;
   if (typeof next !== 'boolean') {
     db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?').run(guest.id);
@@ -300,7 +291,6 @@ function changeAnswer(party, guest, attending, dietary) {
   saveAnswer(party.id, {
     id: guest.id,
     attending: next,
-    name: next && guest.plusOne && saved ? saved.name : null,
     dietary: next ? (dietary === undefined && saved ? saved.dietary : dietary) || null : null,
   });
 }
@@ -376,32 +366,28 @@ const editGuest = db.transaction((change) => {
       return { error: 'invalid' };
     }
     setNames(guest, name, aliases);
-    delete guest.plusOne;
   }
 
   let target = party;
-  let leaving = [];
   if (partyId !== undefined && partyId !== party.id) {
     target = partyId === null ? { id: newId(guest.name + ' party'), guests: [] } : parties.find((item) => item.id === partyId);
     if (!target) {
       return { error: 'not-found' };
     }
-    if (guest.plusOne) {
-      return { error: 'invalid' };
-    }
-    leaving = takeOut(parties, party, guest);
-    target.guests.push(...leaving);
+    takeOut(parties, party, guest);
+    target.guests.push(guest);
     if (partyId === null) {
       parties.push(target);
     }
   }
 
-  const taken = (renamed || leaving.length > 0) && findTakenName(parties, target, [guest]);
+  const moved = target !== party;
+  const taken = (renamed || moved) && findTakenName(parties, target, [guest]);
   if (taken) {
     return { error: 'taken', name: taken };
   }
-  if (leaving.length > 0) {
-    moveAnswers(party, target, leaving);
+  if (moved) {
+    moveAnswer(party, target, guest);
   }
   if (attending !== undefined || dietary !== undefined) {
     changeAnswer(target, guest, attending, dietary);
@@ -416,8 +402,8 @@ const removeGuest = db.transaction(({ guestId }) => {
   if (!party) {
     return { error: 'not-found' };
   }
-  const forget = db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?');
-  takeOut(parties, party, guest).forEach((leaving) => forget.run(leaving.id));
+  takeOut(parties, party, guest);
+  db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?').run(guest.id);
   if (party.guests.length === 0) {
     db.prepare('DELETE FROM rsvp_parties WHERE partyid = ?').run(party.id);
   }

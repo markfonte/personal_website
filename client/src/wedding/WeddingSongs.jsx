@@ -49,8 +49,29 @@ const styles = {
     alignItems: "center",
     gap: "12px",
   },
+  // A song's words and who asked for it sit side by side when there's room.
+  text: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "4px 16px",
+    flex: 1,
+    minWidth: 0,
+  },
+  requestedBy: {
+    flex: "1 1 220px",
+  },
+  requestRow: {
+    borderTop: 1,
+    borderColor: "divider",
+    paddingTop: "12px",
+    paddingBottom: "4px",
+  },
   buttons: {
     display: "flex",
+    justifyContent: "flex-end",
+    // As wide as one button, so rows without any still line up.
+    minWidth: "44px",
   },
   suggestionPlayer: {
     padding: "6px 16px",
@@ -76,7 +97,7 @@ const styles = {
     color: "text.secondary",
   },
   words: {
-    flex: 1,
+    flex: "1 1 220px",
     minWidth: 0,
     overflowWrap: "anywhere",
     lineHeight: 1.3,
@@ -250,7 +271,7 @@ PlayButton.propTypes = {
   playing: PropTypes.bool.isRequired,
 };
 
-export function SongList({ songs, details, playing, onPlay, onRemove }) {
+export function SongList({ songs, details, requestedBy, playing, onPlay, onRemove }) {
   return (
     <Box component="ul" sx={styles.list}>
       {songs.map((song) => {
@@ -258,25 +279,36 @@ export function SongList({ songs, details, playing, onPlay, onRemove }) {
         const known = details[song];
         const title = isLink ? known?.title || "Song on Spotify" : song;
         return (
-          <Box component="li" key={song} sx={[styles.row, onRemove && styles.removable]}>
+          <Box component="li" key={song} sx={[styles.row, onRemove && styles.removable, requestedBy && styles.requestRow]}>
             {isLink && known === undefined ? (
               <Skeleton variant="rounded" height="44px" sx={{ flex: 1 }} />
             ) : (
               <>
                 <SongCover image={known?.image} />
-                <SongWords title={title} artists={known?.artists} link={isLink ? song : undefined} />
+                <Box sx={styles.text}>
+                  <SongWords title={title} artists={known?.artists} link={isLink ? song : undefined} />
+                  {requestedBy ? (
+                    <Box sx={styles.requestedBy}>
+                      {requestedBy.get(song).map((names, index) => (
+                        <Typography key={index} variant="body2" color="text.secondary">
+                          from {names}
+                        </Typography>
+                      ))}
+                    </Box>
+                  ) : null}
+                </Box>
               </>
             )}
-            {onRemove ? (
-              <Box sx={styles.buttons}>
-                {known ? (
-                  <PlayButton title={title} playing={song === playing} onClick={() => onPlay(song)} />
-                ) : null}
+            <Box sx={styles.buttons}>
+              {known ? (
+                <PlayButton title={title} playing={song === playing} onClick={() => onPlay(song)} />
+              ) : null}
+              {onRemove ? (
                 <IconButton aria-label={"Remove " + title} onClick={() => onRemove(song)}>
                   <Close />
                 </IconButton>
-              </Box>
-            ) : null}
+              ) : null}
+            </Box>
             {song === playing ? <SongPlayer link={song} /> : null}
           </Box>
         );
@@ -288,8 +320,10 @@ export function SongList({ songs, details, playing, onPlay, onRemove }) {
 SongList.propTypes = {
   songs: PropTypes.arrayOf(PropTypes.string).isRequired,
   details: PropTypes.objectOf(songShape).isRequired,
+  // Maps each song to the names of every party that asked for it.
+  requestedBy: PropTypes.instanceOf(Map),
   playing: PropTypes.string,
-  onPlay: PropTypes.func,
+  onPlay: PropTypes.func.isRequired,
   onRemove: PropTypes.func,
 };
 

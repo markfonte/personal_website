@@ -20,7 +20,7 @@ Put photos in an `api/wedding_photos/` folder, which also stays out of git, and 
 An entry on a page such as `things-to-do` can show a small round photo above its title with `"photo": "<file name>"`, using a file from the same folder. These display at 96 pixels, so a square image of about 300 pixels is plenty. A photo that isn't yours needs a credit: add `"photoCredit": { "label": "Photo: <name>, <license>", "url": "<source page>" }` and it shows as a small link under the photo.
 
 ## Wedding RSVPs
-Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. Mark an unnamed plus-one with `"plusOne": true`, and the guest types the name when they RSVP. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. The admin page gives a first name alone there, like `"Alexandra"` for Alex, the guest's last name. A name that matches guests in more than one party finds none of them, so keep names unique across parties. If nobody has the exact name a guest types, middle names are ignored, as long as that finds only one party. A guest listed by a first name alone, or with an empty `"name"`, can't RSVP until the admin page fills in the rest. The RSVP page shows "Coming soon" until this file exists.
+Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. The admin page gives a first name alone there, like `"Alexandra"` for Alex, the guest's last name. A name that matches guests in more than one party finds none of them, so keep names unique across parties. If nobody has the exact name a guest types, middle names are ignored, as long as that finds only one party. A guest listed by a first name alone, or with an empty `"name"`, can't RSVP until the admin page fills in the rest. The RSVP page shows "Coming soon" until this file exists.
 
 Anyone with the guest password can look up any party, so the RSVP page only says whether a note or dietary needs are saved, not what they say. Leaving one blank keeps what's saved.
 
@@ -28,6 +28,7 @@ Before adding the guest list on a server, create the RSVP tables once. From `/ap
 
 ```sh
 sqlite3 var/personal_website.sqlite3 < sql/update_nov_8_2026.sql
+sqlite3 var/personal_website.sqlite3 < sql/update_dec_29_2026.sql
 ```
 
 To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- --csv` for a spreadsheet.

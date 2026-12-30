@@ -4,7 +4,6 @@ export const guestShape = PropTypes.shape({
   id: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,
   aliases: PropTypes.arrayOf(PropTypes.string).isRequired,
-  plusOne: PropTypes.bool.isRequired,
   attending: PropTypes.bool,
   dietary: PropTypes.string.isRequired,
   updated: PropTypes.string,
@@ -29,7 +28,7 @@ export const answers = [
 const listFormat = new Intl.ListFormat("en");
 
 export function guestName(guest) {
-  return guest.name || (guest.plusOne ? "Unnamed plus-one" : "Unnamed guest");
+  return guest.name || "Unnamed guest";
 }
 
 export function joinNames(guests) {

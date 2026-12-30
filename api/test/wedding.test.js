@@ -30,7 +30,7 @@ fs.writeFileSync(guestsFile, JSON.stringify([
     id: 'jordan-party',
     guests: [
       { id: 'jordan', name: 'Jordan Sample' },
-      { id: 'jordan-guest', plusOne: true },
+      { id: 'jordan-guest', name: 'Taylor Guest' },
     ],
   },
   {
@@ -122,7 +122,7 @@ function jordanResponse(overrides = {}) {
     partyId: 'jordan-party',
     guests: [
       { id: 'jordan', attending: true, dietary: 'No peanuts' },
-      { id: 'jordan-guest', attending: true, name: 'Taylor Guest', dietary: '' },
+      { id: 'jordan-guest', attending: true, dietary: '' },
     ],
     songs: ['September'],
     note: 'Congrats!',
@@ -204,8 +204,8 @@ test('finding a party matches whole names in any alphabet, ignoring case, accent
     hasNote: false,
     songs: [],
     guests: [
-      { id: 'alex', name: 'Álex Example', plusOne: false, attending: null, hasDietary: false },
-      { id: 'sam', name: "Sam O'Example", plusOne: false, attending: null, hasDietary: false },
+      { id: 'alex', name: 'Álex Example', attending: null, hasDietary: false },
+      { id: 'sam', name: "Sam O'Example", attending: null, hasDietary: false },
     ],
   });
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'sam oexample' }, cookie })).status, 200);
@@ -268,22 +268,22 @@ test('a party can save an RSVP and change it later', async () => {
   assert.deepEqual(party.songs, ['September']);
   assert.equal(party.hasNote, true);
   assert.deepEqual(party.guests, [
-    { id: 'jordan', name: 'Jordan Sample', plusOne: false, attending: true, hasDietary: true },
-    { id: 'jordan-guest', name: 'Taylor Guest', plusOne: true, attending: true, hasDietary: false },
+    { id: 'jordan', name: 'Jordan Sample', attending: true, hasDietary: true },
+    { id: 'jordan-guest', name: 'Taylor Guest', attending: true, hasDietary: false },
   ]);
   assert.deepEqual(saved.json.party, party);
 
   const declined = jordanResponse({
     guests: [
       { id: 'jordan', attending: true, dietary: 'No peanuts' },
-      { id: 'jordan-guest', attending: false, name: 'Taylor Guest', dietary: 'Vegan' },
+      { id: 'jordan-guest', attending: false, dietary: 'Vegan' },
     ],
     note: '',
   });
   assert.equal((await call('POST', '/rsvp', { body: declined, cookie })).status, 200);
   party = (await call('POST', '/rsvp/find', { body: { name: 'jordan sample' }, cookie })).json.party;
   assert.deepEqual(party.guests[1], {
-    id: 'jordan-guest', name: '', plusOne: true, attending: false, hasDietary: false,
+    id: 'jordan-guest', name: 'Taylor Guest', attending: false, hasDietary: false,
   });
 });
 
@@ -324,10 +324,6 @@ test('invalid RSVPs are rejected without saving anything', async () => {
     { partyId: 'alex-family', guests: [alex(true), { id: 'jordan', attending: true }] },
     { partyId: 'alex-family', guests: [alex(true, { dietary: 7 }), sam] },
     { partyId: 'alex-family', guests: [alex(true), sam], note: 'x'.repeat(1001) },
-    jordanResponse({ guests: [
-      { id: 'jordan', attending: true },
-      { id: 'jordan-guest', attending: true, name: '  ' },
-    ] }),
   ];
   for (const body of invalid) {
     assert.equal((await call('POST', '/rsvp', { body, cookie })).status, 400, JSON.stringify(body));
@@ -424,7 +420,7 @@ test('the admin list shows every party, its answers and when they came in', asyn
     note: '',
     songs: ['Kalinka'],
     updated: 'checked above',
-    guests: [{ id: 'anna', name: 'Анна Иванова', plusOne: false, attending: true, dietary: 'Vegetarian', aliases: [], updated: party.updated, needsName: false }],
+    guests: [{ id: 'anna', name: 'Анна Иванова', attending: true, dietary: 'Vegetarian', aliases: [], updated: party.updated, needsName: false }],
   });
   const waiting = res.json.parties.find((item) => item.id === 'chris-party');
   assert.equal(waiting.responded, false);
@@ -469,7 +465,7 @@ test('a guest listed without a name comes back with an empty one', async () => {
   }
 });
 
-test('the admin list marks listed guests who still need a full name, but not plus-ones', async () => {
+test('the admin list marks guests who still need a full name', async () => {
   const parties = (await call('GET', '/admin/rsvps', { cookie: await adminLogin() })).json.parties;
   const needsName = parties.flatMap((party) => party.guests).filter((guest) => guest.needsName).map((guest) => guest.id);
   assert.deepEqual(needsName, ['pat', 'pat-partner']);
@@ -500,7 +496,6 @@ test('an invalid change to a guest is refused, and says which name another party
     [{ guestId: 'pat', aliases: [42] }, 400],
     [{ guestId: 'pat', attending: 'yes' }, 400],
     [{ guestId: 'pat', attending: true, dietary: 'x'.repeat(301) }, 400],
-    [{ guestId: 'jordan-guest', partyId: 'pat-party' }, 400],
     [{ guestId: 'nobody', name: 'Pat Example' }, 404],
     [{ name: 'Pat Example' }, 404],
     [{ guestId: 'pat', partyId: 'no-such-party' }, 404],
@@ -583,9 +578,9 @@ test('a new party can be added with nicknames, and its guests can RSVP', async (
     ],
   });
   const party = parties.at(-1);
-  assert.deepEqual(party.guests.map(({ name, aliases, plusOne, needsName }) => ({ name, aliases, plusOne, needsName })), [
-    { name: 'Casey New', aliases: ['Cass New', 'Cassandra Old'], plusOne: false, needsName: false },
-    { name: 'Drew', aliases: [], plusOne: false, needsName: true },
+  assert.deepEqual(party.guests.map(({ name, aliases, needsName }) => ({ name, aliases, needsName })), [
+    { name: 'Casey New', aliases: ['Cass New', 'Cassandra Old'], needsName: false },
+    { name: 'Drew', aliases: [], needsName: true },
   ]);
   assert.match(party.id, /^casey-new-party-[0-9a-f]{6}$/);
   const found = await call('POST', '/rsvp/find', { body: { name: 'cass new' }, cookie: await login() });
@@ -628,7 +623,7 @@ test('an invalid new party is refused', async () => {
   await change('add', { guests: [null] }, 400);
   await change('add', { guests: [{ name: 'Good Name', attending: 'yes' }] }, 400);
   await change('add', { guests: [{ name: 'Good Name', attending: true, dietary: 'x'.repeat(301) }] }, 400);
-  await change('add', { guests: [{ plusOne: true }] }, 400);
+  await change('add', { guests: [{}] }, 400);
   await change('add', { guests: Array(21).fill({ name: 'Too Many' }) }, 400);
   await change('add', { partyId: 'no-such-party', guests: [{ name: 'Good Name' }] }, 404);
   const taken = await change('add', { guests: [{ name: 'Good Name', aliases: ['Jordan Sample'] }] }, 409);
@@ -664,12 +659,11 @@ test('an answer can be set, changed and cleared for a guest, without touching th
   assert.equal(partyOf(cleared.parties, "Sam O'Example").guests[1].updated, null);
 });
 
-test('naming a plus-one makes them a listed guest and keeps their answer', async () => {
+test('renaming a guest keeps their answer', async () => {
   await call('POST', '/rsvp', { body: jordanResponse(), cookie: await login() });
   const { parties } = await change('edit', { guestId: 'jordan-guest', name: 'Taylor Renamed' });
   const guest = parties.find((party) => party.id === 'jordan-party').guests[1];
   assert.equal(guest.name, 'Taylor Renamed');
-  assert.equal(guest.plusOne, false);
   assert.equal(guest.attending, true);
   assert.deepEqual(partyOnDisk('jordan-party').guests[1], { id: 'jordan-guest', name: 'Taylor Renamed' });
 });
@@ -697,18 +691,14 @@ test('a guest who moves to their own party keeps their answer, and the note stay
   assert.deepEqual(left.songs, ['September']);
 });
 
-test('when the last listed guest moves, the note, song and plus-one go along and the old party is gone', async () => {
-  const list = JSON.parse(fs.readFileSync(guestsFile, 'utf8'));
-  list.find((item) => item.id === 'jordan-party').guests.push({ id: 'jordan-plus-one', plusOne: true });
-  fs.writeFileSync(guestsFile, JSON.stringify(list));
+test('when the last guest moves, the note and song go along and the old party is gone', async () => {
   const { parties } = await change('edit', { guestId: 'jordan', partyId: 'anna-party' });
   assert.equal(parties.some((party) => party.id === 'jordan-party'), false);
   const party = parties.find((item) => item.id === 'anna-party');
-  assert.deepEqual(party.guests.map(({ name, plusOne, attending }) => ({ name, plusOne, attending })), [
-    { name: 'Анна Иванова', plusOne: false, attending: true },
-    { name: 'Boris Ivanov', plusOne: false, attending: null },
-    { name: 'Jordan Sample', plusOne: false, attending: true },
-    { name: '', plusOne: true, attending: null },
+  assert.deepEqual(party.guests.map(({ name, attending }) => ({ name, attending })), [
+    { name: 'Анна Иванова', attending: true },
+    { name: 'Boris Ivanov', attending: null },
+    { name: 'Jordan Sample', attending: true },
   ]);
   assert.equal(new Database(process.env.DB_PATH, { readonly: true })
     .prepare("SELECT COUNT(*) AS count FROM rsvp_parties WHERE partyid = 'jordan-party'").get().count, 0);
@@ -747,14 +737,14 @@ test('a guest cannot move away from a party that shares one of their names', asy
 test('a removed guest is gone from the list with their answer, and the rest of the party stays', async () => {
   const { parties } = await change('remove', { guestId: 'anna' });
   const party = parties.find((item) => item.id === 'anna-party');
-  assert.deepEqual(party.guests.map((guest) => guest.name), ['Boris Ivanov', 'Jordan Sample', '']);
+  assert.deepEqual(party.guests.map((guest) => guest.name), ['Boris Ivanov', 'Jordan Sample']);
   assert.equal(new Database(process.env.DB_PATH, { readonly: true })
     .prepare("SELECT COUNT(*) AS count FROM rsvp_guests WHERE guestid = 'anna'").get().count, 0);
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Анна Иванова' }, cookie: await login() })).status, 404);
   await change('remove', { guestId: 'anna' }, 404);
 });
 
-test('removing the last listed guest removes the party, its plus-one and its answers', async () => {
+test('removing the last guest removes the party and its answers', async () => {
   const boris = partyOnDisk('anna-party').guests.find((guest) => guest.name === 'Boris Ivanov');
   await change('remove', { guestId: boris.id });
   const { parties } = await change('remove', { guestId: 'jordan' });

@@ -10,7 +10,7 @@
     "id": "jordan-sample",
     "guests": [
       { "id": "jordan-sample", "name": "Jordan Sample" },
-      { "id": "jordan-sample-guest", "plusOne": true }
+      { "id": "taylor-sample", "name": "Taylor Sample" }
     ]
   }
 ]

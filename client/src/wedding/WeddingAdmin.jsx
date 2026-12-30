@@ -44,13 +44,23 @@ const styles = {
   message: {
     whiteSpace: "pre-line",
   },
-  partySongs: {
+  // White in light mode, because Spotify only allows its green logo on pure white.
+  songs: {
     display: "flex",
     flexDirection: "column",
-    gap: "8px",
+    gap: "16px",
     width: "100%",
-    maxWidth: "520px",
-    textAlign: "left",
+    border: 1,
+    borderColor: "divider",
+    borderRadius: "4px",
+    padding: { xs: "12px", sm: "16px" },
+    backgroundColor: (theme) => (theme.palette.mode === "light" ? "common.white" : "transparent"),
+  },
+  songsHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "16px",
   },
   missingParty: {
     display: "flex",
@@ -169,21 +179,35 @@ Section.propTypes = {
 };
 
 function PartySongs({ parties }) {
-  const [details] = useSongDetails(parties.flatMap((party) => party.songs), "admin/songs/find");
+  const [playing, setPlaying] = useState(null);
+  const requestedBy = new Map();
+  parties.forEach((party) => party.songs.forEach((song) => {
+    requestedBy.set(song, [...(requestedBy.get(song) || []), joinNames(party.guests)]);
+  }));
+  const songs = [...requestedBy.keys()].sort((a, b) => requestedBy.get(b).length - requestedBy.get(a).length);
+  const [details] = useSongDetails(songs, "admin/songs/find");
+
+  // Otherwise a song hidden by a search would start again when the search is cleared.
+  if (playing && !requestedBy.has(playing)) {
+    setPlaying(null);
+  }
+
   return (
-    <>
-      {parties
-        .filter((party) => party.songs.length > 0)
-        .map((party) => (
-          <Box key={party.id} sx={styles.partySongs}>
-            <SongList songs={party.songs} details={details} />
-            <Typography variant="body2" color="text.secondary">
-              from {joinNames(party.guests)}
-            </Typography>
-          </Box>
-        ))}
-      {Object.values(details).some(Boolean) ? <SpotifyLogo /> : null}
-    </>
+    <Box sx={styles.songs}>
+      <Box sx={styles.songsHeader}>
+        <Typography variant="body2" color="text.secondary">
+          {songs.length === 1 ? "1 song" : `${songs.length} songs`}
+        </Typography>
+        {Object.values(details).some(Boolean) ? <SpotifyLogo /> : null}
+      </Box>
+      <SongList
+        songs={songs}
+        details={details}
+        requestedBy={requestedBy}
+        playing={playing}
+        onPlay={(song) => setPlaying(song === playing ? null : song)}
+      />
+    </Box>
   );
 }
 

@@ -305,13 +305,12 @@ CREATE TABLE rsvp_parties
     updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- One row per guest in a party that has responded. name is only set for plus-ones.
+-- One row per guest in a party that has responded.
 CREATE TABLE rsvp_guests
 (
     guestid VARCHAR(100) PRIMARY KEY,
     partyid VARCHAR(100) NOT NULL,
     attending INTEGER NOT NULL,
-    name TEXT,
     dietary TEXT,
     updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(partyid) REFERENCES rsvp_parties(partyid) ON DELETE CASCADE
