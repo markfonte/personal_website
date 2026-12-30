@@ -287,6 +287,18 @@ test('a party can save an RSVP and change it later', async () => {
   });
 });
 
+test('song requests are kept while anyone in the party is attending, and dropped once nobody is', async () => {
+  const cookie = await login();
+  const songsAfter = async (jordan, guest) => {
+    const guests = [{ id: 'jordan', attending: jordan }, { id: 'jordan-guest', attending: guest }];
+    const saved = await call('POST', '/rsvp', { body: jordanResponse({ guests }), cookie });
+    assert.equal(saved.status, 200);
+    return saved.json.party.songs;
+  };
+  assert.deepEqual(await songsAfter(false, true), ['September']);
+  assert.deepEqual(await songsAfter(false, false), []);
+});
+
 test('guests never see a saved note or dietary needs, and leaving them blank keeps them', async () => {
   const cookie = await login();
   const admin = await adminLogin();

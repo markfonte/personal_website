@@ -169,7 +169,8 @@ function parseResponse(party, body) {
       dietary: answer.attending && dietary ? dietary : null,
     });
   }
-  return { guests, note: note || null, song: songs.join('\n') || null };
+  const anyoneAttending = guests.some((guest) => guest.attending);
+  return { guests, note: note || null, song: (anyoneAttending && songs.join('\n')) || null };
 }
 
 function saveAnswer(partyId, answer) {

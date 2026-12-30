@@ -389,15 +389,16 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   }
 
   if (status === "authed" && content) {
+    const pages = weddingPages.map((page) => ({ ...page, name: content.tabNames?.[page.segment] || page.name }));
     return (
       <>
-        <WeddingNav />
+        <WeddingNav pages={pages} />
         <Suspense fallback={<WeddingLoading />}>
           <Box sx={styles.pages}>
             <Routes>
               <Route element={<Outlet context={{ content }} />}>
                 <Route index element={<WeddingHome />} />
-                {weddingPages.filter((page) => page.segment).map((page) => {
+                {pages.filter((page) => page.segment).map((page) => {
                   const View = weddingViews[page.segment];
                   return (
                     <Route

@@ -4,6 +4,9 @@
     "location": "City, State",
     "message": "A short welcome message for guests."
   },
+  "tabNames": {
+    "things-to-do": "Example City"
+  },
   "schedule": [
     {
       "title": "Welcome Drinks",

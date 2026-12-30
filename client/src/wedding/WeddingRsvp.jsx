@@ -15,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import { LIMITS, weddingPhotoUrl, weddingPost } from "./api.js";
+import { throwConfetti } from "./confetti.js";
 import { joinNames } from "./guests.js";
 import { WeddingPage } from "./Wedding.jsx";
 import SongPicker from "./WeddingSongs.jsx";
@@ -60,15 +61,23 @@ function attendingValue(attending) {
   return attending ? "yes" : "no";
 }
 
-// Says what's left to fill in, or returns nothing once the RSVP can be sent.
+// Says what's left to fill in, or returns nothing once the RSVP can be submitted.
 function missingStep(guests, answers, noGifts) {
   if (guests.some((guest) => answers[guest.id].attending === null)) {
     return "Choose Attending or Not attending for each guest.";
   }
   if (guests.some((guest) => answers[guest.id].attending) && !noGifts) {
-    return "Tick the no-gifts box to send your RSVP.";
+    return "Tick the no-gifts box to submit your RSVP.";
   }
   return "";
+}
+
+// A blank note or dietary needs keeps what's saved, so only typing in one is a change.
+function hasChanges(guests, answers, note) {
+  return note.trim() !== "" || guests.some((guest) => {
+    const { attending, dietary } = answers[guest.id];
+    return attending !== guest.attending || (attending && dietary.trim() !== "");
+  });
 }
 
 function GuestAnswer({ guest, answer, autoFocus, onChange }) {
@@ -82,7 +91,13 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
         row
         aria-labelledby={headingId}
         value={attendingValue(answer.attending)}
-        onChange={(event) => onChange({ attending: event.target.value === "yes" })}
+        onChange={(event) => {
+          const attending = event.target.value === "yes";
+          if (attending) {
+            throwConfetti();
+          }
+          onChange({ attending });
+        }}
         sx={styles.choices}
       >
         <FormControlLabel
@@ -142,6 +157,10 @@ export default function WeddingRsvp() {
     );
   }
 
+  // A song that was typed but not added still counts.
+  const typedSong = songText.trim();
+  const allSongs = typedSong && !songs.includes(typedSong) ? [...songs, typedSong] : songs;
+
   const startOver = () => {
     setStep("find");
     setName("");
@@ -158,6 +177,8 @@ export default function WeddingRsvp() {
     setSongs(found.songs);
     setSongText("");
     setNote("");
+    // Anyone who said yes before has already ticked the box.
+    setNoGifts(found.guests.some((guest) => guest.attending));
   };
 
   const handleFind = (event) => {
@@ -176,7 +197,6 @@ export default function WeddingRsvp() {
       })
       .then((data) => {
         openParty(data.party);
-        setNoGifts(false);
         setStep("form");
       })
       .catch((err) => {
@@ -189,9 +209,6 @@ export default function WeddingRsvp() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    // A song that was typed but not added still counts.
-    const typedSong = songText.trim();
-    const allSongs = typedSong && !songs.includes(typedSong) ? [...songs, typedSong] : songs;
     setSongs(allSongs);
     setSongText("");
     setError("");
@@ -259,12 +276,15 @@ export default function WeddingRsvp() {
 
   if (step === "form") {
     const anyoneAttending = party.guests.some((guest) => answers[guest.id].attending);
-    const missing = missingStep(party.guests, answers, noGifts);
+    const changed = hasChanges(party.guests, answers, note)
+      || (anyoneAttending && allSongs.join("\n") !== party.songs.join("\n"));
+    const missing = missingStep(party.guests, answers, noGifts)
+      || (changed ? "" : "Change an answer to re-submit your RSVP.");
     return (
       <WeddingPage title="RSVP">
         <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
           {party.responded ? (
-            <Alert severity="info">We have your RSVP. Change anything below and send it again.</Alert>
+            <Alert severity="info">You already RSVPed. Update your answers below and re-submit at any time.</Alert>
           ) : null}
           {party.guests.map((guest, index) => (
             <GuestAnswer
@@ -279,8 +299,12 @@ export default function WeddingRsvp() {
             />
           ))}
           <Divider />
-          <SongPicker songs={songs} text={songText} onSongsChange={setSongs} onTextChange={setSongText} />
-          <Divider />
+          {anyoneAttending ? (
+            <>
+              <SongPicker songs={songs} text={songText} onSongsChange={setSongs} onTextChange={setSongText} />
+              <Divider />
+            </>
+          ) : null}
           <TextField
             multiline
             minRows={3}
@@ -314,7 +338,7 @@ export default function WeddingRsvp() {
               Not you?
             </Button>
             <Button type="submit" variant="contained" color="secondary" disabled={busy || Boolean(missing)}>
-              Send RSVP
+              {party.responded ? "Re-submit RSVP" : "Submit RSVP"}
             </Button>
           </Box>
         </Box>
@@ -326,7 +350,7 @@ export default function WeddingRsvp() {
     <WeddingPage title="RSVP">
       <Box component="form" sx={styles.form} onSubmit={handleFind}>
         <Typography variant="body1">
-          Enter your first and last name as they appear on your invitation.
+          Enter your full name to find your invitation.
         </Typography>
         {error ? <Alert severity="error">{error}</Alert> : null}
         <TextField
