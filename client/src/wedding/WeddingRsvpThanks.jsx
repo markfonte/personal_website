@@ -4,6 +4,7 @@ import { Link, useOutletContext } from "react-router";
 import { Box, Button, Grow, Typography } from "@mui/material";
 import weddingCover from "../static/photos/wedding_cover.webp";
 import { weddingPhotoUrl } from "./api.js";
+import { weddingPages } from "./pages.js";
 import { Attendance, SavedMessage } from "./WeddingRsvpSummary.jsx";
 
 // Worth a look once a guest knows they're coming.
@@ -25,13 +26,13 @@ const styles = {
 };
 
 export default function RsvpThanks({ guests }) {
-  const { content, pages } = useOutletContext();
+  const { content } = useOutletContext();
   const [photo] = useState(() => {
     const photos = Array.isArray(content.photos) ? content.photos : [];
     return photos[Math.floor(Math.random() * photos.length)];
   });
   const tripPages = guests.some((guest) => guest.attending)
-    ? pages.filter((page) => TRIP_PAGES.includes(page.segment) && content[page.segment]?.length > 0)
+    ? weddingPages.filter((page) => TRIP_PAGES.includes(page.segment) && content[page.segment]?.length > 0)
     : [];
 
   return (

@@ -1,6 +1,6 @@
-import PropTypes from "prop-types";
 import { Link, useLocation } from "react-router";
 import { Box, Tab, Tabs } from "@mui/material";
+import { weddingPages } from "./pages.js";
 
 // Phones show every tab in two rows of four, so nobody has to scroll to find a page.
 const oneRow = "@media (min-width: 45em)";
@@ -31,6 +31,8 @@ const styles = {
     minWidth: "auto",
     paddingLeft: 0,
     paddingRight: 0,
+    fontSize: "min(0.85rem, 3.9vw)",
+    letterSpacing: "0.06em",
     "&.Mui-selected": {
       fontWeight: "bold",
       boxShadow: "inset 0 -2px currentColor",
@@ -38,15 +40,16 @@ const styles = {
     [oneRow]: {
       paddingLeft: "12px",
       paddingRight: "12px",
+      letterSpacing: "0.12em",
       "&.Mui-selected": { boxShadow: "none" },
     },
   },
 };
 
-export default function WeddingNav({ pages }) {
+export default function WeddingNav() {
   const { pathname } = useLocation();
   // Nginx adds a slash to the end of an address opened directly.
-  const current = pages.findIndex((page) => page.path === pathname.replace(/\/$/, ""));
+  const current = weddingPages.findIndex((page) => page.path === pathname.replace(/\/$/, ""));
   const value = current === -1 ? false : current;
 
   return (
@@ -59,17 +62,10 @@ export default function WeddingNav({ pages }) {
         slotProps={{ list: { sx: styles.list }, indicator: { sx: styles.indicator } }}
         sx={styles.tabs}
       >
-        {pages.map((page) => (
+        {weddingPages.map((page) => (
           <Tab key={page.path} component={Link} to={page.path} label={page.name} sx={styles.tab} />
         ))}
       </Tabs>
     </Box>
   );
 }
-
-WeddingNav.propTypes = {
-  pages: PropTypes.arrayOf(PropTypes.shape({
-    name: PropTypes.string.isRequired,
-    path: PropTypes.string.isRequired,
-  })).isRequired,
-};

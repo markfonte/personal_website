@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router";
 import {
   Alert,
-  Avatar,
   Box,
   Button,
   Card,
@@ -21,7 +20,7 @@ import {
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
 import weddingCover from "../static/photos/wedding_cover.webp";
-import { weddingLoad, weddingLogin, weddingPhotoUrl } from "./api.js";
+import { weddingLoad, weddingLogin } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
@@ -31,6 +30,7 @@ const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
   schedule: lazy(() => import("./WeddingSchedule.jsx")),
   photos: lazy(() => import("./WeddingPhotos.jsx")),
+  "things-to-do": lazy(() => import("./WeddingThingsToDo.jsx")),
   registry: lazy(() => import("./WeddingRegistry.jsx")),
 };
 
@@ -93,11 +93,6 @@ const styles = {
     flexDirection: "column",
     alignItems: "center",
     gap: "4px",
-  },
-  entryPhoto: {
-    width: "96px",
-    height: "96px",
-    marginBottom: "8px",
   },
   details: {
     whiteSpace: "pre-line",
@@ -169,23 +164,10 @@ function WeddingHome() {
   );
 }
 
-function WeddingEntry({ entry, titleComponent }) {
+function WeddingEntry({ entry }) {
   return (
     <Box sx={styles.entry}>
-      {entry.photo ? (
-        <Avatar
-          src={weddingPhotoUrl(entry.photo)}
-          alt=""
-          slotProps={{ img: { loading: "lazy" } }}
-          sx={styles.entryPhoto}
-        />
-      ) : null}
-      {entry.photoCredit ? (
-        <Link variant="caption" color="text.secondary" href={entry.photoCredit.url}>
-          {entry.photoCredit.label}
-        </Link>
-      ) : null}
-      {entry.title ? <Typography variant="h6" component={titleComponent}>{entry.title}</Typography> : null}
+      {entry.title ? <Typography variant="h6" component="h3">{entry.title}</Typography> : null}
       {entry.subtitle ? (
         <Typography variant="subtitle1" color="text.secondary">
           {entry.subtitle}
@@ -217,11 +199,6 @@ function WeddingEntry({ entry, titleComponent }) {
 
 WeddingEntry.propTypes = {
   entry: PropTypes.shape({
-    photo: PropTypes.string,
-    photoCredit: PropTypes.shape({
-      label: PropTypes.string,
-      url: PropTypes.string,
-    }),
     title: PropTypes.string,
     subtitle: PropTypes.string,
     address: PropTypes.string,
@@ -231,7 +208,6 @@ WeddingEntry.propTypes = {
       url: PropTypes.string,
     }),
   }).isRequired,
-  titleComponent: PropTypes.string.isRequired,
 };
 
 export function WeddingPage({ title, children }) {
@@ -254,20 +230,13 @@ WeddingPage.propTypes = {
 function WeddingSection({ title, segment }) {
   const { content } = useOutletContext();
   const entries = Array.isArray(content[segment]) ? content[segment] : [];
-  const grouped = entries.some((entry) => entry.heading);
   return (
     <WeddingPage title={title}>
       {entries.length > 0 ? (
         entries.map((entry, index) => (
           <Fragment key={index}>
-            {index > 0 && !entries[index - 1].heading ? <Divider sx={styles.divider} /> : null}
-            {entry.heading ? (
-              <Typography variant="h5" component="h3" color="secondary" gutterBottom>
-                {entry.heading}
-              </Typography>
-            ) : (
-              <WeddingEntry entry={entry} titleComponent={grouped ? "h4" : "h3"} />
-            )}
+            {index > 0 ? <Divider sx={styles.divider} /> : null}
+            <WeddingEntry entry={entry} />
           </Fragment>
         ))
       ) : (
@@ -405,16 +374,15 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   }
 
   if (status === "authed" && content) {
-    const pages = weddingPages.map((page) => ({ ...page, name: content.tabNames?.[page.segment] || page.name }));
     return (
       <>
-        <WeddingNav pages={pages} />
+        <WeddingNav />
         <Suspense fallback={<WeddingLoading />}>
           <Box sx={styles.pages}>
             <Routes>
-              <Route element={<Outlet context={{ content, pages }} />}>
+              <Route element={<Outlet context={{ content }} />}>
                 <Route index element={<WeddingHome />} />
-                {pages.filter((page) => page.segment).map((page) => {
+                {weddingPages.filter((page) => page.segment).map((page) => {
                   const View = weddingViews[page.segment];
                   return (
                     <Route
