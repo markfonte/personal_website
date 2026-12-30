@@ -15,6 +15,7 @@ import {
   RestaurantOutlined,
   RoomServiceOutlined,
 } from "@mui/icons-material";
+import { listOf } from "./groups.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { StopText } from "./Stops.jsx";
@@ -135,7 +136,7 @@ EventCard.propTypes = {
 export default function WeddingSchedule() {
   const { content } = useOutletContext();
   const [params] = useSearchParams();
-  const events = Array.isArray(content.schedule) ? content.schedule : [];
+  const events = listOf(content.schedule);
   return (
     <WeddingPage title="Schedule">
       {events.length > 0 ? (

@@ -32,6 +32,18 @@ const isInside = ({ x, y }, outline) => outline.filter((a, index) => {
   return (a.y > y) !== (b.y > y) && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x);
 }).length % 2 === 1;
 
+// The part of an outline that's inside a box, cut off one side at a time.
+function clip(outline, { x, y, width, height }) {
+  const sides = [(p) => p.x - x, (p) => x + width - p.x, (p) => p.y - y, (p) => y + height - p.y];
+  return sides.reduce((points, depth) => points.flatMap((point, index) => {
+    const before = points.at(index - 1);
+    const [from, to] = [depth(before), depth(point)];
+    const cut = from / (from - to);
+    const edge = { x: before.x + (point.x - before.x) * cut, y: before.y + (point.y - before.y) * cut };
+    return [...(from > 0 !== to > 0 ? [edge] : []), ...(to > 0 ? [point] : [])];
+  }), outline);
+}
+
 const fitsInside = ({ x, y, width, height }, outline) => [0, 1].every((right) => [0, 1].every((down) => (
   isInside({ x: x + right * width, y: y - GAP + down * (height + 2 * GAP) }, outline)
 )));
@@ -40,16 +52,16 @@ const fitsInside = ({ x, y, width, height }, outline) => [0, 1].every((right) =>
 // next to 1 for each pixel of something else it covers.
 
 // A round head on a stem, with its text to one side.
-export function pinSpots({ x, y }, { width, height }) {
+export function pinSpots({ x, y }, { width, height }, head = HEAD) {
   return [0, 19, 38, 57, 76].map((extra) => SHORTEST_STEM + extra).flatMap((lift) => {
-    const middle = y - lift - HEAD / 2;
-    const beside = HEAD / 2 + GAP;
+    const middle = y - lift - head / 2;
+    const beside = head / 2 + GAP;
     return [["right", x + beside], ["left", x - beside - width]].map(([side, left], index) => ({
       lift,
       side,
       cost: (lift - SHORTEST_STEM) * 2 + index * 20,
       boxes: [
-        centeredOn({ x, y: middle }, { width: HEAD, height: HEAD }),
+        centeredOn({ x, y: middle }, { width: head, height: head }),
         { x: left, y: middle - height / 2, width, height },
         // Wider than it looks, so that text keeps clear of it.
         { x: x - STEM / 2, y: y - lift, width: STEM, height: lift },
@@ -58,15 +70,17 @@ export function pinSpots({ x, y }, { width, height }) {
   });
 }
 
-// An area's name, inside it near the top if there's room, or against its outline.
-export function nameSpots(center, outline, size) {
+// An area's name, inside the part of it that shows, near the top if there's room, or else against its outline.
+export function nameSpots(center, outline, size, frame) {
   const { width, height } = size;
   const spot = (x, y, cost) => (
     { offset: [x - center.x, y - center.y], cost, boxes: [centeredOn({ x, y }, size)] }
   );
-  const { y: top, height: tall } = boxAround(outline);
-  const within = Array.from({ length: Math.floor(tall / 10) }, (_, step) => spot(center.x, top + step * 10, step * 4))
-    .filter(({ boxes: [box] }) => fitsInside(box, outline));
+  const visible = clip(outline, frame);
+  const { x: left, y: top, width: wide, height: tall } = boxAround(visible);
+  const within = Array.from({ length: Math.floor(tall / 10) }, (_, step) => spot(left + wide / 2, top + step * 10, step * 4))
+    // The name's round ends can touch the outline.
+    .filter(({ boxes: [box] }) => fitsInside({ ...box, x: box.x + height / 2, width: width - height }, visible));
   const against = outline.filter((_, index) => index % Math.ceil(outline.length / 24) === 0).map((point) => {
     const [across, down] = [point.x - center.x, point.y - center.y];
     const reach = Math.max(Math.abs(across), Math.abs(down));
@@ -86,14 +100,15 @@ export function routeSpots(points, arrival, size) {
   })));
 }
 
-// A list in the middle of its area, or a little off to make room. It only leaves the area when it's too big for it.
+// A list in the middle of its area, or a little off to make room. It only leaves the area when it's too big for it,
+// and then as little as it can.
 export function listSpots(center, outline, size) {
   const steps = [0, 20, -20, 40, -40, 60, -60];
-  const spots = steps.flatMap((down) => steps.map((across) => ({
-    offset: [across, down],
-    cost: Math.abs(across) + Math.abs(down),
-    boxes: [centeredOn({ x: center.x + across, y: center.y + down }, size)],
-  })));
+  const around = boxAround(outline);
+  const spots = steps.flatMap((down) => steps.map((across) => {
+    const boxes = [centeredOn({ x: center.x + across, y: center.y + down }, size)];
+    return { offset: [across, down], cost: Math.abs(across) + Math.abs(down) + outside(boxes, around), boxes };
+  }));
   const within = spots.filter(({ boxes: [box] }) => fitsInside(box, outline));
   return within.length > 0 ? within : spots;
 }

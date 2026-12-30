@@ -55,11 +55,13 @@
   ],
   "hotels": [
     {
+      "id": "overview",
       "title": "Overview",
       "subtitle": "City",
       "details": "Anything guests should know before they book."
     },
     {
+      "id": "neighborhood",
       "title": "Example Neighborhood",
       "subtitle": "Airbnb",
       "icon": "house",
@@ -72,6 +74,7 @@
       "links": [{ "label": "Find a house", "url": "https://example.com" }]
     },
     {
+      "id": "downtown",
       "title": "Example Downtown",
       "subtitle": "Hotel",
       "icon": "hotel",
@@ -95,13 +98,16 @@
   "things-to-do": [
     { "heading": "Food & Drink" },
     {
+      "id": "restaurant",
       "title": "Example Restaurant",
       "photo": "example-restaurant.webp",
       "address": "321 Example Lane, City, State",
+      "place": [-100.5, 40.5],
       "details": "Why guests might like it."
     },
     { "heading": "Activities" },
     {
+      "id": "museum",
       "title": "Example Museum",
       "subtitle": "Museum",
       "photo": "example-museum.webp",

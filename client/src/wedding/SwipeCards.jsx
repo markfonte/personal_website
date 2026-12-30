@@ -1,13 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Box, Tab, Tabs } from "@mui/material";
+import { Box, Tab, Tabs, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { lastSeen, saveSeen } from "./seen.js";
 import { Stop, StopRow, stopButton } from "./Stops.jsx";
 
-// Long enough to slide past a card without saving it.
-const SETTLE_MS = 300;
+// Long enough to slide past a card without stopping on it.
+export const SETTLE_MS = 300;
 
 const styles = {
+  groups: {
+    marginBottom: "28px",
+    "& > .MuiToggleButton-root": {
+      minHeight: "40px",
+      padding: "4px 20px",
+      borderColor: "divider",
+      color: "text.primary",
+      "&:first-of-type": { borderRadius: "999px 0 0 999px" },
+      "&:last-of-type": { borderRadius: "0 999px 999px 0" },
+      "&.Mui-selected, &.Mui-selected:hover": { color: "secondary.contrastText", backgroundColor: "secondary.main" },
+      "&.Mui-focusVisible": { zIndex: 1, outline: "2px solid", outlineColor: "text.primary", outlineOffset: "2px" },
+    },
+  },
   tab: {
     ...stopButton,
     textTransform: "none",
@@ -33,6 +46,11 @@ const styles = {
     "&::-webkit-scrollbar": { display: "none" },
     marginX: { xs: "-8px", sm: 0 },
   },
+  // The tallest card can be in another group, so these don't stretch to match it.
+  fitted: {
+    alignItems: { md: "flex-start" },
+    height: { md: "var(--card-height)" },
+  },
   card: {
     flex: { xs: "0 0 calc(100% - 24px)", sm: "0 0 100%" },
     minWidth: 0,
@@ -47,10 +65,12 @@ const styles = {
 // A row of round stops above a row of cards. Picking a stop slides to its card, and swiping the cards moves the stops.
 // Without a start, it opens on the card this browser showed last. Something between the two can follow and change the card,
 // and start over when the open card's stop is picked again.
+// With groups of the items, it only shows the stops in the open card's group, below a button for each group.
 export default function SwipeCards({
   id,
   label,
   items,
+  groups = [],
   start,
   stopSize = 48,
   line = false,
@@ -65,6 +85,8 @@ export default function SwipeCards({
   const cards = useRef(null);
   const last = items.length - 1;
   const { title } = items[selected];
+  const group = groups.find(({ entries }) => entries.includes(items[selected]));
+  const stops = group?.entries ?? items;
   // Opening on its own choice isn't worth saving, but following a link to a card is.
   const savedTitle = useRef(start === undefined ? title : null);
 
@@ -105,18 +127,32 @@ export default function SwipeCards({
 
   return (
     <>
-      <StopRow count={items.length} selected={selected} stopSize={stopSize} line={line}>
+      {groups.length > 1 ? (
+        <ToggleButtonGroup
+          exclusive
+          value={groups.indexOf(group)}
+          onChange={(_, index) => index !== null && scrollToCard(items.indexOf(groups[index].entries[0]), "instant")}
+          aria-label={label}
+          sx={styles.groups}
+        >
+          {groups.map(({ heading }, index) => (
+            <ToggleButton key={index} disableRipple value={index}>{heading || label}</ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      ) : null}
+      <StopRow count={stops.length} selected={selected} stopSize={stopSize} line={line}>
         <Tabs
           value={selected}
           onChange={(_, index) => scrollToCard(index)}
           variant="fullWidth"
           selectionFollowsFocus
-          aria-label={label}
+          aria-label={group?.heading || label}
           slotProps={{ indicator: { hidden: true } }}
         >
-          {items.map((item, index) => (
+          {items.map((item, index) => stops.includes(item) && (
             <Tab
               key={item.title}
+              value={index}
               disableRipple
               id={`${id}-tab-${index}`}
               aria-controls={`${id}-card-${index}`}
@@ -135,7 +171,7 @@ export default function SwipeCards({
         </Tabs>
       </StopRow>
       {renderBetween?.(selected, scrollToCard, timesRepicked)}
-      <Box ref={cards} sx={styles.cards} onScroll={handleScroll}>
+      <Box ref={cards} sx={[styles.cards, group && styles.fitted]} onScroll={handleScroll}>
         {items.map((item, index) => (
           <Box
             key={item.title}
@@ -158,6 +194,7 @@ SwipeCards.propTypes = {
   id: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
   items: PropTypes.arrayOf(PropTypes.shape({ title: PropTypes.string.isRequired })).isRequired,
+  groups: PropTypes.arrayOf(PropTypes.shape({ heading: PropTypes.string, entries: PropTypes.array.isRequired })),
   start: PropTypes.number,
   stopSize: PropTypes.number,
   line: PropTypes.bool,

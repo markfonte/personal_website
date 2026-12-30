@@ -83,6 +83,12 @@ export function nearby(city, areaId, places) {
     : [];
 }
 
+// A mile and a half each way from a place. Closer than that, the ones outside the city are on an almost empty map.
+export function surroundings([lng, lat]) {
+  const [across, down] = [MILE.lng * 1.5, MILE.lat * 1.5];
+  return [[lng - across, lat], [lng + across, lat], [lng, lat - down], [lng, lat + down]];
+}
+
 // A curved path from the airport to an area, and the step where it gets there.
 export function airportRoute({ airport }, { bounds, center }) {
   const bend = [

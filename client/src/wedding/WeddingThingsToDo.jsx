@@ -1,36 +1,36 @@
 import PropTypes from "prop-types";
-import { useOutletContext } from "react-router";
+import { useOutletContext, useSearchParams } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
 import AppListing, { appShape } from "./AppListing.jsx";
-import { groupEntries } from "./groups.js";
+import { groupEntries, linkedIndex, listOf } from "./groups.js";
+import MapBox, { useCityMap } from "./MapBox.jsx";
 import { Rose } from "./Ornament.jsx";
+import { PageLink } from "./PageButton.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
 const styles = {
-  group: {
-    "& + &": { marginTop: "40px" },
-  },
-  heading: {
-    marginBottom: "24px",
-  },
   thumbnail: {
     width: "100%",
     height: "100%",
     objectFit: "cover",
   },
+  lodging: {
+    marginTop: "24px",
+    textWrap: "balance",
+  },
 };
 
-function PlaceCard({ place, titleComponent }) {
+function PlaceCard({ place }) {
   const directions = place.address && mapsUrl(place.address);
   return (
     <PhotoCard
       title={place.title}
-      titleComponent={titleComponent}
+      titleComponent="h3"
       photo={place.photo}
       photoCredit={place.photoCredit}
       directions={directions}
@@ -59,40 +59,46 @@ PlaceCard.propTypes = {
     link: linkShape,
     app: appShape,
   }).isRequired,
-  titleComponent: PropTypes.string.isRequired,
 };
 
 export default function WeddingThingsToDo() {
   const { content } = useOutletContext();
+  const [params] = useSearchParams();
+  const cityMap = useCityMap();
   const groups = groupEntries(content["things-to-do"]);
+  const places = groups.flatMap(({ entries }) => entries);
+  const mostStops = Math.max(...groups.map(({ entries }) => entries.length));
   return (
     <WeddingPage title="Things To Do">
-      {groups.length > 0 ? (
-        groups.map(({ heading, entries: places }, index) => (
-          <Box key={index} sx={styles.group}>
-            {heading ? (
-              <Typography variant="h5" component="h3" color="secondary" sx={styles.heading}>{heading}</Typography>
-            ) : null}
-            <SwipeCards
-              id={"places-" + index}
-              label={heading || "Places"}
-              items={places}
-              stopSize={64}
-              renderStop={(place) => place.photo ? (
-                <Box component="img" src={weddingPhotoUrl(place.photo)} alt="" sx={styles.thumbnail} />
-              ) : (
-                <Rose size={32} />
-              )}
-              renderLabel={(place) => (
-                <Typography component="span" variant="body2" sx={stopLabel(places.length)}>{place.title}</Typography>
-              )}
-              renderCard={(place) => <PlaceCard place={place} titleComponent={heading ? "h4" : "h3"} />}
-            />
-          </Box>
-        ))
+      {places.length > 0 ? (
+        <SwipeCards
+          id="places"
+          label="Places"
+          items={places}
+          groups={groups}
+          start={linkedIndex(places, params.get("open"))}
+          stopSize={64}
+          renderStop={(place) => place.photo ? (
+            <Box component="img" src={weddingPhotoUrl(place.photo)} alt="" sx={styles.thumbnail} />
+          ) : (
+            <Rose size={32} />
+          )}
+          renderLabel={(place) => (
+            <Typography component="span" variant="body2" sx={stopLabel(mostStops)}>{place.title}</Typography>
+          )}
+          renderBetween={(selected, select, timesRepicked) => (
+            <MapBox {...cityMap} short cards={places} selected={selected} timesRepicked={timesRepicked} onSelect={select} />
+          )}
+          renderCard={(place) => <PlaceCard place={place} />}
+        />
       ) : (
         <Typography variant="body1">Coming soon.</Typography>
       )}
+      {listOf(content.hotels).length > 0 ? (
+        <Typography sx={styles.lodging}>
+          Still need a place to stay? <PageLink to="/ellie/hotels">See the areas we like</PageLink>
+        </Typography>
+      ) : null}
     </WeddingPage>
   );
 }

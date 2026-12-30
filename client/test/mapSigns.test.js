@@ -10,7 +10,7 @@ const circle = (x, y, radius) => Array.from({ length: 48 }, (_, step) => (
 ));
 // A name for a round area.
 const name = (id, x, y, radius, extra) => (
-  { id, spots: nameSpots({ x, y }, circle(x, y, radius), { width: 100, height: 25 }), ...extra }
+  { id, spots: nameSpots({ x, y }, circle(x, y, radius), { width: 100, height: 25 }, frame), ...extra }
 );
 
 test("a box goes around an outline's outermost points", () => {
@@ -21,6 +21,14 @@ test("a box goes around an outline's outermost points", () => {
 test("a pin with room around it has a short stem and its text on the right", () => {
   const { dinner } = arrange({ signs: [pin("dinner", 200, 200)], fixed: [], frame });
   assert.deepEqual([dinner.lift, dinner.side, dinner.crowded], [12, "right", false]);
+});
+
+test("a bigger head moves its text further out", () => {
+  const [small, big] = [undefined, 48].map((head) => pinSpots({ x: 200, y: 200 }, text, head)[0].boxes);
+  assert.deepEqual([small[0].width, big[0].width], [34, 48]);
+  assert.equal(big[1].x - small[1].x, 7);
+  // Both stand on the same spot.
+  assert.equal(big[0].y + big[0].height, small[0].y + small[0].height);
 });
 
 test("text stays inside the map", () => {
@@ -44,6 +52,19 @@ test("a name goes inside its area, near the top, or against it when it's too sma
     Math.max(box.y - 300, 300 - box.y - box.height, 0),
   ];
   assert.ok(Math.hypot(...nearest) > 18 && Math.hypot(...nearest) < 30, `${nearest}`);
+});
+
+test("a name goes inside the part of its area that shows", () => {
+  const { harbor } = arrange({ signs: [name("harbor", 430, 200, 150)], fixed: [], frame });
+  // The middle of what's left between the circle's edge at 280 and the map's edge at 400.
+  assert.ok(Math.abs(430 + harbor.offset[0] - 340) < 1 && !harbor.crowded, `${harbor.offset}`);
+  // An area that's completely off the map still has a spot, but it's crowded.
+  assert.equal(arrange({ signs: [name("harbor", 900, 200, 150)], fixed: [], frame }).harbor.crowded, true);
+});
+
+test("a name's round ends can touch the outline of a narrow area", () => {
+  const { harbor } = arrange({ signs: [name("harbor", 200, 200, 46)], fixed: [], frame });
+  assert.ok(Math.hypot(...harbor.offset) < 46, `${harbor.offset}`);
 });
 
 test("a name keeps off the other areas", () => {
@@ -98,6 +119,7 @@ test("a list moves off what's in the middle of its area, but stays inside it", (
   assert.deepEqual(offset(100, []), [0, 0]);
   assert.deepEqual(offset(100, [heart]), [0, 20]);
   assert.deepEqual(offset(52, [heart]), [0, 0]);
-  // An area smaller than the list can't hold it.
-  assert.deepEqual(offset(10, [heart]), [0, 20]);
+  // An area smaller than the list can't hold it, but it covers as much of the area as it can.
+  assert.deepEqual(offset(10, []), [0, 0]);
+  assert.deepEqual(offset(30, [{ x: 180, y: 180, width: 40, height: 15 }]), [0, 0]);
 });

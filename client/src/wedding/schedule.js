@@ -1,3 +1,5 @@
+import { linkedIndex, listOf } from "./groups.js";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Without a time, a date like "2030-06-01" would be read as UTC, which is the day before in the US.
@@ -21,8 +23,8 @@ export function isUpcoming(event) {
 // Opens the Schedule on the event a link asked for or, from the day of the first event, on the next one.
 // Before that it's undefined, which leaves it to the one a guest last looked at.
 export function openingEvent(events, linkedId) {
-  const linked = events.findIndex((event) => event.id && event.id === linkedId);
-  if (linked >= 0) {
+  const linked = linkedIndex(events, linkedId);
+  if (linked !== undefined) {
     return linked;
   }
   const started = events.some((event) => daysUntil(event.date) <= 0);
@@ -31,7 +33,7 @@ export function openingEvent(events, linkedId) {
 
 // The API sends these only to guests who logged in with the private password.
 export function privateEvents(content) {
-  return Array.isArray(content?.schedule) ? content.schedule.filter((event) => event.private) : [];
+  return listOf(content?.schedule).filter((event) => event.private);
 }
 
 // A length of "short" gives "Sat, Jun 1", and "long" gives "Saturday, June 1".

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { airportRoute, framed, nearby, readCity } from "../src/wedding/cityMap.js";
+import { airportRoute, framed, nearby, readCity, surroundings } from "../src/wedding/cityMap.js";
 
 const square = (id, west, south) => ({
   properties: { kind: "area", id },
@@ -37,6 +37,13 @@ test("nearby finds what's in an area or up to a mile away, even without its exac
   // While the map loads, and when there is none.
   assert.deepEqual(nearby(undefined, "old-town", places), []);
   assert.deepEqual(nearby(null, "old-town", places), []);
+});
+
+test("a place shows in the middle, with more than a mile around it", () => {
+  const [west, east, south, north] = surroundings([10.25, 50.05]);
+  assert.ok(west[0] < 10.23 && south[1] < 50.03, `${west} ${south}`);
+  assert.ok(Math.abs(west[0] + east[0] - 2 * 10.25) < 1e-9 && Math.abs(south[1] + north[1] - 2 * 50.05) < 1e-9);
+  assert.deepEqual([west[1], east[1], south[0], north[0]], [50.05, 50.05, 10.25, 10.25]);
 });
 
 test("the route runs from the airport to the middle of an area, and arrives at its edge", () => {

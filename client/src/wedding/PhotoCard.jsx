@@ -74,6 +74,7 @@ const styles = {
   title: {
     fontSize: "1.8rem",
     lineHeight: 1.2,
+    textWrap: "balance",
     outline: "none",
   },
   row: {
@@ -84,6 +85,11 @@ const styles = {
   lines: {
     whiteSpace: "pre-line",
     textWrap: "pretty",
+  },
+  address: {
+    display: "inline-block",
+    whiteSpace: "pre-line",
+    textWrap: "balance",
   },
   // Keeps a short link on one line.
   rowLink: {
@@ -123,7 +129,7 @@ CardRow.propTypes = {
 
 export function AddressLink({ address, href }) {
   return (
-    <Link color="secondary" href={href} sx={styles.lines}>
+    <Link color="secondary" href={href} sx={styles.address}>
       {address.replace(", ", ",\n")}
     </Link>
   );

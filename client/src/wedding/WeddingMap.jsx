@@ -7,7 +7,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Box, Button, ButtonBase, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
 import { Close, Favorite, FlightOutlined, Replay } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
-import { airportRoute, framed, nearby } from "./cityMap.js";
+import { airportRoute, framed, nearby, surroundings } from "./cityMap.js";
 import {
   GAP,
   HEAD,
@@ -20,15 +20,17 @@ import {
   pinSpots,
   routeSpots,
 } from "./mapSigns.js";
+import { stayIcons } from "./MapBox.jsx";
 import { mapStyle, selectArea, showRoute } from "./mapStyle.js";
 import { PageLink } from "./PageButton.jsx";
 import { Credit } from "./PhotoCard.jsx";
 import { formatDate } from "./schedule.js";
+import { SETTLE_MS } from "./SwipeCards.jsx";
 import { EventStop } from "./WeddingSchedule.jsx";
 
 setWorkerUrl(workerUrl);
 
-// The camera for the whole city and for one area, with some room around them for signs.
+// The camera for the whole city and for one area or place, with some room around them for signs.
 const WIDE = {
   city: { pitch: 54, bearing: -5, margin: { top: 70, bottom: 24, side: 40 } },
   area: { pitch: 55, bearing: 14, margin: { top: 80, bottom: 50, side: 60 } },
@@ -40,8 +42,7 @@ const NARROW = {
 };
 const isNarrow = (element) => element.clientWidth < 600;
 const FLIGHT_MS = 1800;
-// Long enough for the cards to slide past the areas in between.
-const SETTLE_MS = 150;
+const PHOTO_HEAD = 48;
 const SMALL_HEAD = 26;
 const TINY_HEAD = 18;
 const TINY_HEART = 12;
@@ -51,7 +52,7 @@ const RESET = { width: 100, height: 48 };
 const CREDIT = { width: 160, height: 28 };
 const ROUTE = "route";
 // What covers what, where they meet. A pin on a longer stem goes behind the shorter ones.
-const LAYERS = { favorite: 1, area: 2, event: 200 };
+const LAYERS = { favorite: 1, area: 2, event: 200, shown: 201 };
 
 const mapCredit = { label: "Map: © OpenStreetMap", url: "https://www.openstreetmap.org/copyright" };
 
@@ -88,6 +89,7 @@ const styles = {
     color: "secondary.main",
   },
   pinButton: {
+    position: "relative",
     font: "inherit",
     ...focusOutline,
   },
@@ -108,6 +110,11 @@ const styles = {
   },
   airport: {
     color: "text.secondary",
+  },
+  photoHead: {
+    width: PHOTO_HEAD,
+    height: PHOTO_HEAD,
+    objectFit: "cover",
   },
   smallHead: {
     width: SMALL_HEAD,
@@ -154,13 +161,20 @@ const styles = {
   },
   pinSign: {
     position: "absolute",
-    top: HEAD / 2,
+    top: "50%",
     width: "max-content",
     maxWidth: "80px",
     transform: "translateY(-50%)",
   },
-  left: { right: `calc(50% + ${HEAD / 2 + GAP}px)`, textAlign: "right" },
-  right: { left: `calc(50% + ${HEAD / 2 + GAP}px)`, textAlign: "left" },
+  shownSign: {
+    maxWidth: "134px",
+    padding: "4px 9px",
+    borderRadius: "10px",
+    backgroundColor: "background.paper",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.25)",
+  },
+  left: { right: `calc(100% + ${GAP}px)`, textAlign: "right" },
+  right: { left: `calc(100% + ${GAP}px)`, textAlign: "left" },
   house: {
     display: "flex",
     flexDirection: "column",
@@ -242,6 +256,7 @@ const styles = {
     backgroundColor: "background.paper",
     boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
     textAlign: "left",
+    outline: "none",
   },
   peekPhoto: {
     width: "76px",
@@ -261,12 +276,13 @@ const styles = {
 // As MUI's buttons do. The browser's own way would also outline a map that was clicked once someone presses Shift.
 const markFocus = ({ target }) => target.classList.toggle("Mui-focusVisible", target.matches(":focus-visible"));
 
-function cameraFor(element, city, area, closest = []) {
+// Shows the whole city, unless there are places to move closer to.
+function cameraFor(element, city, places) {
   const views = isNarrow(element) ? NARROW : WIDE;
-  const places = area
-    ? [...area.outline, ...closest.flatMap(({ place }) => (place ? [place] : []))]
-    : Object.values(city.areas).flatMap(({ outline }) => outline);
-  return framed(places, area ? views.area : views.city, element.clientWidth, element.clientHeight);
+  const [points, view] = places
+    ? [places, views.area]
+    : [Object.values(city.areas).flatMap(({ outline }) => outline), views.city];
+  return framed(points, view, element.clientWidth, element.clientHeight);
 }
 
 function Stem({ height }) {
@@ -308,7 +324,7 @@ OnMap.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-function Peek({ entry, onClose }) {
+function Peek({ entry, page, onClose }) {
   const { title, subtitle, date, time, venue, photo, id } = entry;
   const panel = useRef(null);
   // Takes a keyboard or screen reader along, past all the other pins.
@@ -333,7 +349,7 @@ function Peek({ entry, onClose }) {
         ) : null}
         {subtitle ? <Typography variant="body2" color="text.secondary">{subtitle}</Typography> : null}
         <Typography variant="body2">
-          <PageLink to={date ? `/ellie/schedule?open=${id}` : "/ellie/things-to-do"}>Details</PageLink>
+          <PageLink to={`/ellie/${page}${id ? `?open=${id}` : ""}`}>Details</PageLink>
         </Typography>
       </Box>
       <IconButton size="small" aria-label="Close" onClick={onClose}><Close fontSize="small" /></IconButton>
@@ -343,22 +359,45 @@ function Peek({ entry, onClose }) {
 
 Peek.propTypes = {
   entry: PropTypes.object.isRequired,
+  page: PropTypes.string.isRequired,
   onClose: PropTypes.func.isRequired,
 };
 
-export default function LodgingMap({ city, stays, stayIcons, events, favorites, selected, timesRepicked, onSelect, onFail }) {
+export default function WeddingMap({ city, stays, events, favorites, cards, selected, timesRepicked, onSelect, onFail }) {
   const { palette: { mode } } = useTheme();
   const box = useRef(null);
   const [map, setMap] = useState(null);
   const [peek, setPeek] = useState(null);
   const [moved, setMoved] = useState(false);
-  const openPeek = (entry) => ({ currentTarget }) => setPeek({ entry, selected, pin: currentTarget });
+  // For a button that goes away, so that a keyboard goes on from the map.
+  const focusMap = () => map.getCanvas().focus({ preventScroll: true });
+  // Goes to its card, or previews it if that's on another page.
+  const open = (entry, page) => ({ currentTarget }) => {
+    const index = cards.indexOf(entry);
+    if (index >= 0) {
+      onSelect(index);
+      if (entry.place && currentTarget.matches(":focus-visible")) {
+        focusMap();
+      }
+    } else {
+      setPeek({ entry, page, selected, pin: currentTarget });
+    }
+  };
   const closePeek = () => {
     peek.pin.focus({ preventScroll: true });
     setPeek(null);
   };
-  const stay = stays[selected];
-  const area = city.areas[stay.area];
+  // Waits for the cards to stop, so that it skips the ones they slide past.
+  const [settled, setSettled] = useState(selected);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(selected), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [selected]);
+  const shown = cards[settled];
+  // On Things To Do, the events are only there for orientation, so they make room for the places.
+  const placesFirst = cards.some((card) => card.place);
+  const area = city.areas[shown.area];
+  const isClose = Boolean(area || shown.place);
   const areaStays = useMemo(() => stays.filter((entry) => city.areas[entry.area]), [city, stays]);
   const [layout, setLayout] = useState({});
   // The parts of each sign to measure, by title.
@@ -366,9 +405,11 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
   const measure = (title) => (node) => {
     signs.current[title] = node;
   };
+  const pins = useMemo(() => [...events, shown].filter(({ place }) => place), [events, shown]);
+  const hearts = useMemo(() => favorites.filter((entry) => entry !== shown), [favorites, shown]);
   // Their hearts are bigger than the rest.
-  const closeFavorites = useMemo(() => nearby(city, stay.area, favorites), [city, stay, favorites]);
-  const route = useMemo(() => (stay.airportMinutes && area ? airportRoute(city, area) : null), [city, stay, area]);
+  const mainHearts = useMemo(() => (shown.place ? hearts : nearby(city, shown.area, hearts)), [city, shown, hearts]);
+  const route = useMemo(() => (shown.airportMinutes && area ? airportRoute(city, area) : null), [city, shown, area]);
 
   useEffect(() => {
     let created;
@@ -403,28 +444,24 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
     };
   }, [city, mode, onFail]);
 
-  const flyToStay = useCallback(() => {
-    const closest = [...closeFavorites, ...nearby(city, stay.area, events)];
-    map.flyTo({ ...cameraFor(box.current, city, area, closest), duration: FLIGHT_MS });
+  const flyToShown = useCallback(() => {
+    const closest = nearby(city, shown.area, [...favorites, ...events]).flatMap(({ place }) => (place ? [place] : []));
+    const places = area ? [...area.outline, ...closest] : shown.place && surroundings(shown.place);
+    map.flyTo({ ...cameraFor(box.current, city, places), duration: FLIGHT_MS });
     setMoved(false);
-  }, [map, city, stay, area, events, closeFavorites]);
+  }, [map, city, shown, area, events, favorites]);
 
   useEffect(() => {
-    if (!map) {
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      selectArea(map, stay.area);
+    if (map) {
+      selectArea(map, shown.area);
       showRoute(map, route?.path);
-      flyToStay();
-    }, SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [map, stay, route, flyToStay, timesRepicked]);
+      flyToShown();
+    }
+  }, [map, shown, route, flyToShown, timesRepicked]);
 
   const reset = () => {
-    flyToStay();
-    // The button goes away, so a keyboard goes on from the map.
-    map.getCanvas().focus({ preventScroll: true });
+    flyToShown();
+    focusMap();
   };
 
   useEffect(() => {
@@ -444,6 +481,7 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
         const { offsetWidth, offsetHeight } = signs.current[title];
         return { width: offsetWidth, height: offsetHeight };
       };
+      const frame = { x: 0, y: 0, width, height };
       const at = (place) => map.project(place);
       const isSeen = ({ x, y }) => x > 0 && x < width && y > HEAD + SHORTEST_STEM && y < height;
       const areas = areaStays.map((entry) => {
@@ -453,31 +491,38 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
       const airport = at(city.airport);
 
       setLayout(arrange({
-        frame: { x: 0, y: 0, width, height },
+        frame,
         fixed: [
           { x: width - CREDIT.width, y: height - CREDIT.height, ...CREDIT },
           { x: airport.x - HEAD / 2, y: airport.y - HEAD, width: HEAD, height: HEAD },
-          ...favorites.map((entry) => {
+          ...hearts.map((entry) => {
             // Signs can cover the edge of a tiny head, but not its heart.
-            const size = closeFavorites.includes(entry) ? SMALL_HEAD : TINY_HEART;
+            const size = mainHearts.includes(entry) ? SMALL_HEAD : TINY_HEART;
             return centeredOn(at(entry.place), { width: size, height: size });
           }),
           ...(isNarrow(box.current) ? [] : [{ x: width - ZOOM.width, y: 0, ...ZOOM }]),
           ...(moved ? [{ x: 0, y: 0, ...RESET }] : []),
         ],
         signs: [
-          ...events.filter((event) => event.place && isSeen(at(event.place)))
-            .map(({ title, place }) => ({ id: title, spots: pinSpots(at(place), sizeOf(title)) })),
+          ...pins.filter((entry) => isSeen(at(entry.place))).map((entry) => ({
+            id: entry.title,
+            spots: pinSpots(at(entry.place), sizeOf(entry.title), entry === shown ? PHOTO_HEAD : HEAD),
+            rank: placesFirst && entry !== shown ? 1 : 0,
+          })),
           ...areas.map(({ entry, center, outline }) => ({
             id: entry.title,
-            spots: nameSpots(center, outline, sizeOf(entry.title)),
+            spots: nameSpots(center, outline, sizeOf(entry.title), frame),
             // A name on another area would look like that area's name.
             avoid: areas.filter((other) => other.entry !== entry).map((other) => boxAround(other.outline)),
-            // Once an area is chosen, the names of the others matter least.
-            rank: area && entry !== stay ? 2 : 0,
+            // Up close, the names of the other areas matter least.
+            rank: isClose && entry !== shown ? 2 : 0,
           })),
           ...areas.filter(({ entry }) => signs.current[entry.area])
-            .map(({ entry, center, outline }) => ({ id: entry.area, spots: listSpots(center, outline, sizeOf(entry.area)) })),
+            .map(({ entry, center, outline }) => ({
+              id: entry.area,
+              spots: listSpots(center, outline, sizeOf(entry.area)),
+              rank: placesFirst ? 1 : 0,
+            })),
           ...(route ? [{ id: ROUTE, spots: routeSpots(route.path.map(at), route.arrival, sizeOf(ROUTE)), rank: 1 }] : []),
         ],
       }));
@@ -485,14 +530,14 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
     tidy();
     const { unsubscribe } = map.on("moveend", tidy);
     return unsubscribe;
-  }, [map, city, areaStays, stay, area, events, favorites, closeFavorites, route, moved]);
+  }, [map, city, areaStays, shown, isClose, pins, hearts, mainHearts, route, moved]);
 
   useEffect(() => {
-    if (!map) {
+    if (!map || !areaStays.some((entry) => cards.includes(entry))) {
       return undefined;
     }
     const choose = ({ features, originalEvent }) => {
-      const index = stays.findIndex((entry) => entry.area === features[0].properties.id);
+      const index = cards.findIndex((entry) => entry.area === features[0].properties.id);
       // A click on a sign gets here too.
       if (index >= 0 && originalEvent.target === map.getCanvas()) {
         onSelect(index);
@@ -507,7 +552,7 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
       map.on("mouseleave", "area", cursor("")),
     ];
     return () => listeners.forEach((listener) => listener.unsubscribe());
-  }, [map, stays, onSelect]);
+  }, [map, areaStays, cards, onSelect]);
 
   return (
     <>
@@ -524,7 +569,7 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
             const { center } = city.areas[entry.area];
             const { offset, crowded } = layout[entry.title] ?? {};
             const Icon = stayIcons[entry.icon];
-            const chosen = entry === stay;
+            const chosen = entry === shown;
             const houseEvents = events.filter((event) => event.area === entry.area);
             return (
               <Fragment key={entry.title}>
@@ -533,13 +578,13 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
                   place={center}
                   offset={offset}
                   layer={LAYERS.area}
-                  hidden={crowded && !chosen && Boolean(area || moved)}
+                  hidden={crowded && !chosen && (isClose || moved)}
                 >
                   <ButtonBase
                     ref={measure(entry.title)}
                     disableRipple
-                    aria-pressed={chosen}
-                    onClick={() => onSelect(stays.indexOf(entry))}
+                    aria-pressed={cards.includes(entry) ? chosen : undefined}
+                    onClick={open(entry, "hotels")}
                     sx={[styles.areaName, chosen && styles.chosen]}
                   >
                     {Icon ? <Icon /> : null}
@@ -547,13 +592,19 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
                   </ButtonBase>
                 </OnMap>
                 {houseEvents.length > 0 ? (
-                  <OnMap map={map} place={center} offset={layout[entry.area]?.offset} layer={LAYERS.event}>
+                  <OnMap
+                    map={map}
+                    place={center}
+                    offset={layout[entry.area]?.offset}
+                    layer={LAYERS.event}
+                    hidden={placesFirst && layout[entry.area]?.crowded}
+                  >
                     <Box ref={measure(entry.area)} sx={styles.house}>
                       {houseEvents.map((event) => (
                         <ButtonBase
                           key={event.title}
                           disableRipple
-                          onClick={openPeek(event)}
+                          onClick={open(event, "schedule")}
                           sx={[styles.houseEvent, eventColor(event)]}
                         >
                           <Box sx={[styles.head, styles.smallHead]}><EventStop icon={event.icon} /></Box>
@@ -567,34 +618,53 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
               </Fragment>
             );
           })}
-          {events.filter((event) => event.place).map((event) => {
-            const { lift = SHORTEST_STEM, side = "right" } = layout[event.title] ?? {};
+          {pins.map((entry) => {
+            const spot = layout[entry.title];
+            const { lift = SHORTEST_STEM, side = "right" } = spot ?? {};
+            const name = (
+              <Box
+                ref={measure(entry.title)}
+                component="span"
+                sx={[styles.sign, styles.pinSign, styles[side], entry === shown ? styles.shownSign : halo]}
+              >
+                {entry.title}
+              </Box>
+            );
             return (
               <OnMap
-                key={event.title}
+                key={entry.title}
                 map={map}
-                place={event.place}
+                place={entry.place}
                 anchor="bottom"
-                layer={LAYERS.event - lift}
-                hidden={!layout[event.title]}
+                layer={entry === shown ? LAYERS.shown : LAYERS.event - lift}
+                hidden={entry !== shown && (!spot || (placesFirst && spot.crowded))}
               >
-                <Box sx={[styles.pin, eventColor(event)]}>
-                  <ButtonBase disableRipple onClick={openPeek(event)} sx={styles.pinButton}>
-                    <Box sx={styles.head}><EventStop icon={event.icon} /></Box>
-                    <Box ref={measure(event.title)} component="span" sx={[styles.sign, styles.pinSign, styles[side], halo]}>
-                      {event.title}
+                <Box sx={[styles.pin, eventColor(entry)]}>
+                  {entry === shown ? (
+                    <Box sx={styles.pinButton}>
+                      {entry.photo ? (
+                        <Box component="img" src={weddingPhotoUrl(entry.photo)} alt="" sx={[styles.head, styles.photoHead]} />
+                      ) : (
+                        <Box sx={[styles.head, styles.photoHead]}><Favorite fontSize="inherit" /></Box>
+                      )}
+                      {name}
                     </Box>
-                  </ButtonBase>
+                  ) : (
+                    <ButtonBase disableRipple onClick={open(entry, "schedule")} sx={styles.pinButton}>
+                      <Box sx={styles.head}><EventStop icon={entry.icon} /></Box>
+                      {name}
+                    </ButtonBase>
+                  )}
                   <Stem height={lift} />
                 </Box>
               </OnMap>
             );
           })}
-          {favorites.map((entry) => (
+          {hearts.map((entry) => (
             <OnMap key={entry.title} map={map} place={entry.place} layer={LAYERS.favorite}>
               <Tooltip title={entry.title} disableTouchListener>
-                <ButtonBase disableRipple onClick={openPeek(entry)} sx={styles.heart}>
-                  <Box sx={[styles.head, styles.favorite, closeFavorites.includes(entry) ? styles.smallHead : styles.tinyHead]}>
+                <ButtonBase disableRipple onClick={open(entry, "things-to-do")} sx={styles.heart}>
+                  <Box sx={[styles.head, styles.favorite, mainHearts.includes(entry) ? styles.smallHead : styles.tinyHead]}>
                     <Favorite fontSize="inherit" />
                   </Box>
                 </ButtonBase>
@@ -611,7 +681,7 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
             >
               <Box ref={measure(ROUTE)} sx={styles.time}>
                 <FlightOutlined />
-                <div><span>~{stay.airportMinutes} min</span> <span>from {city.airportName}</span></div>
+                <div><span>~{shown.airportMinutes} min</span> <span>from {city.airportName}</span></div>
               </Box>
             </OnMap>
           ) : null}
@@ -623,7 +693,7 @@ export default function LodgingMap({ city, stays, stayIcons, events, favorites, 
           Reset
         </Button>
       ) : null}
-      {peek?.selected === selected ? <Peek entry={peek.entry} onClose={closePeek} /> : null}
+      {peek?.selected === selected ? <Peek entry={peek.entry} page={peek.page} onClose={closePeek} /> : null}
     </>
   );
 }
@@ -632,9 +702,10 @@ const placeShape = PropTypes.shape({
   title: PropTypes.string,
   place: PropTypes.arrayOf(PropTypes.number),
   area: PropTypes.string,
+  airportMinutes: PropTypes.number,
 });
 
-LodgingMap.propTypes = {
+WeddingMap.propTypes = {
   city: PropTypes.shape({
     data: PropTypes.object.isRequired,
     areas: PropTypes.object.isRequired,
@@ -646,11 +717,11 @@ LodgingMap.propTypes = {
     icon: PropTypes.string,
     area: PropTypes.string,
     areaNote: PropTypes.string,
-    airportMinutes: PropTypes.number,
   })).isRequired,
-  stayIcons: PropTypes.objectOf(PropTypes.elementType).isRequired,
   events: PropTypes.arrayOf(placeShape).isRequired,
   favorites: PropTypes.arrayOf(placeShape).isRequired,
+  // What the page has cards for, which are the stays or the favorites.
+  cards: PropTypes.arrayOf(placeShape).isRequired,
   selected: PropTypes.number.isRequired,
   timesRepicked: PropTypes.number.isRequired,
   onSelect: PropTypes.func.isRequired,

@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { Link as RouterLink, useOutletContext } from "react-router";
-import { Box, Button, ButtonBase, Chip, CircularProgress, Typography } from "@mui/material";
+import { Link as RouterLink, useOutletContext, useSearchParams } from "react-router";
+import { Box, Button, ButtonBase, Chip, Typography } from "@mui/material";
 import {
-  ApartmentOutlined,
   ChevronRight,
-  CottageOutlined,
   EventOutlined,
   ExploreOutlined,
   FavoriteBorder,
@@ -13,32 +10,16 @@ import {
   HotelOutlined,
   InfoOutlined,
 } from "@mui/icons-material";
-import { weddingLoad } from "./api.js";
-import { nearby, readCity } from "./cityMap.js";
+import { nearby } from "./cityMap.js";
+import { linkedIndex, listOf } from "./groups.js";
+import MapBox, { stayIcons, useCityMap } from "./MapBox.jsx";
 import { toTop } from "./PageButton.jsx";
 import { CardRow, linkShape } from "./PhotoCard.jsx";
 import { StopText } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { WeddingPage } from "./Wedding.jsx";
 
-const stayIcons = { house: CottageOutlined, hotel: ApartmentOutlined };
-
 const styles = {
-  map: {
-    position: "relative",
-    height: { xs: "440px", md: "460px" },
-    marginBottom: "12px",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "12px",
-    overflow: "hidden",
-  },
-  loading: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100%",
-  },
   card: {
     display: "grid",
     gridTemplateAreas: { xs: '"title" "about" "buttons" "more"', md: '"title buttons" "about more"' },
@@ -226,25 +207,14 @@ StayCard.propTypes = {
   onSelect: PropTypes.func.isRequired,
 };
 
-const listOf = (entries) => (Array.isArray(entries) ? entries : []);
-
 export default function WeddingLodging() {
   const { content } = useOutletContext();
-  // Null once there's no map to show. The cards work without it.
-  const [loaded, setLoaded] = useState();
-  const { city, LodgingMap } = loaded ?? {};
+  const [params] = useSearchParams();
+  const cityMap = useCityMap();
+  const city = cityMap.loaded?.city;
   const stays = listOf(content.hotels);
   const events = listOf(content.schedule);
-  const favorites = useMemo(() => listOf(content["things-to-do"]).filter(({ place }) => place), [content]);
-  const noMap = useCallback(() => setLoaded(null), []);
-
-  useEffect(() => {
-    const abortController = new window.AbortController();
-    Promise.all([weddingLoad("map", abortController.signal), import("./LodgingMap.jsx")])
-      .then(([data, module]) => setLoaded({ city: readCity(data), LodgingMap: module.default }))
-      .catch((err) => err.name === "AbortError" || noMap());
-    return () => abortController.abort();
-  }, [noMap]);
+  const favorites = listOf(content["things-to-do"]).filter(({ place }) => place);
 
   return (
     <WeddingPage title="Lodging">
@@ -253,30 +223,15 @@ export default function WeddingLodging() {
           id="lodging"
           label="Areas to stay in"
           items={stays}
+          start={linkedIndex(stays, params.get("open"))}
           renderStop={(stay) => {
             const Icon = iconOf(stay);
             return <Icon fontSize="inherit" />;
           }}
           renderLabel={(stay) => <StopText top={stay.subtitle} title={stay.title} count={stays.length} />}
-          renderBetween={(selected, select, timesRepicked) => (loaded === null ? null : (
-            <Box sx={styles.map}>
-              {loaded ? (
-                <LodgingMap
-                  city={city}
-                  stays={stays}
-                  stayIcons={stayIcons}
-                  events={events}
-                  favorites={favorites}
-                  selected={selected}
-                  timesRepicked={timesRepicked}
-                  onSelect={select}
-                  onFail={noMap}
-                />
-              ) : (
-                <Box sx={styles.loading}><CircularProgress color="secondary" /></Box>
-              )}
-            </Box>
-          ))}
+          renderBetween={(selected, select, timesRepicked) => (
+            <MapBox {...cityMap} cards={stays} selected={selected} timesRepicked={timesRepicked} onSelect={select} />
+          )}
           renderCard={(stay, select) => (
             <StayCard
               stay={stay}
