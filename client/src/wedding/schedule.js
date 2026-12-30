@@ -18,6 +18,17 @@ export function isUpcoming(event) {
   return daysUntil(event.date) >= 0;
 }
 
+// Opens the Schedule on the event a link asked for or, from the day of the first event, on the next one.
+// Before that it's undefined, which leaves it to the one a guest last looked at.
+export function openingEvent(events, linkedId) {
+  const linked = events.findIndex((event) => event.id && event.id === linkedId);
+  if (linked >= 0) {
+    return linked;
+  }
+  const started = events.some((event) => daysUntil(event.date) <= 0);
+  return started ? Math.max(events.findIndex(isUpcoming), 0) : undefined;
+}
+
 // The API sends these only to guests who logged in with the private password.
 export function privateEvents(content) {
   return Array.isArray(content?.schedule) ? content.schedule.filter((event) => event.private) : [];

@@ -69,9 +69,9 @@ export default function SongTerms({ children }) {
             Album covers and the player load from Spotify, so Spotify sees your internet address too.
           </div>
           <div>
-            <strong>Cookies.</strong> This site uses cookies to keep you logged in, remember who you are and
-            remember dark mode. If you press play, Spotify and its partners may set their own cookies to gather
-            information about your browsing, as{" "}
+            <strong>Cookies.</strong> This site uses cookies to keep you logged in, and to remember who you are,
+            what you last looked at and dark mode. If you press play, Spotify and its partners may set their own
+            cookies to gather information about your browsing, as{" "}
             <Link color="inherit" href={PRIVACY_URL} target="_blank" rel="noopener">
               Spotify&#39;s privacy policy
             </Link>{" "}

@@ -21,6 +21,7 @@
       "parkingLink": { "label": "Or get a ride.", "url": "/ellie/faqs?open=ride" }
     },
     {
+      "id": "ceremony",
       "main": true,
       "title": "Ceremony",
       "icon": "rings",
@@ -74,14 +75,15 @@
     { "heading": "Travel", "icon": "travel" },
     {
       "title": "Example question?",
-      "details": "Example answer.",
+      "details": "Example answer about the [ceremony](/ellie/schedule?open=ceremony).",
       "link": { "label": "See the schedule", "url": "/ellie/schedule" }
     },
     { "heading": "Getting around", "icon": "car" },
     {
       "title": "Where do I park?",
       "address": "123 Example Street, City, State",
-      "details": "Example answer."
+      "details": "Example answer.",
+      "privateVersion": { "details": "The answer for guests who log in with the private password." }
     },
     {
       "id": "ride",

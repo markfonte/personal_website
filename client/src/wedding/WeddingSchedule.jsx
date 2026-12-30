@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useOutletContext } from "react-router";
+import { useOutletContext, useSearchParams } from "react-router";
 import { Chip, Typography, createSvgIcon } from "@mui/material";
 import {
   AccessTimeOutlined,
@@ -19,7 +19,7 @@ import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { fitLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
-import { countdown, formatDate, isUpcoming } from "./schedule.js";
+import { countdown, formatDate, openingEvent } from "./schedule.js";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
 const RingsIcon = createSvgIcon(
@@ -140,9 +140,8 @@ EventCard.propTypes = {
 
 export default function WeddingSchedule() {
   const { content } = useOutletContext();
+  const [params] = useSearchParams();
   const events = Array.isArray(content.schedule) ? content.schedule : [];
-  // Opens on the next event, or the first one once they're all over.
-  const next = Math.max(events.findIndex(isUpcoming), 0);
   const labelSize = (variant) => ({ typography }) => ({
     fontSize: fitLabel(typography[variant].fontSize, events.length),
   });
@@ -153,7 +152,7 @@ export default function WeddingSchedule() {
           id="schedule"
           label="Events"
           items={events}
-          start={next}
+          start={openingEvent(events, params.get("open"))}
           line
           renderStop={(event) => <EventStop icon={event.icon} />}
           renderLabel={(event) => (

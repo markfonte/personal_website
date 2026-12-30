@@ -25,6 +25,10 @@ fs.writeFileSync(contentFile, JSON.stringify({
     { title: 'Party' },
     { title: 'Wedding', main: true },
   ],
+  faqs: [
+    { title: 'When?', details: 'Friday', privateVersion: { details: 'Thursday' } },
+    { title: 'Where?', details: 'Here' },
+  ],
 }));
 fs.writeFileSync(guestsFile, JSON.stringify([
   {
@@ -188,6 +192,34 @@ test('only the private password shows private entries', async () => {
     assert.equal((await logIn('test-admin-password')).status, 401);
   } finally {
     process.env.WEDDING_PRIVATE_PASSWORD = saved;
+  }
+});
+
+test('only the private password shows the private version of an entry', async () => {
+  const logIn = (password) => call('POST', '/login', { body: { password }, ip: '198.51.100.23' });
+  const where = { title: 'Where?', details: 'Here' };
+  for (const [password, details] of [['test-password', 'Friday'], ['test-private-password', 'Thursday']]) {
+    const res = await logIn(password);
+    const expected = [{ title: 'When?', details }, where];
+    assert.deepEqual(res.json.faqs, expected);
+    assert.deepEqual((await call('GET', '/content', { cookie: res.setCookie.split(';')[0] })).json.faqs, expected);
+  }
+});
+
+test('what a guest last looked at is kept for a year, where the page can read it', async () => {
+  const cookie = await login();
+  const res = await call('POST', '/seen', { body: { page: 'places-0', item: 'Café; & Bar' }, cookie });
+  assert.equal(res.status, 200);
+  assert.match(res.setCookie, /^wedding_seen_places-0=Caf%C3%A9%3B%20%26%20Bar; Max-Age=31536000; Path=\/;/);
+  assert.doesNotMatch(res.setCookie, /HttpOnly/i);
+
+  assert.equal((await call('POST', '/seen', { body: { page: 'faqs', item: 'Travel' } })).status, 401);
+  for (const body of [
+    {}, { page: 'faqs' }, { item: 'Travel' }, { page: 'faqs', item: '' }, { page: 'faqs', item: 7 },
+    { page: 'faqs', item: 'x'.repeat(201) }, { page: 'a=b; c', item: 'Travel' }, { page: ['faqs'], item: 'Travel' },
+  ]) {
+    const refused = await call('POST', '/seen', { body, cookie });
+    assert.deepEqual([refused.status, refused.setCookie], [400, null], JSON.stringify(body));
   }
 });
 

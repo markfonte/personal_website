@@ -13,10 +13,11 @@ import {
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries } from "./groups.js";
 import { Rose } from "./Ornament.jsx";
-import PageButton from "./PageButton.jsx";
+import PageButton, { PageLink } from "./PageButton.jsx";
 import { linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
+import { splitLinks } from "./textLinks.js";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
 const icons = {
@@ -38,18 +39,18 @@ const styles = {
     // The built-in line disappears between two open questions.
     "&::before": { display: "none" },
     "& + &": { borderTop: 1, borderColor: "divider" },
-    "&& .Mui-focusVisible": {
-      borderRadius: "12px",
-      backgroundColor: "transparent",
-      outline: "2px solid",
-      outlineOffset: "-4px",
-    },
     // App.css centers the accordions on the main site's cards.
     "&& .MuiAccordionSummary-root": {
       gap: "12px",
       minHeight: "56px",
       padding: "12px 16px",
       scrollMarginTop: "10vh",
+      "&.Mui-focusVisible": {
+        borderRadius: "12px",
+        backgroundColor: "transparent",
+        outline: "2px solid",
+        outlineOffset: "-4px",
+      },
     },
     "&& .MuiAccordionSummary-content": { justifyContent: "flex-start", textAlign: "left" },
     "&& .MuiAccordionSummary-expandIconWrapper": { position: "static", color: "secondary.main" },
@@ -99,7 +100,11 @@ function Question({ question: { title, details, app, address, link }, open }) {
         <Typography component="span" variant="h6" sx={styles.title}>{title}</Typography>
       </AccordionSummary>
       <AccordionDetails sx={styles.answer}>
-        <Typography sx={styles.text}>{details}</Typography>
+        <Typography sx={styles.text}>
+          {splitLinks(details).map(({ text, url }, index) => (
+            url ? <PageLink key={index} to={url}>{text}</PageLink> : text
+          ))}
+        </Typography>
         {app ? <Box sx={styles.app}><AppListing app={app} /></Box> : null}
         {address || link ? (
           <Box sx={styles.buttons}>
@@ -137,6 +142,7 @@ export default function WeddingFaqs() {
     Icon: icons[icon],
     questions: entries,
   }));
+  const linked = topics.findIndex((topic) => topic.questions.some(isOpen));
   return (
     <WeddingPage title="FAQs">
       {topics.length > 0 ? (
@@ -144,7 +150,7 @@ export default function WeddingFaqs() {
           id="faqs"
           label="Topics"
           items={topics}
-          start={Math.max(topics.findIndex((topic) => topic.questions.some(isOpen)), 0)}
+          start={linked < 0 ? undefined : linked}
           renderStop={({ Icon }) => Icon ? <Icon fontSize="inherit" /> : <Rose size={28} />}
           renderLabel={(topic) => (
             <Typography component="span" variant="body2" sx={stopLabel(topics.length)}>{topic.title}</Typography>

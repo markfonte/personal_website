@@ -3,6 +3,7 @@ import { Box, Button, Fade, Typography } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
 import { WeddingPage } from "./Wedding.jsx";
 import { weddingPhotoUrl } from "./api.js";
+import { lastSeen, saveSeen } from "./seen.js";
 
 // Kept on the server with the other wedding photos, out of the public repo.
 const noGiftsPhoto = weddingPhotoUrl("no-gifts.webp");
@@ -30,29 +31,38 @@ const styles = {
 };
 
 export default function WeddingRegistry() {
-  const [revealed, setRevealed] = useState(false);
+  // The joke only works once, so a guest who comes back goes straight to the message.
+  const [seen] = useState(() => Boolean(lastSeen("registry")));
+  const [revealed, setRevealed] = useState(seen);
   const revealRef = useRef(null);
 
   useEffect(() => {
     if (revealed) {
-      revealRef.current.focus();
+      revealRef.current?.focus();
     }
   }, [revealed]);
+
+  const reveal = () => {
+    setRevealed(true);
+    saveSeen("registry", "revealed");
+  };
 
   return (
     <WeddingPage title="Registry">
       <Box sx={styles.page}>
         {revealed ? (
           <>
-            <Fade in timeout={FADE_MS}>
-              <Typography ref={revealRef} tabIndex={-1} variant="h2" component="h3" color="secondary" sx={styles.reveal}>
-                Just kidding!
-              </Typography>
-            </Fade>
+            {seen ? null : (
+              <Fade in timeout={FADE_MS}>
+                <Typography ref={revealRef} tabIndex={-1} variant="h2" component="h3" color="secondary" sx={styles.reveal}>
+                  Just kidding!
+                </Typography>
+              </Fade>
+            )}
             <Typography variant="body1">
               There&#39;s no registry. Your presence is the best present we could ask for.
             </Typography>
-            <Fade in timeout={FADE_MS} style={{ transitionDelay: "3s" }}>
+            <Fade in appear={!seen} timeout={FADE_MS} style={{ transitionDelay: "3s" }}>
               <Box sx={styles.page}>
                 <Typography variant="body1">
                   <em>Seriously... no gifts.</em>
@@ -73,7 +83,7 @@ export default function WeddingRegistry() {
             variant="contained"
             color="secondary"
             startIcon={<CardGiftcard />}
-            onClick={() => setRevealed(true)}
+            onClick={reveal}
           >
             View our registry
           </Button>

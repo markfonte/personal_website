@@ -1,10 +1,10 @@
 import PropTypes from "prop-types";
-import { Link as RouterLink } from "react-router";
 import { Box, Button, Link, Typography } from "@mui/material";
 import { DirectionsOutlined } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
 import { weddingPhotoUrl } from "./api.js";
 import { Rose } from "./Ornament.jsx";
+import { PageLink } from "./PageButton.jsx";
 
 const styles = {
   card: {
@@ -103,7 +103,7 @@ export function CardRow({ Icon, link, children }) {
       {typeof children === "string" ? (
         <Typography sx={styles.lines}>
           {children}
-          {link ? <> <Link component={RouterLink} color="secondary" to={link.url}>{link.label}</Link></> : null}
+          {link ? <> <PageLink to={link.url}>{link.label}</PageLink></> : null}
         </Typography>
       ) : <div>{children}</div>}
     </Box>

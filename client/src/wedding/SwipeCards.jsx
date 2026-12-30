@@ -1,7 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Tab, Tabs } from "@mui/material";
+import { lastSeen, saveSeen } from "./seen.js";
 import { Stop, StopRow, stopButton } from "./Stops.jsx";
+
+// Long enough to slide past a card without saving it.
+const SETTLE_MS = 300;
 
 const styles = {
   tab: {
@@ -41,17 +45,36 @@ const styles = {
 };
 
 // A row of round stops above a row of cards. Picking a stop slides to its card, and swiping the cards moves the stops.
-export default function SwipeCards({ id, label, items, start = 0, stopSize = 48, line = false, renderStop, renderLabel, renderCard }) {
-  const [selected, setSelected] = useState(start);
+// Without a start, it opens on the card this browser showed last.
+export default function SwipeCards({ id, label, items, start, stopSize = 48, line = false, renderStop, renderLabel, renderCard }) {
+  const [firstShown] = useState(() => start ?? Math.max(items.findIndex((item) => item.title === lastSeen(id)), 0));
+  const [selected, setSelected] = useState(firstShown);
   const cards = useRef(null);
-  const firstShown = useRef(start);
   const last = items.length - 1;
+  const { title } = items[selected];
+  // Opening on its own choice isn't worth saving, but following a link to a card is.
+  const savedTitle = useRef(start === undefined ? title : null);
 
   const scrollToCard = (index, behavior) => {
     cards.current.scrollTo({ left: cards.current.children[index].offsetLeft, behavior });
   };
 
-  useLayoutEffect(() => scrollToCard(firstShown.current, "instant"), []);
+  useLayoutEffect(() => scrollToCard(firstShown, "instant"), [firstShown]);
+
+  useEffect(() => {
+    if (title === savedTitle.current) {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      savedTitle.current = title;
+      saveSeen(id, title);
+      if (selected !== firstShown) {
+        // Drops a link's ?open=, so reloading or going back doesn't return to its card.
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [id, title, selected, firstShown]);
 
   useLayoutEffect(() => {
     const card = cards.current.children[selected];

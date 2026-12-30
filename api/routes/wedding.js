@@ -17,6 +17,8 @@ const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const CONTENT_FILE = process.env.WEDDING_CONTENT_FILE || path.join(__dirname, '..', 'wedding_content.json');
 const PHOTOS_DIR = process.env.WEDDING_PHOTOS_DIR || path.join(__dirname, '..', 'wedding_photos');
+const SEEN_PAGE = /^[a-z0-9-]{1,30}$/;
+const SEEN_ITEM_MAX = 200;
 const PHOTO_FILE = /^[\w-]+\.(jpe?g|png|webp|gif)$/i;
 const loginAttempts = new Map();
 
@@ -65,11 +67,11 @@ function readContent() {
 
 function guestContent(showPrivate) {
   const content = readContent();
-  if (!showPrivate) {
-    for (const [key, value] of Object.entries(content)) {
-      if (Array.isArray(value)) {
-        content[key] = value.filter((entry) => !entry.private);
-      }
+  for (const [key, value] of Object.entries(content)) {
+    if (Array.isArray(value)) {
+      content[key] = value
+        .filter((entry) => showPrivate || !entry.private)
+        .map(({ privateVersion, ...entry }) => (showPrivate ? { ...entry, ...privateVersion } : entry));
     }
   }
   return content;
@@ -256,6 +258,22 @@ router.post('/login', function (req, res) {
 router.post('/logout', function (req, res) {
   res.clearCookie(COOKIE_NAME, cookieOptions(req));
   res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  res.json({ ok: true });
+});
+
+// Remembers what a guest last looked at on a page.
+router.post('/seen', requireAuth, function (req, res) {
+  const { page, item } = req.body || {};
+  if (typeof page !== 'string' || !SEEN_PAGE.test(page)
+    || typeof item !== 'string' || !item || item.length > SEEN_ITEM_MAX) {
+    return res.status(400).json({ ok: false });
+  }
+  res.cookie('wedding_seen_' + page, item, {
+    ...cookieOptions(req),
+    // The page reads this one.
+    httpOnly: false,
+    maxAge: YEAR_MS,
+  });
   res.json({ ok: true });
 });
 
