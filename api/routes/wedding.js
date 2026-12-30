@@ -11,7 +11,6 @@ const ADMIN_COOKIE_NAME = 'wedding_admin';
 const GUEST_COOKIE_NAME = 'wedding_guest';
 const SONG_QUERY_MAX = 200;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
-const ADMIN_MS = 30 * 24 * 60 * 60 * 1000;
 const GUEST_MS = 120 * 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
@@ -88,7 +87,7 @@ function rememberedGuest(guestId, visibleEvents) {
 function contentResponse(req, showPrivate) {
   const content = guestContent(showPrivate);
   const guest = rememberedGuest(readCookie(req, GUEST_COOKIE_NAME), eventIds(content));
-  return { ok: true, ...content, rsvpOpen: rsvp.isOpen(), guest };
+  return { ok: true, ...content, rsvpOpen: rsvp.isOpen(), guest, admin: isAdmin(req) };
 }
 
 // The schedule events the RSVP asks about. The "main" one is the wedding itself, so its answer is whether
@@ -209,6 +208,10 @@ function requireCookie(cookieName, getPasswords) {
   };
 }
 
+function isAdmin(req) {
+  return isLoggedIn(req, ADMIN_COOKIE_NAME, [getAdminPassword()]);
+}
+
 function seesPrivate(req) {
   return isLoggedIn(req, COOKIE_NAME, [getPrivatePassword()]);
 }
@@ -259,6 +262,7 @@ router.post('/login', function (req, res) {
 router.post('/logout', function (req, res) {
   res.clearCookie(COOKIE_NAME, cookieOptions(req));
   res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  res.clearCookie(ADMIN_COOKIE_NAME, adminCookieOptions(req));
   res.json({ ok: true });
 });
 
@@ -282,16 +286,11 @@ router.post('/admin/login', function (req, res) {
   if (!checkPassword(req, res, [getAdminPassword()], 'admin')) {
     return;
   }
-  res.cookie(ADMIN_COOKIE_NAME, signToken(getAdminPassword(), Date.now() + ADMIN_MS), {
+  res.cookie(ADMIN_COOKIE_NAME, signToken(getAdminPassword(), Date.now() + YEAR_MS), {
     ...adminCookieOptions(req),
-    maxAge: ADMIN_MS,
+    maxAge: YEAR_MS,
   });
   res.json(adminResponse());
-});
-
-router.post('/admin/logout', function (req, res) {
-  res.clearCookie(ADMIN_COOKIE_NAME, adminCookieOptions(req));
-  res.json({ ok: true });
 });
 
 router.get('/admin/rsvps', requireAdmin, function (req, res) {

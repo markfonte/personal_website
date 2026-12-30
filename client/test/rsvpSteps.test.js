@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { askedEvents } from "../src/wedding/rsvpEvents.js";
+import { askedEvents, hasReplied } from "../src/wedding/rsvpEvents.js";
 import { changesIn, draftToOpen, fittingStep, formFor, hasChanges, stepsToWalk } from "../src/wedding/rsvpSteps.js";
 
 const schedule = [
@@ -34,6 +34,16 @@ const savedParty = partyWith([true, true], [false, false]);
 test("the RSVP asks about events with their own answer and the wedding itself, in order", () => {
   assert.deepEqual(eventsFor(newParty).map((event) => event.step), ["event-drinks", "guests"]);
   assert.deepEqual(askedEvents({}, newParty).map((event) => event.title), ["The Wedding"]);
+});
+
+test("a party has replied once every guest has answered every event they were asked about", () => {
+  const replied = (...answers) => hasReplied({ schedule }, partyWith(...answers));
+  assert.equal(replied([null, null], [null, null]), false);
+  assert.equal(replied([true, true], [null, null]), false);
+  assert.equal(replied([true, true], [true, null]), false);
+  assert.equal(replied([true, true], [false, false]), true);
+  // Nobody here was asked about the drinks.
+  assert.equal(hasReplied({ schedule }, { guests: [{ attending: true, events: {} }] }), true);
 });
 
 test("a new RSVP walks through every step, and skips the details when nobody is coming", () => {

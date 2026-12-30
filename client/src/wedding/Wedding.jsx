@@ -30,7 +30,7 @@ import PageButton from "./PageButton.jsx";
 import PhotoWall from "./PhotoWall.jsx";
 import { shuffled } from "./photoColumns.js";
 import { forgetDraft, loadDraft } from "./rsvpDraft.js";
-import { askedEvents, isAnswered } from "./rsvpEvents.js";
+import { hasReplied } from "./rsvpEvents.js";
 import { draftToOpen } from "./rsvpSteps.js";
 import { isUpcoming, privateEvents } from "./schedule.js";
 import { joinLastWords } from "./textLinks.js";
@@ -195,15 +195,10 @@ Greeting.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-// Whether the RSVP page would open the guest's own finished RSVP.
-function hasOwnRsvp(content, guest) {
-  if (!guest) {
-    return false;
-  }
-  const { party } = guest;
+// The RSVP page can open one that was started for someone else instead.
+function opensOwnRsvp(guest) {
   const draft = draftToOpen(loadDraft(), guest);
-  return askedEvents(content, party).every((event) => isAnswered(event, party.guests))
-    && (!draft || draft.form.party.id === party.id);
+  return !draft || draft.form.party.id === guest.party.id;
 }
 
 function homePhotos(photos) {
@@ -225,6 +220,7 @@ function WeddingHome() {
   const home = content.home || {};
   const events = privateEvents(content);
   const upcoming = events.filter(isUpcoming);
+  const replied = guest ? hasReplied(content, guest.party) : false;
   // A new order each time, so guests who come back see different photos first.
   const [photos] = useState(() => shuffled(homePhotos(content.photos)));
   usePageTitle();
@@ -257,10 +253,10 @@ function WeddingHome() {
           ) : null}
           {content.rsvpOpen ? (
             <PageButton to="/ellie/rsvp" variant="contained">
-              {hasOwnRsvp(content, guest) ? "Your RSVP" : "RSVP"}
+              {replied && opensOwnRsvp(guest) ? "Your RSVP" : "RSVP"}
             </PageButton>
           ) : null}
-          {upcoming.length > 0 ? (
+          {upcoming.length > 0 && !replied ? (
             <Box sx={styles.invitation}>
               <Typography>You&#39;re also invited to our</Typography>
               <Box sx={styles.invitedTo}>
@@ -386,7 +382,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     setContent(data);
     setGuest(data.guest);
     setStatus("authed");
-    onAuthenticated();
+    onAuthenticated(data);
   }, [onAuthenticated]);
 
   useEffect(() => {

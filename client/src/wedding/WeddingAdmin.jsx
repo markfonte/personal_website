@@ -1,4 +1,4 @@
-import { Activity, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Box,
@@ -347,20 +347,23 @@ function mainEventFirst(events) {
   return [...all.filter((event) => event.main), ...all.filter((event) => !event.main)];
 }
 
-export default function WeddingAdmin() {
+export default function WeddingAdmin({ onAuthenticated }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [parties, setParties] = useState(null);
   const [events, setEvents] = useState([]);
 
+  const enter = useCallback((data) => {
+    setParties(data.parties);
+    setEvents(mainEventFirst(data.events));
+    setStatus("authed");
+    onAuthenticated();
+  }, [onAuthenticated]);
+
   useEffect(() => {
     const abortController = new window.AbortController();
     weddingLoad("admin/rsvps", abortController.signal)
-      .then((data) => {
-        setParties(data.parties);
-        setEvents(mainEventFirst(data.events));
-        setStatus("authed");
-      })
+      .then(enter)
       .catch((err) => {
         if (err.name === "AbortError") {
           return;
@@ -370,17 +373,13 @@ export default function WeddingAdmin() {
       });
 
     return () => abortController.abort();
-  }, []);
+  }, [enter]);
 
   const handleLogin = (password) => {
     setError("");
     setStatus("submitting");
     weddingLogin("admin/login", password)
-      .then((data) => {
-        setParties(data.parties);
-        setEvents(mainEventFirst(data.events));
-        setStatus("authed");
-      })
+      .then(enter)
       .catch((err) => {
         setError(loginErrorMessage(err));
         setStatus("login");
@@ -410,3 +409,7 @@ export default function WeddingAdmin() {
     </WeddingPage>
   );
 }
+
+WeddingAdmin.propTypes = {
+  onAuthenticated: PropTypes.func.isRequired,
+};

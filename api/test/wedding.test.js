@@ -231,11 +231,27 @@ test('a malformed cookie counts as logged out', async () => {
   assert.equal(res.status, 401);
 });
 
-test('logging out clears the guest cookie', async () => {
-  const res = await call('POST', '/logout', { cookie: await login() });
+test('logging out ends the guest and admin logins and forgets the guest', async () => {
+  const res = await call('POST', '/logout', { cookie: `${await login()}; ${await adminLogin()}` });
   assert.equal(res.status, 200);
-  assert.match(res.setCookie, /^wedding_auth=;.*Expires=Thu, 01 Jan 1970/);
-  assert.match(res.setCookie, /wedding_guest=;.*Expires=Thu, 01 Jan 1970/);
+  const cleared = res.headers.getSetCookie();
+  assert.deepEqual(cleared.map((cookie) => cookie.split('=')[0]), ['wedding_auth', 'wedding_guest', 'wedding_admin']);
+  for (const cookie of cleared) {
+    assert.match(cookie, /^\w+=;.*Expires=Thu, 01 Jan 1970/);
+  }
+});
+
+test('the wedding pages know who is logged in as an admin, and a guest login cannot pass as one', async () => {
+  const guestCookie = await login();
+  const adminCookie = await adminLogin();
+  const isAdmin = async (cookie) => (await call('GET', '/content', { cookie })).json.admin;
+  assert.equal(await isAdmin(guestCookie), false);
+  assert.equal(await isAdmin(`${guestCookie}; ${guestCookie.replace('wedding_auth', 'wedding_admin')}`), false);
+  assert.equal(await isAdmin(`${guestCookie}; ${adminCookie}`), true);
+
+  const body = { password: 'test-password' };
+  assert.equal((await call('POST', '/login', { body, ip: '198.51.100.1' })).json.admin, false);
+  assert.equal((await call('POST', '/login', { body, cookie: adminCookie, ip: '198.51.100.1' })).json.admin, true);
 });
 
 test('login lockout only applies to the client that failed', async () => {
@@ -634,7 +650,7 @@ test('the admin list needs the admin password, and nothing a guest has opens it'
 
   const res = await call('POST', '/admin/login', { body: { password: 'test-admin-password' }, ip: '198.51.100.9' });
   assert.equal(res.status, 200);
-  assert.match(res.setCookie, /^wedding_admin=.*SameSite=Strict/);
+  assert.match(res.setCookie, /^wedding_admin=.*Max-Age=31536000;.*SameSite=Strict/);
   assert.equal(res.json.parties.length, 7);
   const adminCookie = res.setCookie.split(';')[0];
   assert.equal((await call('GET', '/admin/rsvps', { cookie: adminCookie })).status, 200);
@@ -690,12 +706,6 @@ test('admin and guest logins are locked out separately', async () => {
   assert.equal(locked.status, 429);
   const guest = await call('POST', '/login', { body: { password: 'test-password' }, ip: '203.0.113.9' });
   assert.equal(guest.status, 200);
-});
-
-test('logging out of the admin list clears its cookie', async () => {
-  const res = await call('POST', '/admin/logout', { cookie: await adminLogin() });
-  assert.equal(res.status, 200);
-  assert.match(res.setCookie, /^wedding_admin=;.*Expires=Thu, 01 Jan 1970/);
 });
 
 test('a guest the list knows only by a first name cannot be found yet', async () => {

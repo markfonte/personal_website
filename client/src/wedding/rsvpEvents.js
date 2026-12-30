@@ -32,6 +32,11 @@ export function isAnswered(event, everyone) {
   return everyone.every((answers) => answerTo(event, answers) !== null);
 }
 
+// Whether a party has answered everything the RSVP asks them.
+export function hasReplied(content, party) {
+  return askedEvents(content, party).every((event) => isAnswered(event, party.guests));
+}
+
 export function isAnyoneComing(events, everyone) {
   return events.some((event) => everyone.some((answers) => answerTo(event, answers)));
 }
