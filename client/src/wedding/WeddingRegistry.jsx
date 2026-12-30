@@ -43,7 +43,7 @@ export default function WeddingRegistry() {
         {revealed ? (
           <>
             <Zoom in>
-              <Typography ref={revealRef} tabIndex={-1} variant="h2" color="secondary" sx={styles.reveal}>
+              <Typography ref={revealRef} tabIndex={-1} variant="h2" component="h3" color="secondary" sx={styles.reveal}>
                 Just kidding!
               </Typography>
             </Zoom>

@@ -1,14 +1,8 @@
 import { createTheme } from "@mui/material/styles";
-import { keyframes } from "@emotion/react";
 import "@fontsource/jost/300.css";
 import "@fontsource/jost/400.css";
 import "@fontsource/jost/400-italic.css";
 import "@fontsource/jost/500.css";
-
-const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
-`;
 
 // Rose, for Ellie Rose, with a matching evening version for dark mode.
 const palettes = {
@@ -64,8 +58,6 @@ function buildTheme(mode) {
             backgroundImage: "none",
             border: `1px solid ${colors.border}`,
             borderRadius: 6,
-            animation: `${fadeUp} 0.6s ease-out both`,
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           },
         },
       },

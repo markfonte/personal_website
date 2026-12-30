@@ -306,7 +306,7 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
 
   return (
     <Box ref={pickerRef} tabIndex={-1} role="group" aria-labelledby="song-requests" sx={styles.picker}>
-      <Typography variant="h6" id="song-requests">
+      <Typography variant="h6" component="h3" id="song-requests">
         Song requests (optional)
       </Typography>
       <Autocomplete

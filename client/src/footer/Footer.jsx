@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "../App.css";
 import reactLogo from "../static/logos/react_logo.svg";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";
@@ -172,28 +172,27 @@ export default function Footer({ isDarkTheme }) {
   const { pathname } = useLocation();
   const wedding = isWeddingPath(pathname);
   const [apiResponse, setApiResponse] = useState(true);
-  const [serverCrashed, setServerCrashed] = useState(false);
+  const serverCrashed = useRef(false);
 
   const checkForAPIHeartbeat = () => {
     const apiUrl = import.meta.env.VITE_API_URL + "api_heartbeat";
     fetch(apiUrl, { method: "HEAD" })
       .then((res) => {
         if (res.status === 200) {
-          let triggerReload = false;
-          if (serverCrashed) {
-            triggerReload = true; // back online! reload the page
+          // back online! reload the page, but never wipe a half-filled wedding RSVP
+          if (serverCrashed.current && !isWeddingPath(window.location.pathname)) {
+            window.location.reload();
           }
           setApiResponse(true);
-          setServerCrashed(false);
-          if (triggerReload) window.location.reload();
+          serverCrashed.current = false;
         } else {
           setApiResponse(false);
-          setServerCrashed(true);
+          serverCrashed.current = true;
         }
       })
       .catch((err) => {
         setApiResponse(false);
-        setServerCrashed(true);
+        serverCrashed.current = true;
         if (err.name === "AbortError" || err.name === "TypeError") {
           return;
         }

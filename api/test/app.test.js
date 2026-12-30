@@ -76,3 +76,15 @@ test('likes without a page are rejected instead of hanging', async () => {
     assert.deepEqual(await res.json(), { ok: false });
   }
 });
+
+test('only local development pages can call the API from another address', async () => {
+  const allowed = async (origin) => {
+    const res = await fetch(base + '/api_heartbeat', { headers: { Origin: origin } });
+    return res.headers.get('access-control-allow-origin');
+  };
+  assert.equal(await allowed('http://localhost:3000'), 'http://localhost:3000');
+  assert.equal(await allowed('http://localhost:3100'), 'http://localhost:3100');
+  for (const origin of ['https://example.com', 'https://other.fonte.com', 'http://localhost.example.com', 'https://example.com/http://localhost:3000']) {
+    assert.equal(await allowed(origin), null, origin);
+  }
+});

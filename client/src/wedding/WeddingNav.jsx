@@ -1,17 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { Box, Tab, Tabs } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-
-export const weddingPages = [
-  { name: "Home", path: "/ellie" },
-  { name: "Schedule", path: "/ellie/schedule", segment: "schedule" },
-  { name: "Hotels", path: "/ellie/hotels", segment: "hotels" },
-  { name: "Photos", path: "/ellie/photos", segment: "photos" },
-  { name: "Things To Do", path: "/ellie/things-to-do", segment: "things-to-do" },
-  { name: "FAQs", path: "/ellie/faqs", segment: "faqs" },
-  { name: "RSVP", path: "/ellie/rsvp", segment: "rsvp" },
-  { name: "Registry", path: "/ellie/registry", segment: "registry" },
-];
+import { weddingPages } from "./pages.js";
 
 const styles = {
   nav: {
@@ -33,7 +23,8 @@ const styles = {
 export default function WeddingNav() {
   const theme = useTheme();
   const { pathname } = useLocation();
-  const current = weddingPages.findIndex((page) => page.path === pathname);
+  // Nginx adds a slash to the end of an address opened directly.
+  const current = weddingPages.findIndex((page) => page.path === pathname.replace(/\/$/, ""));
   const value = current === -1 ? false : current;
 
   return (

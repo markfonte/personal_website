@@ -10,6 +10,10 @@
   <link rel="preconnect" href="https://www.google-analytics.com">
   <script async defer src="https://www.googletagmanager.com/gtag/js?id=G-PC7YCSEE0J"></script>
   <script async defer>
+    // Wedding pages are private and start from ellie.html. This covers mistyped ones, which start here.
+    Object.defineProperty(window, 'ga-disable-G-PC7YCSEE0J', {
+      get: () => /^\/(ellie|wedding)(\/|$)/.test(window.location.pathname),
+    });
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());

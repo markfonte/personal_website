@@ -13,7 +13,7 @@ const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
 import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
-import { LightMode, DarkMode, Home, Computer, Call, Wc, ArrowBack } from '@mui/icons-material';
+import { LightMode, DarkMode, Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
 import {
   Typography,
   Tabs,
@@ -25,6 +25,7 @@ import {
   Snackbar,
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
+import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
 import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
@@ -37,6 +38,7 @@ const baseRoutes = [
   { name: 'Contact', path: '/contact', icon: <Call /> },
 ];
 
+// Opening the wedding pages is a full page load, so Google Analytics stays with the main site.
 const weddingRoute = { name: 'Wedding', path: '/ellie', icon: <Wc /> };
 
 function navIndex(pathname, routes) {
@@ -68,6 +70,7 @@ function PrimaryNav({ showWedding, theme }) {
             <Tab
               component={Link}
               to={route.path}
+              reloadDocument={isWeddingPath(route.path)}
               label={route.name}
               sx={{
                 '&.Mui-selected': {
@@ -87,7 +90,7 @@ function PrimaryNav({ showWedding, theme }) {
 function SiteTitle() {
   const { pathname } = useLocation();
   return (
-    <Typography sx={styles.mainTitle} variant="h3">
+    <Typography sx={styles.mainTitle} variant="h3" component="h1">
       {isWeddingPath(pathname) ? 'Ellie & Mark' : 'Mark Fonte'}
     </Typography>
   );
@@ -113,18 +116,23 @@ ProfilePicture.propTypes = {
   onClick: PropTypes.func.isRequired,
 };
 
-function TopLeftControls({ isDarkTheme, onToggleTheme }) {
+function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, onWeddingLogout }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [logoutFailed, setLogoutFailed] = useState(false);
+  // The admin page has its own password, so leaving it logs out of that one only.
   const onAdmin = pathname.startsWith('/ellie/admin');
-  const cornerLabel = onAdmin ? 'Back to wedding website' : "Back to Mark's site";
+  const canLogOut = onAdmin || (weddingLoggedIn && isWeddingPath(pathname));
+  const cornerLabel = onAdmin ? 'Back to wedding website' : 'Log out';
 
-  const leaveAdmin = () => {
-    weddingPost('admin/logout', {})
+  const logOut = () => {
+    weddingPost(onAdmin ? 'admin/logout' : 'logout', {})
       .then((response) => {
         if (!response.ok) {
           throw new Error('failed');
+        }
+        if (!onAdmin) {
+          onWeddingLogout();
         }
         navigate('/ellie');
       })
@@ -138,14 +146,10 @@ function TopLeftControls({ isDarkTheme, onToggleTheme }) {
           {isDarkTheme ? <LightMode /> : <DarkMode />}
         </IconButton>
       </Tooltip>
-      {isWeddingPath(pathname) ? (
+      {canLogOut ? (
         <Tooltip title={cornerLabel} arrow>
-          <IconButton
-            onClick={onAdmin ? leaveAdmin : () => navigate('/')}
-            aria-label={cornerLabel}
-            sx={styles.cornerButton}
-          >
-            <ArrowBack />
+          <IconButton onClick={logOut} aria-label={cornerLabel} sx={styles.cornerButton}>
+            <Logout />
           </IconButton>
         </Tooltip>
       ) : null}
@@ -162,6 +166,8 @@ function TopLeftControls({ isDarkTheme, onToggleTheme }) {
 TopLeftControls.propTypes = {
   isDarkTheme: PropTypes.bool.isRequired,
   onToggleTheme: PropTypes.func.isRequired,
+  weddingLoggedIn: PropTypes.bool.isRequired,
+  onWeddingLogout: PropTypes.func.isRequired,
 };
 
 PrimaryNav.propTypes = {
@@ -309,6 +315,7 @@ export default function App() {
   const [theme, setTheme] = useState(lightTheme);
   const [rainbow, setRainbow] = useState(false);
   const [showWedding, setShowWedding] = useState(false);
+  const [weddingSession, setWeddingSession] = useState(0);
   const [logoSpinning, setLogoSpinning] = useState(false);
 
   const toggleTheme = () => {
@@ -328,6 +335,12 @@ export default function App() {
   const revealWeddingNav = useCallback(() => {
     setShowWedding(true);
   }, []);
+
+  // A new key makes the wedding pages start over, forgetting everything the guest loaded.
+  const forgetWeddingLogin = () => {
+    setShowWedding(false);
+    setWeddingSession(weddingSession + 1);
+  };
 
   useEffect(() => {
     const abortController = new window.AbortController();
@@ -377,35 +390,39 @@ export default function App() {
             <TopLeftControls
               isDarkTheme={theme === darkTheme}
               onToggleTheme={toggleTheme}
+              weddingLoggedIn={showWedding}
+              onWeddingLogout={forgetWeddingLogin}
             />
             <ProfilePicture spinning={logoSpinning} onClick={profilePictureClicked} />
             <SiteTitle />
             <PrimaryNav showWedding={showWedding} theme={theme} />
 
-            <Routes>
-              <Route path="/" element={<HomePage isDarkTheme={theme === darkTheme} />} />
-              <Route path="home" element={<HomePage isDarkTheme={theme === darkTheme} />} />
-              <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
-              <Route path="contact" element={<ContactPage />} />
-              <Route path="blog" element={<Blog />} />
-              <Route path="wedding" element={<Navigate to="/ellie" replace />} />
-              <Route
-                path="ellie/admin"
-                element={
-                  <Suspense fallback={<WeddingLoading />}>
-                    <WeddingAdmin />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="ellie/*"
-                element={
-                  <Suspense fallback={<WeddingLoading />}>
-                    <Wedding onAuthenticated={revealWeddingNav} />
-                  </Suspense>
-                }
-              />
-            </Routes>
+            <PageErrorBoundary>
+              <Routes>
+                <Route path="/" element={<HomePage isDarkTheme={theme === darkTheme} />} />
+                <Route path="home" element={<HomePage isDarkTheme={theme === darkTheme} />} />
+                <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
+                <Route path="contact" element={<ContactPage />} />
+                <Route path="blog" element={<Blog />} />
+                <Route path="wedding" element={<Navigate to="/ellie" replace />} />
+                <Route
+                  path="ellie/admin"
+                  element={
+                    <Suspense fallback={<WeddingLoading />}>
+                      <WeddingAdmin />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="ellie/*"
+                  element={
+                    <Suspense fallback={<WeddingLoading />}>
+                      <Wedding key={weddingSession} onAuthenticated={revealWeddingNav} />
+                    </Suspense>
+                  }
+                />
+              </Routes>
+            </PageErrorBoundary>
             <ScrollToTop />
             <Footer isDarkTheme={theme === darkTheme} />
           </Box>

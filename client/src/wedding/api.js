@@ -2,7 +2,7 @@
 export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20 };
 
 export function isWeddingPath(pathname) {
-  return pathname === "/wedding" || pathname === "/ellie" || pathname.startsWith("/ellie/");
+  return /^\/(ellie|wedding)(\/|$)/.test(pathname);
 }
 
 export function weddingRequest(path, options = {}) {

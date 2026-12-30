@@ -73,7 +73,7 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
   const headingId = "rsvp-guest-" + guest.id;
   return (
     <Box sx={styles.guest}>
-      <Typography variant="h6" id={headingId}>
+      <Typography variant="h6" component="h3" id={headingId}>
         {guest.plusOne || !guest.name ? "Your guest" : guest.name}
       </Typography>
       <RadioGroup

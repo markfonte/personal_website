@@ -147,6 +147,12 @@ test('a malformed cookie counts as logged out', async () => {
   assert.equal(res.status, 401);
 });
 
+test('logging out clears the guest cookie', async () => {
+  const res = await call('POST', '/logout', { cookie: await login() });
+  assert.equal(res.status, 200);
+  assert.match(res.setCookie, /^wedding_auth=;.*Expires=Thu, 01 Jan 1970/);
+});
+
 test('login lockout only applies to the client that failed', async () => {
   for (let i = 0; i < 10; i++) {
     const res = await call('POST', '/login', { body: { password: 'nope' }, ip: '203.0.113.1' });

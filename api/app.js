@@ -19,8 +19,9 @@ app.set('trust proxy', 1);
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+// The live site shares the API's address, so only local development needs this.
 app.use(cors({
-  origin: true,
+  origin: /^http:\/\/localhost(:\d+)?$/,
   credentials: true,
 }));
 app.use('/api/api_heartbeat', apiHeartbeatRouter);

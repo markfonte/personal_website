@@ -19,10 +19,12 @@ import {
   Typography,
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { keyframes } from "@emotion/react";
 import weddingCover from "../static/photos/wedding_cover.webp";
 import { weddingLogin, weddingPhotoUrl, weddingRequest } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
-import WeddingNav, { weddingPages } from "./WeddingNav.jsx";
+import WeddingNav from "./WeddingNav.jsx";
+import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
 
 const weddingViews = {
@@ -31,8 +33,21 @@ const weddingViews = {
   registry: lazy(() => import("./WeddingRegistry.jsx")),
 };
 
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+`;
+
+const fadeIn = {
+  animation: `${fadeUp} 0.6s ease-out both`,
+  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+};
+
+const titleSlotProps = { title: { component: "h2" } };
+
 const styles = {
   root: {
+    ...fadeIn,
     display: "flex",
     justifyContent: "center",
     minHeight: "50vh",
@@ -42,6 +57,8 @@ const styles = {
     maxWidth: "640px",
     width: "100%",
   },
+  // Stays in place while the pages inside it change, so only the first one fades in.
+  pages: fadeIn,
   page: {
     display: "flex",
     flexDirection: "column",
@@ -127,6 +144,7 @@ function WeddingHome() {
         <CardHeader
           title={home.date || "Coming soon."}
           subheader={home.location}
+          slotProps={titleSlotProps}
           sx={styles.coverTitle}
         />
         <Ornament />
@@ -142,7 +160,7 @@ function WeddingHome() {
   );
 }
 
-function WeddingEntry({ entry }) {
+function WeddingEntry({ entry, titleComponent }) {
   return (
     <Box sx={styles.entry}>
       {entry.photo ? (
@@ -158,7 +176,7 @@ function WeddingEntry({ entry }) {
           {entry.photoCredit.label}
         </Link>
       ) : null}
-      {entry.title ? <Typography variant="h6">{entry.title}</Typography> : null}
+      {entry.title ? <Typography variant="h6" component={titleComponent}>{entry.title}</Typography> : null}
       {entry.subtitle ? (
         <Typography variant="subtitle1" color="text.secondary">
           {entry.subtitle}
@@ -204,13 +222,14 @@ WeddingEntry.propTypes = {
       url: PropTypes.string,
     }),
   }).isRequired,
+  titleComponent: PropTypes.string.isRequired,
 };
 
 export function WeddingPage({ title, children }) {
   return (
     <Box sx={styles.page}>
       <Card raised className="large-card" sx={styles.sectionCard}>
-        <CardHeader className="card-header" title={title} />
+        <CardHeader className="card-header" title={title} slotProps={titleSlotProps} />
         <Ornament />
         <CardContent>{children}</CardContent>
       </Card>
@@ -226,6 +245,7 @@ WeddingPage.propTypes = {
 function WeddingSection({ title, segment }) {
   const { content } = useOutletContext();
   const entries = Array.isArray(content[segment]) ? content[segment] : [];
+  const grouped = entries.some((entry) => entry.heading);
   return (
     <WeddingPage title={title}>
       {entries.length > 0 ? (
@@ -233,11 +253,11 @@ function WeddingSection({ title, segment }) {
           <Fragment key={index}>
             {index > 0 && !entries[index - 1].heading ? <Divider sx={styles.divider} /> : null}
             {entry.heading ? (
-              <Typography variant="h5" color="secondary" gutterBottom>
+              <Typography variant="h5" component="h3" color="secondary" gutterBottom>
                 {entry.heading}
               </Typography>
             ) : (
-              <WeddingEntry entry={entry} />
+              <WeddingEntry entry={entry} titleComponent={grouped ? "h4" : "h3"} />
             )}
           </Fragment>
         ))
@@ -323,11 +343,6 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   useEffect(() => {
     document.title = "Ellie & Mark";
 
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex, nofollow";
-    document.head.appendChild(robots);
-
     const abortController = new window.AbortController();
     weddingRequest("content", {
       method: "get",
@@ -351,10 +366,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
         setStatus("login");
       });
 
-    return () => {
-      abortController.abort();
-      document.head.removeChild(robots);
-    };
+    return () => abortController.abort();
   }, [onAuthenticated]);
 
   const handleLogin = (password) => {
@@ -381,22 +393,24 @@ export default function Wedding({ onAuthenticated = () => {} }) {
       <>
         <WeddingNav />
         <Suspense fallback={<WeddingLoading />}>
-          <Routes>
-            <Route element={<Outlet context={{ content }} />}>
-              <Route index element={<WeddingHome />} />
-              {weddingPages.filter((page) => page.segment).map((page) => {
-                const View = weddingViews[page.segment];
-                return (
-                  <Route
-                    key={page.segment}
-                    path={page.segment}
-                    element={View ? <View /> : <WeddingSection title={page.name} segment={page.segment} />}
-                  />
-                );
-              })}
-              <Route path="*" element={<Navigate to="/ellie" replace />} />
-            </Route>
-          </Routes>
+          <Box sx={styles.pages}>
+            <Routes>
+              <Route element={<Outlet context={{ content }} />}>
+                <Route index element={<WeddingHome />} />
+                {weddingPages.filter((page) => page.segment).map((page) => {
+                  const View = weddingViews[page.segment];
+                  return (
+                    <Route
+                      key={page.segment}
+                      path={page.segment}
+                      element={View ? <View /> : <WeddingSection title={page.name} segment={page.segment} />}
+                    />
+                  );
+                })}
+                <Route path="*" element={<Navigate to="/ellie" replace />} />
+              </Route>
+            </Routes>
+          </Box>
         </Suspense>
       </>
     );
@@ -411,7 +425,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
           alt="Wedding cover photo"
           sx={styles.cover}
         />
-        <CardHeader title="Ellie & Mark's Wedding" sx={styles.coverTitle} />
+        <CardHeader title="Ellie & Mark's Wedding" slotProps={titleSlotProps} sx={styles.coverTitle} />
         <Ornament />
         <CardContent>
           <Typography variant="body1" sx={styles.description}>
