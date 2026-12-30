@@ -20,7 +20,11 @@ process.env.DB_PATH = path.join(dir, 'test.sqlite3');
 
 fs.writeFileSync(contentFile, JSON.stringify({
   home: { date: 'Test date' },
-  schedule: [{ title: 'Private event', private: true, rsvp: 'private-event' }, { title: 'Party' }],
+  schedule: [
+    { title: 'Private event', private: true, rsvp: 'private-event' },
+    { title: 'Party' },
+    { title: 'Wedding', main: true },
+  ],
 }));
 fs.writeFileSync(guestsFile, JSON.stringify([
   {
@@ -146,18 +150,29 @@ test('content needs the password', async () => {
   assert.equal(content.json.rsvpOpen, true);
 });
 
+test('guests can type the password with capitals and spaces, but the admin password has to be exact', async () => {
+  const statusOf = async (route, password) => (await call('POST', route, { body: { password }, ip: '198.51.100.3' })).status;
+  assert.equal(await statusOf('/login', 'Test-Password '), 200);
+  assert.equal(await statusOf('/login', ' TEST - PASSWORD'), 200);
+  assert.equal(await statusOf('/login', 'Test-Private-Password'), 200);
+  assert.equal(await statusOf('/login', 'testpassword'), 401);
+  assert.equal(await statusOf('/login', ' '), 401);
+  assert.equal(await statusOf('/admin/login', 'Test-Admin-Password'), 401);
+  assert.equal(await statusOf('/admin/login', 'test-admin-password '), 401);
+});
+
 test('only the private password shows private entries', async () => {
   const titles = (res) => res.json.schedule.map((entry) => entry.title);
   const logIn = (password) => call('POST', '/login', { body: { password }, ip: '198.51.100.20' });
   const content = async (res) => titles(await call('GET', '/content', { cookie: res.setCookie.split(';')[0] }));
 
   const guest = await logIn('test-password');
-  assert.deepEqual(titles(guest), ['Party']);
-  assert.deepEqual(await content(guest), ['Party']);
+  assert.deepEqual(titles(guest), ['Party', 'Wedding']);
+  assert.deepEqual(await content(guest), ['Party', 'Wedding']);
 
   const invited = await logIn('test-private-password');
-  assert.deepEqual(titles(invited), ['Private event', 'Party']);
-  assert.deepEqual(await content(invited), ['Private event', 'Party']);
+  assert.deepEqual(titles(invited), ['Private event', 'Party', 'Wedding']);
+  assert.deepEqual(await content(invited), ['Private event', 'Party', 'Wedding']);
   const cookie = invited.setCookie.split(';')[0];
   assert.equal((await call('GET', '/session', { cookie })).json.loggedIn, true);
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie })).status, 200);
@@ -168,7 +183,7 @@ test('only the private password shows private entries', async () => {
     for (const value of ['', 'test-password', 'test-admin-password']) {
       process.env.WEDDING_PRIVATE_PASSWORD = value;
       assert.equal((await call('GET', '/content', { cookie })).status, 401, value);
-      assert.deepEqual(titles(await logIn('test-password')), ['Party'], value);
+      assert.deepEqual(titles(await logIn('test-password')), ['Party', 'Wedding'], value);
     }
     assert.equal((await logIn('test-admin-password')).status, 401);
   } finally {
@@ -234,7 +249,6 @@ test('finding a party matches whole names in any alphabet, ignoring case, accent
   assert.equal(found.status, 200);
   assert.deepEqual(found.json.party, {
     id: 'alex-family',
-    responded: false,
     hasNote: false,
     songs: [],
     guests: [
@@ -292,13 +306,34 @@ test('middle names are ignored only when nobody has the exact name and one party
   }
 });
 
+test('titles and suffixes are ignored, but never stand in for a missing last name', async () => {
+  const cookie = await login();
+  const find = async (name) => (await call('POST', '/rsvp/find', { body: { name }, cookie })).json.party?.id;
+  const original = fs.readFileSync(guestsFile);
+  const names = ['Robin Sample', 'Casey Example', 'Casey Example Jr.', 'Drew Sample II', 'Pat'];
+  fs.writeFileSync(guestsFile, JSON.stringify(names.map((name) => ({ id: name, guests: [{ id: name, name }] }))));
+  try {
+    assert.equal(await find('Mr. Robin Sample'), 'Robin Sample');
+    assert.equal(await find('Mr. & Mrs. Robin Sample'), 'Robin Sample');
+    assert.equal(await find('Mr. and Mrs. Robin Lee Sample'), 'Robin Sample');
+    assert.equal(await find('Dr Robin Sample, Jr.'), 'Robin Sample');
+    assert.equal(await find('Drew Sample'), 'Drew Sample II');
+    assert.equal(await find('Casey Example'), 'Casey Example');
+    assert.equal(await find('Casey Example Jr'), 'Casey Example Jr.');
+    assert.equal(await find('Mr. Casey Example'), undefined);
+    assert.equal(await find('Mr. Pat'), undefined);
+    assert.equal(await find('Mrs. Sample'), undefined);
+  } finally {
+    fs.writeFileSync(guestsFile, original);
+  }
+});
+
 test('a party can save an RSVP and change it later', async () => {
   const cookie = await login();
   const saved = await call('POST', '/rsvp', { body: jordanResponse(), cookie });
   assert.equal(saved.status, 200);
 
   let party = (await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie })).json.party;
-  assert.equal(party.responded, true);
   assert.deepEqual(party.songs, ['September']);
   assert.equal(party.hasNote, true);
   assert.deepEqual(party.guests, [
@@ -319,6 +354,31 @@ test('a party can save an RSVP and change it later', async () => {
   assert.deepEqual(party.guests[1], {
     id: 'jordan-guest', name: 'Taylor Guest', attending: false, hasDietary: false, events: {},
   });
+});
+
+test('an answer or song left out keeps what is saved, so an old page never undoes a newer RSVP', async () => {
+  const cookie = await login();
+  const { parties } = await change('add', { guests: [{ name: 'Quinn Solo' }] });
+  const { id: partyId, guests: [{ id }] } = partyOf(parties, 'Quinn Solo');
+  const save = async (answer, rest) => {
+    const { status, json } = await call('POST', '/rsvp', { body: { partyId, guests: [{ id, ...answer }], ...rest }, cookie });
+    return status === 200 ? json.party : status;
+  };
+  assert.equal(await save({}, { note: 'Hi' }), 400);
+  await save({ attending: true, dietary: 'Vegan' }, { songs: ['September'] });
+  const kept = await save({}, { note: 'Hi' });
+  assert.deepEqual(kept.guests[0], { id, name: 'Quinn Solo', attending: true, hasDietary: true, events: {} });
+  assert.deepEqual(kept.songs, ['September']);
+  assert.equal(kept.hasNote, true);
+
+  assert.deepEqual((await save({}, { songs: [] })).songs, []);
+  const declined = await save({ attending: false }, { songs: ['September'] });
+  assert.deepEqual([declined.guests[0].attending, declined.guests[0].hasDietary, declined.songs], [false, false, []]);
+  assert.equal((await save({ dietary: 'Vegan' })).guests[0].hasDietary, false);
+
+  await change('edit', { guestId: id, attending: null });
+  assert.equal(await save({}, { note: 'Again' }), 400);
+  await change('remove', { guestId: id });
 });
 
 test('song requests are kept while anyone in the party is attending, and dropped once nobody is', async () => {
@@ -345,7 +405,10 @@ test('an event that asks for its own answer only shows to guests who can see the
   };
   const adminAnswer = async () => {
     const list = await call('GET', '/admin/rsvps', { cookie: admin });
-    assert.deepEqual(list.json.events, [{ id: 'private-event', title: 'Private event' }]);
+    assert.deepEqual(list.json.events, [
+      { title: 'Private event', private: true, rsvp: 'private-event' },
+      { title: 'Wedding', private: false, main: true },
+    ]);
     return list.json.parties.find((party) => party.id === 'christine-party').guests[0].events;
   };
 
@@ -511,14 +574,12 @@ test('the admin list shows every party, its answers and when they came in', asyn
   assert.equal(party.guests[0].updated, party.updated);
   assert.deepEqual({ ...party, updated: 'checked above' }, {
     id: 'anna-party',
-    responded: true,
     note: '',
     songs: ['Kalinka'],
     updated: 'checked above',
     guests: [{ id: 'anna', name: 'Анна Иванова', attending: true, dietary: 'Vegetarian', events: {}, aliases: [], updated: party.updated, needsName: false }],
   });
   const waiting = res.json.parties.find((item) => item.id === 'chris-party');
-  assert.equal(waiting.responded, false);
   assert.equal(waiting.updated, null);
   assert.equal(waiting.guests[0].attending, null);
 });
@@ -686,7 +747,6 @@ test('a new party can be added with nicknames, and its guests can RSVP', async (
 test('guests can be added to a party that has already answered', async () => {
   const { parties } = await change('add', { partyId: 'anna-party', guests: [{ name: 'Boris Ivanov' }] });
   const party = parties.find((item) => item.id === 'anna-party');
-  assert.equal(party.responded, true);
   assert.deepEqual(party.guests.map(({ name, attending }) => ({ name, attending })), [
     { name: 'Анна Иванова', attending: true },
     { name: 'Boris Ivanov', attending: null },
@@ -702,7 +762,6 @@ test('a guest can be added with an answer', async () => {
     ],
   });
   const party = partyOf(parties, 'Vera Early');
-  assert.equal(party.responded, true);
   assert.deepEqual(party.guests.map(({ attending, dietary }) => ({ attending, dietary })), [
     { attending: true, dietary: 'Vegan' },
     { attending: false, dietary: '' },
@@ -750,8 +809,36 @@ test('an answer can be set, changed and cleared for a guest, without touching th
   assert.deepEqual(answers(await change('edit', { guestId: 'sam', attending: false })), [none, { attending: false, dietary: '' }]);
   const cleared = await change('edit', { guestId: 'sam', attending: null });
   assert.deepEqual(answers(cleared), [none, none]);
-  assert.equal(partyOf(cleared.parties, "Sam O'Example").responded, false);
   assert.equal(partyOf(cleared.parties, "Sam O'Example").guests[1].updated, null);
+});
+
+test('the admin page can set, change and clear answers to other events, once a guest has a main answer', async () => {
+  const save = async (body, status) => {
+    const { parties } = await change('edit', { guestId: 'sam', ...body }, status);
+    return parties && partyOf(parties, "Sam O'Example").guests[1];
+  };
+  await save({ events: { 'private-event': true } }, 400);
+  await save({ attending: null, events: { 'private-event': true } }, 400);
+  await save({ attending: true, events: { 'no-such-event': true } }, 400);
+  await save({ attending: true, events: { 'private-event': 'yes' } }, 400);
+  await save({ attending: true, events: 'private-event' }, 400);
+
+  let sam = await save({ attending: false, events: { 'private-event': true } });
+  assert.deepEqual([sam.attending, sam.events], [false, { 'private-event': true }]);
+  sam = await save({ events: { 'private-event': false } });
+  assert.deepEqual([sam.attending, sam.events], [false, { 'private-event': false }]);
+  sam = await save({ attending: true });
+  assert.deepEqual([sam.attending, sam.events], [true, { 'private-event': false }]);
+  assert.deepEqual((await save({ events: { 'private-event': null } })).events, {});
+
+  await save({ events: { 'private-event': true } });
+  assert.deepEqual((await save({ attending: null })).events, {});
+
+  const { parties } = await change('add', { guests: [{ name: 'New Drinker', attending: false, events: { 'private-event': true } }] });
+  const { guests: [added] } = partyOf(parties, 'New Drinker');
+  assert.deepEqual(added.events, { 'private-event': true });
+  await change('add', { guests: [{ name: 'Other Drinker', events: { 'private-event': true } }] }, 400);
+  await change('remove', { guestId: added.id });
 });
 
 test('renaming a guest keeps their answer', async () => {

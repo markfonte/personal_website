@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { Button } from "@mui/material";
 
 // Starts the next page at the top. Otherwise it would open as far down as this one was scrolled.
-export default function PageButton({ to, children }) {
+export default function PageButton({ to, variant = "outlined", children }) {
   return (
-    <Button component={Link} to={to} variant="outlined" color="secondary" onClick={() => window.scrollTo(0, 0)}>
+    <Button component={Link} to={to} variant={variant} color="secondary" onClick={() => window.scrollTo(0, 0)}>
       {children}
     </Button>
   );
@@ -13,5 +13,6 @@ export default function PageButton({ to, children }) {
 
 PageButton.propTypes = {
   to: PropTypes.string.isRequired,
+  variant: PropTypes.string,
   children: PropTypes.node.isRequired,
 };

@@ -16,11 +16,15 @@ const styles = {
     display: "flex",
     alignItems: { xs: "flex-start", md: "stretch" },
     gap: "12px",
+    // As tall as the open card, so a short one doesn't leave a gap below it.
+    height: { xs: "var(--card-height)", md: "auto" },
+    transition: "height 0.25s",
     overflowX: "auto",
+    overflowY: "hidden",
     overscrollBehaviorX: "contain",
     scrollSnapType: "x mandatory",
     scrollBehavior: "smooth",
-    "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto" },
+    "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto", transition: "none" },
     scrollbarWidth: "none",
     "&::-webkit-scrollbar": { display: "none" },
     marginX: { xs: "-8px", sm: 0 },
@@ -31,6 +35,8 @@ const styles = {
     scrollSnapAlign: "start",
     scrollSnapStop: "always",
     "&:only-child": { flexBasis: "100%" },
+    // The row cuts off anything drawn outside it.
+    outlineOffset: "-2px",
   },
 };
 
@@ -46,6 +52,15 @@ export default function SwipeCards({ id, label, items, start = 0, stopSize = 48,
   };
 
   useLayoutEffect(() => scrollToCard(firstShown.current, "instant"), []);
+
+  useLayoutEffect(() => {
+    const card = cards.current.children[selected];
+    const fit = () => cards.current.style.setProperty("--card-height", card.offsetHeight + "px");
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [selected]);
 
   // The stops follow the cards, so a tap, a swipe and the arrow keys all work the same way.
   const handleScroll = ({ currentTarget: { scrollLeft, scrollWidth, clientWidth } }) => {
@@ -87,6 +102,7 @@ export default function SwipeCards({ id, label, items, start = 0, stopSize = 48,
           <Box
             key={item.title}
             role="tabpanel"
+            tabIndex={0}
             id={`${id}-card-${index}`}
             aria-labelledby={`${id}-tab-${index}`}
             inert={index !== selected}

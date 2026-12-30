@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Link, Typography } from "@mui/material";
-import { smoothScrollTo } from "./scroll.js";
+import { smoothScrollTo } from "../shared/util/scroll.js";
 
 const PLAYER_SCRIPT = "https://open.spotify.com/embed/iframe-api/v1";
 // The smallest size Spotify recommends.

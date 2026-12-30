@@ -78,11 +78,7 @@ export default function SongTerms({ children }) {
             explains. You can block or delete cookies in your browser&#39;s settings.
           </div>
           <div>
-            Questions about your information?{" "}
-            <Link color="inherit" href="/contact" target="_blank">
-              Contact Mark
-            </Link>
-            .
+            Questions about your information? Reach out to Ellie or Mark by phone, text or email.
           </div>
         </Box>
       </Collapse>

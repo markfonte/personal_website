@@ -1,21 +1,26 @@
 import PropTypes from "prop-types";
 
-export const askedEventShape = PropTypes.shape({
-  step: PropTypes.string.isRequired,
+const event = {
   title: PropTypes.string.isRequired,
   main: PropTypes.bool,
   rsvp: PropTypes.string,
-});
+  private: PropTypes.bool,
+};
+
+export const eventShape = PropTypes.shape(event);
+export const askedEventShape = PropTypes.shape({ ...event, step: PropTypes.string.isRequired });
+
+// The RSVP always asks about the wedding itself, even if no event on the schedule is marked "main".
+export function withMainEvent(events) {
+  return events.some((entry) => entry.main) ? events : [...events, { main: true, title: "The Wedding" }];
+}
 
 // The events the RSVP asks about, in the schedule's order. The one marked "main" is the wedding itself,
 // and those with an "rsvp" id have their own answer, if the server sent one for this guest.
 export function askedEvents({ schedule }, party) {
   const asked = (Array.isArray(schedule) ? schedule : [])
     .filter((entry) => entry.main || party.guests.every((guest) => entry.rsvp in guest.events));
-  if (!asked.some((entry) => entry.main)) {
-    asked.push({ main: true, title: "The Wedding" });
-  }
-  return asked.map((entry) => ({ ...entry, step: entry.main ? "guests" : "event-" + entry.rsvp }));
+  return withMainEvent(asked).map((entry) => ({ ...entry, step: entry.main ? "guests" : "event-" + entry.rsvp }));
 }
 
 // Takes a guest's saved answers or the ones in the form.

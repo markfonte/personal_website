@@ -22,7 +22,8 @@
         "start": "vite --port 3000",
         "build": "vite build",
         "preview": "vite preview --port 3000",
-        "lint": "eslint --fix"
+        "lint": "eslint --fix",
+        "test": "node --test"
     },
     "devDependencies": {
         "@vitejs/plugin-react": "^6.4.0",

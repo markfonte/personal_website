@@ -18,7 +18,8 @@ import {
 import { Add, Edit } from "@mui/icons-material";
 import { getCookie, setCookie } from "../shared/util/Cookies.js";
 import { AddGuestsForm, EditGuestForm } from "./WeddingGuestForms.jsx";
-import { answers, eventShape, guestName, guestShape, partyShape } from "./guests.js";
+import { answers, guestName, guestShape, partyShape } from "./guests.js";
+import { eventShape } from "./rsvpEvents.js";
 
 const styles = {
   controls: {
@@ -120,9 +121,9 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
               Dietary: {guest.dietary}
             </Typography>
           ) : null}
-          {events.filter(({ id }) => id in guest.events).map(({ id, title }) => (
-            <Typography key={id} component="div" variant="caption" color="text.secondary">
-              {title}: {guest.events[id] ? "Attending" : "Not attending"}
+          {events.filter(({ rsvp }) => rsvp in guest.events).map(({ rsvp, title }) => (
+            <Typography key={rsvp} component="div" variant="caption" color="text.secondary">
+              {title}: {guest.events[rsvp] ? "Attending" : "Not attending"}
             </Typography>
           ))}
         </TableCell>
@@ -159,7 +160,14 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
       {editing ? (
         <TableRow>
           <TableCell colSpan={4}>
-            <EditGuestForm guest={guest} party={party} parties={parties} onSaved={handleSaved} onClose={close} />
+            <EditGuestForm
+              guest={guest}
+              party={party}
+              parties={parties}
+              events={events}
+              onSaved={handleSaved}
+              onClose={close}
+            />
           </TableCell>
         </TableRow>
       ) : null}
@@ -240,7 +248,7 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
       </Box>
       {adding ? (
         <Box sx={styles.addForm}>
-          <AddGuestsForm parties={parties} onSaved={handleAdded} onClose={closeAdd} />
+          <AddGuestsForm parties={parties} events={events} onSaved={handleAdded} onClose={closeAdd} />
         </Box>
       ) : null}
       <Activity mode={anyShown ? "visible" : "hidden"}>
@@ -248,7 +256,7 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
           <TableHead>
             <TableRow>
               <TableCell>Guest</TableCell>
-              <TableCell>Attending</TableCell>
+              <TableCell>{events.find((event) => event.main).title}</TableCell>
               <TableCell sx={styles.notOnPhones}>Dietary</TableCell>
               <TableCell aria-label="Edit" />
             </TableRow>

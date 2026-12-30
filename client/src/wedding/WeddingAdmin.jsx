@@ -8,7 +8,8 @@ import {
   Typography,
 } from "@mui/material";
 import { LIMITS, weddingLoad, weddingLogin } from "./api.js";
-import { eventShape, guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { answerTo, eventShape, withMainEvent } from "./rsvpEvents.js";
 import { PasswordForm, WeddingPage, loadErrorMessage, loginErrorMessage } from "./Wedding.jsx";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
@@ -29,6 +30,9 @@ const styles = {
     justifyContent: "center",
     columnGap: "32px",
     marginBottom: "8px",
+  },
+  otherEvent: {
+    marginTop: "12px",
   },
   // Tall enough that even one match can sit at the top of the screen, just below a phone's search box.
   searching: {
@@ -245,7 +249,9 @@ function RsvpList({ parties, events, onPartiesChange }) {
   const missingParties = parties
     .filter((party) => party.guests.some((guest) => guest.needsName))
     .sort((a, b) => isShown(b) - isShown(a));
-  const count = (attending) => guests.filter((guest) => guest.attending === attending).length;
+  const mainEvent = events.find((event) => event.main);
+  const count = (attending, event = mainEvent) =>
+    guests.filter((guest) => (answerTo(event, guest) ?? null) === attending).length;
   const answered = parties.filter((party) => party.guests.every((guest) => guest.attending !== null));
   const newestFirst = [...shown].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
 
@@ -268,6 +274,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
           <Typography variant="body1">Nobody is on the guest list yet.</Typography>
         ) : (
           <Box sx={styles.summary}>
+            <Typography variant="h6" component="h3">{mainEvent.title}</Typography>
             <Box sx={styles.stats}>
               <Stat value={count(true)} label="attending" />
               <Stat value={count(false)} label="not attending" />
@@ -276,11 +283,15 @@ function RsvpList({ parties, events, onPartiesChange }) {
             <Typography variant="body2" color="text.secondary">
               {answered.length} of {parties.length} parties have answered
             </Typography>
-            {events.map(({ id, title }) => (
-              <Typography key={id} variant="body2" color="text.secondary">
-                {title}: {guests.filter((guest) => guest.events[id]).length} attending,{" "}
-                {guests.filter((guest) => guest.events[id] === false).length} not attending
-              </Typography>
+            {events.filter((event) => !event.main).map((event) => (
+              <Box key={event.rsvp} sx={styles.otherEvent}>
+                <Typography variant="h6" component="h3">{event.title}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {count(true, event)} attending, {count(false, event)} not attending
+                  {/* Only some guests are asked about a private event, and the list doesn't say who. */}
+                  {event.private ? "" : `, ${count(null, event)} no answer yet`}
+                </Typography>
+              </Box>
             ))}
           </Box>
         )}
@@ -331,6 +342,11 @@ RsvpList.propTypes = {
   onPartiesChange: PropTypes.func.isRequired,
 };
 
+function mainEventFirst(events) {
+  const all = withMainEvent(events);
+  return [...all.filter((event) => event.main), ...all.filter((event) => !event.main)];
+}
+
 export default function WeddingAdmin() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -338,13 +354,11 @@ export default function WeddingAdmin() {
   const [events, setEvents] = useState([]);
 
   useEffect(() => {
-    document.title = "RSVPs | Ellie & Mark";
-
     const abortController = new window.AbortController();
     weddingLoad("admin/rsvps", abortController.signal)
       .then((data) => {
         setParties(data.parties);
-        setEvents(data.events);
+        setEvents(mainEventFirst(data.events));
         setStatus("authed");
       })
       .catch((err) => {
@@ -364,7 +378,7 @@ export default function WeddingAdmin() {
     weddingLogin("admin/login", password)
       .then((data) => {
         setParties(data.parties);
-        setEvents(data.events);
+        setEvents(mainEventFirst(data.events));
         setStatus("authed");
       })
       .catch((err) => {

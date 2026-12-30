@@ -52,8 +52,12 @@ function namesOf(guest) {
   return [guest.name || ''].concat(aliasesOf(guest));
 }
 
-function withoutMiddleNames(name) {
-  return normalizeName(name).replace(/ .* /, ' ');
+// Turns "Mr. and Mrs. Alex Lee Example Jr." into "alex example".
+function firstAndLastName(name) {
+  return normalizeName(name)
+    .replace(/^(?:(?:mr|mrs|ms|miss|mx|dr|and) )+/, '')
+    .replace(/(?: (?:jr|sr|ii|iii|iv))+$/, '')
+    .replace(/ .* /, ' ');
 }
 
 function partyHasName(party, wanted, simplify = normalizeName) {
@@ -61,14 +65,15 @@ function partyHasName(party, wanted, simplify = normalizeName) {
 }
 
 // A guest the list knows by a first name alone can't be found until the admin page fills in the rest.
-// An exact name always wins, so ignoring middle names never hides the right party.
+// An exact name always wins, so ignoring titles and middle names never hides the right party.
 function findParty(name) {
   if (!hasFullName(name)) {
     return null;
   }
   const parties = readParties();
-  for (const simplify of [normalizeName, withoutMiddleNames]) {
-    const matches = parties.filter((party) => partyHasName(party, simplify(name), simplify));
+  for (const simplify of [normalizeName, firstAndLastName]) {
+    const wanted = simplify(name);
+    const matches = parties.filter((party) => wanted.includes(' ') && partyHasName(party, wanted, simplify));
     if (matches.length > 0) {
       return matches.length === 1 ? matches[0] : null;
     }
@@ -103,7 +108,6 @@ function withResponses(party) {
   });
   return {
     id: party.id,
-    responded: guests.some((guest) => guest.attending !== null),
     note: (saved && saved.note) || '',
     songs: savedSongs(saved),
     guests,
@@ -139,9 +143,6 @@ function readText(value, max) {
 // Songs are saved one per line. A Spotify song is saved as only its link, because
 // Spotify's terms don't allow keeping its details.
 function readSongs(value) {
-  if (value === undefined || value === null) {
-    return [];
-  }
   if (!Array.isArray(value)) {
     return undefined;
   }
@@ -153,25 +154,29 @@ function readSongs(value) {
   return unique.size <= LIMITS.songs ? [...unique] : undefined;
 }
 
-// An event left out keeps its saved answer, so a guest who can't see one never clears it.
+// An event left out keeps its saved answer.
 function readEvents(value, eventIds) {
   const answers = eventIds.map((id) => [id, value?.[id] ?? null]).filter(([, attending]) => attending !== null);
   return answers.every(([, attending]) => typeof attending === 'boolean') ? answers : undefined;
 }
 
+// Anything left out keeps what's saved. The RSVP page sends only what a guest changed, so a page left open
+// on one phone never undoes what was saved from another.
 function parseResponse(party, body, eventIds) {
   if (!body || !Array.isArray(body.guests) || body.guests.length !== party.guests.length) {
     return null;
   }
+  const saved = withResponses(party);
   const note = readText(body.note, LIMITS.note);
-  const songs = readSongs(body.songs);
+  const songs = readSongs(body.songs ?? saved.songs);
   if (note === undefined || songs === undefined) {
     return null;
   }
   const guests = [];
-  for (const guest of party.guests) {
+  for (const guest of saved.guests) {
     const answer = body.guests.find((item) => item && item.id === guest.id);
-    if (!answer || typeof answer.attending !== 'boolean') {
+    const attending = answer?.attending ?? guest.attending;
+    if (!answer || typeof attending !== 'boolean') {
       return null;
     }
     const dietary = readText(answer.dietary, LIMITS.dietary);
@@ -181,8 +186,8 @@ function parseResponse(party, body, eventIds) {
     }
     guests.push({
       id: guest.id,
-      attending: answer.attending,
-      dietary: answer.attending && dietary ? dietary : null,
+      attending,
+      dietary: (attending && (dietary || guest.dietary)) || null,
       events,
     });
   }
@@ -197,20 +202,23 @@ function saveAnswer(partyId, answer) {
     .run(answer.id, partyId, answer.attending ? 1 : 0, answer.dietary);
 }
 
-// Guests can't see a saved note or dietary needs, so leaving one blank keeps it.
+function saveEventAnswer(guestId, event, attending) {
+  if (attending === null) {
+    db.prepare('DELETE FROM rsvp_events WHERE guestid = ? AND event = ?').run(guestId, event);
+    return;
+  }
+  db.prepare(`INSERT INTO rsvp_events (guestid, event, attending) VALUES (?, ?, ?)
+    ON CONFLICT(guestid, event) DO UPDATE SET attending = excluded.attending, updated = CURRENT_TIMESTAMP`)
+    .run(guestId, event, attending ? 1 : 0);
+}
+
 const saveResponse = db.transaction((party, response) => {
   db.prepare(`INSERT INTO rsvp_parties (partyid, note, song) VALUES (?, ?, ?)
     ON CONFLICT(partyid) DO UPDATE SET note = COALESCE(excluded.note, note), song = excluded.song, updated = CURRENT_TIMESTAMP`)
     .run(party.id, response.note, response.song);
-  const saved = new Map(withResponses(party).guests.map((guest) => [guest.id, guest.dietary]));
   response.guests.forEach((answer) => {
-    const dietary = answer.dietary || (answer.attending && saved.get(answer.id)) || null;
-    saveAnswer(party.id, { ...answer, dietary });
-    answer.events.forEach(([event, attending]) => {
-      db.prepare(`INSERT INTO rsvp_events (guestid, event, attending) VALUES (?, ?, ?)
-        ON CONFLICT(guestid, event) DO UPDATE SET attending = excluded.attending, updated = CURRENT_TIMESTAMP`)
-        .run(answer.id, event, attending ? 1 : 0);
-    });
+    saveAnswer(party.id, answer);
+    answer.events.forEach(([event, attending]) => saveEventAnswer(answer.id, event, attending));
   });
 });
 
@@ -302,9 +310,13 @@ function moveAnswer(from, to, guest) {
   }
 }
 
-// Either part of the answer can change on its own. No attending answer clears what was saved.
-function changeAnswer(party, guest, attending, dietary) {
-  const saved = db.prepare('SELECT attending, dietary FROM rsvp_guests WHERE guestid = ?').get(guest.id);
+function savedAnswer(guestId) {
+  return db.prepare('SELECT attending, dietary FROM rsvp_guests WHERE guestid = ?').get(guestId);
+}
+
+// Any part of the answer can change on its own. No attending answer clears everything that was saved.
+function changeAnswer(party, guest, { attending, dietary, events }) {
+  const saved = savedAnswer(guest.id);
   const next = attending === undefined && saved ? Boolean(saved.attending) : attending;
   if (typeof next !== 'boolean') {
     db.prepare('DELETE FROM rsvp_guests WHERE guestid = ?').run(guest.id);
@@ -316,26 +328,34 @@ function changeAnswer(party, guest, attending, dietary) {
     attending: next,
     dietary: next ? (dietary === undefined && saved ? saved.dietary : dietary) || null : null,
   });
+  events.forEach(([event, answer]) => saveEventAnswer(guest.id, event, answer));
 }
 
-// Fields left out stay undefined, so an edit can tell them from cleared ones.
-function readAnswer({ attending, dietary }) {
-  const text = dietary === undefined ? undefined : readText(dietary, LIMITS.dietary);
-  const valid = [undefined, null, true, false].includes(attending) && (dietary === undefined || text !== undefined);
-  return valid ? { attending, dietary: text } : undefined;
+// Fields left out stay undefined, so an edit can tell them from cleared ones. Answers to other events
+// are kept with the guest's main one, so they need it to be there.
+function readAnswer(change, eventIds, saved) {
+  const { attending } = change;
+  const dietary = change.dietary === undefined ? undefined : readText(change.dietary, LIMITS.dietary);
+  const events = Object.entries(change.events ?? {});
+  const isAnswer = (value) => [null, true, false].includes(value);
+  const valid = (attending === undefined || isAnswer(attending))
+    && (change.dietary === undefined || dietary !== undefined)
+    && events.every(([event, answer]) => eventIds.includes(event) && isAnswer(answer))
+    && (events.length === 0 || typeof attending === 'boolean' || (attending === undefined && saved));
+  return valid ? { attending, dietary, events } : undefined;
 }
 
 // The admin page's changes return {} once saved, or why they weren't: 'invalid', 'not-found',
 // or 'taken' with the name another party has. The list is saved last, so if that fails,
 // the transaction undoes any change to the answers.
-const addGuests = db.transaction(({ partyId, guests }) => {
+const addGuests = db.transaction(({ partyId, guests }, eventIds) => {
   if (!Array.isArray(guests) || guests.length > LIMITS.list) {
     return { error: 'invalid' };
   }
   const added = guests.map((item) => {
     const name = readName(item && item.name);
     const aliases = readAliases((item && item.aliases) || []);
-    const answer = readAnswer(item || {});
+    const answer = readAnswer(item || {}, eventIds);
     if (!name || !aliases || !answer) {
       return null;
     }
@@ -361,25 +381,24 @@ const addGuests = db.transaction(({ partyId, guests }) => {
     return { error: 'taken', name };
   }
   party.guests.push(...newGuests);
-  added.forEach(({ guest, answer }) => changeAnswer(party, guest, answer.attending, answer.dietary));
+  added.forEach(({ guest, answer }) => changeAnswer(party, guest, answer));
   writeParties(parties);
   return {};
 });
 
 // Only the fields sent change, so saving a name never overwrites an answer that came in meanwhile.
 // A partyId of null gives the guest their own party.
-const editGuest = db.transaction((change) => {
+const editGuest = db.transaction((change, eventIds) => {
   const parties = readParties();
   const { party, guest } = findGuest(parties, change.guestId);
   if (!party) {
     return { error: 'not-found' };
   }
   const { partyId } = change;
-  const answer = readAnswer(change);
+  const answer = readAnswer(change, eventIds, savedAnswer(guest.id));
   if (!answer) {
     return { error: 'invalid' };
   }
-  const { attending, dietary } = answer;
 
   const renamed = change.name !== undefined || change.aliases !== undefined;
   if (renamed) {
@@ -412,8 +431,8 @@ const editGuest = db.transaction((change) => {
   if (moved) {
     moveAnswer(party, target, guest);
   }
-  if (attending !== undefined || dietary !== undefined) {
-    changeAnswer(target, guest, attending, dietary);
+  if (answer.attending !== undefined || answer.dietary !== undefined || answer.events.length > 0) {
+    changeAnswer(target, guest, answer);
   }
   writeParties(parties);
   return {};

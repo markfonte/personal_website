@@ -12,7 +12,7 @@
   <script async defer>
     // Wedding pages are private and start from ellie.html. This covers mistyped ones, which start here.
     Object.defineProperty(window, 'ga-disable-G-PC7YCSEE0J', {
-      get: () => /^\/(ellie|wedding)(\/|$)/.test(window.location.pathname),
+      get: () => /^\/(ellie|wedding)(\/|$)/i.test(window.location.pathname),
     });
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }

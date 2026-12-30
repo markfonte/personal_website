@@ -17,3 +17,10 @@ cat .pre-commit | pbcopy
 pbpaste > ..git/hooks/pre-commit
 vim ..git/hooks/pre-commit
 :set ff=unix
+
+## Test
+From `/client` directory:
+
+```sh
+npm test
+```

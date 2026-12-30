@@ -19,12 +19,6 @@ export const partyShape = PropTypes.shape({
   guests: PropTypes.arrayOf(guestShape).isRequired,
 });
 
-// Schedule events that ask guests for their own answer.
-export const eventShape = PropTypes.shape({
-  id: PropTypes.string.isRequired,
-  title: PropTypes.string.isRequired,
-});
-
 // In the order the guest list sorts them.
 export const answers = [
   { key: "yes", attending: true, label: "Attending" },

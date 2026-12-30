@@ -25,6 +25,7 @@ import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
+import PageButton from "./PageButton.jsx";
 
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
@@ -85,6 +86,12 @@ const styles = {
     paddingTop: "24px",
     paddingBottom: "8px",
   },
+  homeText: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "16px",
+  },
   description: {
     marginBottom: "16px",
   },
@@ -133,16 +140,23 @@ export function mapsUrl(address) {
   );
 }
 
+function usePageTitle(page) {
+  useEffect(() => {
+    document.title = page ? `${page} | Ellie & Mark` : "Ellie & Mark";
+  }, [page]);
+}
+
 function WeddingHome() {
   const { content } = useOutletContext();
   const home = content.home || {};
+  usePageTitle();
   return (
-    <Box sx={styles.page}>
+    <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={styles.pageCard}>
         <CardMedia
           component="img"
           image={weddingCover}
-          alt="Wedding cover photo"
+          alt="Mark proposing to Ellie in the mountains"
           sx={styles.cover}
         />
         <CardHeader
@@ -152,13 +166,14 @@ function WeddingHome() {
           sx={styles.coverTitle}
         />
         <Ornament />
-        {home.message ? (
-          <CardContent>
+        <CardContent sx={styles.homeText}>
+          {home.message ? (
             <Typography variant="body1" sx={styles.details}>
               {home.message}
             </Typography>
-          </CardContent>
-        ) : null}
+          ) : null}
+          {content.rsvpOpen ? <PageButton to="/ellie/rsvp" variant="contained">RSVP</PageButton> : null}
+        </CardContent>
       </Card>
     </Box>
   );
@@ -211,8 +226,9 @@ WeddingEntry.propTypes = {
 };
 
 export function WeddingPage({ title, children }) {
+  usePageTitle(title);
   return (
-    <Box sx={styles.page}>
+    <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={styles.sectionCard}>
         <CardHeader className="card-header" title={title} slotProps={titleSlotProps} />
         <Ornament />
@@ -275,6 +291,8 @@ export function PasswordForm({ username, submitting, error, onSubmit }) {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         slotProps={{
+          // Showing the password makes this a normal text field, where phones add capitals and corrections.
+          htmlInput: { autoCapitalize: "none", autoCorrect: "off", spellCheck: false },
           input: {
             endAdornment: (
               <InputAdornment position="end">
@@ -323,6 +341,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [content, setContent] = useState(null);
+  usePageTitle();
 
   const enter = useCallback((data) => {
     // Takes a link's password out of the address bar, so it isn't bookmarked or shared from there.
@@ -333,8 +352,6 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   }, [onAuthenticated]);
 
   useEffect(() => {
-    document.title = "Ellie & Mark";
-
     const abortController = new window.AbortController();
     // An invitation link can carry the password after a #, which browsers never send to the server.
     const linkPassword = window.location.hash.slice(1);
@@ -402,12 +419,12 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   }
 
   return (
-    <Box sx={styles.root}>
+    <Box component="main" sx={styles.root}>
       <Card raised className="large-card" sx={styles.card}>
         <CardMedia
           component="img"
           image={weddingCover}
-          alt="Wedding cover photo"
+          alt="Mark proposing to Ellie in the mountains"
           sx={styles.cover}
         />
         <CardHeader title="Ellie & Mark's Wedding" slotProps={titleSlotProps} sx={styles.coverTitle} />

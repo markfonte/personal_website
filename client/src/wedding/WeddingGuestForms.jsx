@@ -4,6 +4,7 @@ import { Alert, Autocomplete, Box, Button, IconButton, MenuItem, TextField, Typo
 import { Close } from "@mui/icons-material";
 import { LIMITS, changeGuests } from "./api.js";
 import { answers, guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
+import { answerTo, eventShape } from "./rsvpEvents.js";
 
 const styles = {
   form: {
@@ -113,7 +114,34 @@ PartyPicker.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-function GuestFields({ fields, onChange, children }) {
+function AnswerField({ label, attending = null, helperText, onChange }) {
+  return (
+    <TextField
+      select
+      size="small"
+      label={label}
+      helperText={helperText}
+      value={answers.find((answer) => answer.attending === attending).key}
+      onChange={(event) => onChange(answers.find((answer) => answer.key === event.target.value).attending)}
+    >
+      {answers.map((answer) => (
+        <MenuItem key={answer.key} value={answer.key}>
+          {answer.label}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
+
+AnswerField.propTypes = {
+  label: PropTypes.string.isRequired,
+  attending: PropTypes.bool,
+  helperText: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};
+
+// Saving no answer to the main event clears the rest too, so the other fields wait for one.
+function GuestFields({ fields, events, clears = false, onChange, children }) {
   return (
     <Box sx={styles.fields}>
       <TextField
@@ -125,19 +153,19 @@ function GuestFields({ fields, onChange, children }) {
         onChange={(event) => onChange({ names: event.target.value })}
       />
       {children}
-      <TextField
-        select
-        size="small"
-        label="RSVP"
-        value={answers.find((answer) => answer.attending === fields.attending).key}
-        onChange={(event) => onChange({ attending: answers.find((answer) => answer.key === event.target.value).attending })}
-      >
-        {answers.map((answer) => (
-          <MenuItem key={answer.key} value={answer.key}>
-            {answer.label}
-          </MenuItem>
-        ))}
-      </TextField>
+      {events.filter((event) => event.main || fields.attending !== null).map((event) => (
+        <AnswerField
+          key={event.title}
+          label={event.title}
+          attending={answerTo(event, fields)}
+          helperText={event.main && clears && fields.attending === null
+            ? "This clears all of their answers."
+            : null}
+          onChange={(attending) => onChange(event.main
+            ? { attending }
+            : { events: { ...fields.events, [event.rsvp]: attending } })}
+        />
+      ))}
       {fields.attending ? (
         <TextField
           size="small"
@@ -156,24 +184,29 @@ GuestFields.propTypes = {
     names: PropTypes.string.isRequired,
     attending: PropTypes.bool,
     dietary: PropTypes.string.isRequired,
+    events: PropTypes.objectOf(PropTypes.bool).isRequired,
   }).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
+  // Whether the guest has saved answers to lose.
+  clears: PropTypes.bool,
   onChange: PropTypes.func.isRequired,
   children: PropTypes.node,
 };
 
-const newGuest = { key: 0, names: "", attending: null, dietary: "" };
+const newGuest = { key: 0, names: "", attending: null, dietary: "", events: {} };
 
-export function AddGuestsForm({ parties, onSaved, onClose }) {
+export function AddGuestsForm({ parties, events, onSaved, onClose }) {
   const [partyId, setPartyId] = useState(null);
   const [guests, setGuests] = useState([newGuest]);
   const { busy, error, send } = useGuestChange(onSaved);
   const complete = guests.every((guest) => splitNames(guest.names).name);
 
   const handleSubmit = () => {
-    const added = guests.map(({ names, attending, dietary }) => ({
-      ...splitNames(names),
-      attending,
-      ...(attending && { dietary }),
+    const added = guests.map((guest) => ({
+      ...splitNames(guest.names),
+      attending: guest.attending,
+      ...(guest.attending && { dietary: guest.dietary }),
+      ...(guest.attending !== null && { events: guest.events }),
     }));
     send("add", { partyId, guests: added }, added.length === 1 ? "Guest added" : `${added.length} guests added`);
   };
@@ -206,6 +239,7 @@ export function AddGuestsForm({ parties, onSaved, onClose }) {
         <Box key={guest.key} sx={styles.newGuest}>
           <GuestFields
             fields={guest}
+            events={events}
             onChange={(change) => setGuests(guests.map((other) => (other === guest ? { ...guest, ...change } : other)))}
           >
             {index === 0 ? (
@@ -228,6 +262,7 @@ export function AddGuestsForm({ parties, onSaved, onClose }) {
 
 AddGuestsForm.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
   onSaved: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };
@@ -268,13 +303,14 @@ RemoveGuestForm.propTypes = {
   onCancel: PropTypes.func.isRequired,
 };
 
-export function EditGuestForm({ guest, party, parties, onSaved, onClose }) {
+export function EditGuestForm({ guest, party, parties, events, onSaved, onClose }) {
   // The list can refresh while this is open. Comparing with the guest as they were when it opened
   // means only real edits are sent, so an RSVP that came in meanwhile is never overwritten.
   const [opened] = useState({
     names: [guest.name, ...guest.aliases].filter(Boolean).join(", "),
     attending: guest.attending,
     dietary: guest.dietary,
+    events: guest.events,
     partyId: party.id,
   });
   const [fields, setFields] = useState(opened);
@@ -287,10 +323,12 @@ export function EditGuestForm({ guest, party, parties, onSaved, onClose }) {
 
   const { names, attending, dietary, partyId } = fields;
   const { name, aliases } = splitNames(names);
+  const changedEvents = Object.entries(fields.events).filter(([id, answer]) => answer !== (opened.events[id] ?? null));
   const change = {
     ...(names !== opened.names && { name, aliases }),
     ...(attending !== opened.attending && { attending }),
     ...(attending && dietary !== opened.dietary && { dietary }),
+    ...(attending !== null && changedEvents.length > 0 && { events: Object.fromEntries(changedEvents) }),
     ...(partyId !== opened.partyId && { partyId }),
   };
   const handleChange = (changed) => setFields({ ...fields, ...changed });
@@ -321,7 +359,7 @@ export function EditGuestForm({ guest, party, parties, onSaved, onClose }) {
         </>
       }
     >
-      <GuestFields fields={fields} onChange={handleChange}>
+      <GuestFields fields={fields} events={events} clears={opened.attending !== null} onChange={handleChange}>
         <PartyPicker
           parties={parties}
           newPartyLabel={party.guests.length > 1 ? "Their own party" : null}
@@ -337,6 +375,7 @@ EditGuestForm.propTypes = {
   guest: guestShape.isRequired,
   party: partyShape.isRequired,
   parties: PropTypes.arrayOf(partyShape).isRequired,
+  events: PropTypes.arrayOf(eventShape).isRequired,
   onSaved: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };

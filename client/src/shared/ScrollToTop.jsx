@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Box, Fab, Tooltip, Zoom } from '@mui/material';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
+import { scrollBehavior } from './util/scroll.js';
 
 const SHOW_AFTER_PX = 240;
 
@@ -36,11 +37,7 @@ export default function ScrollToTop() {
   const visible = useScrolledDown() && !pathname.startsWith('/ellie/rsvp');
 
   const scrollToTop = () => {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({
-      top: 0,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return (

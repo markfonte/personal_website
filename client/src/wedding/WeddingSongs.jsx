@@ -16,12 +16,12 @@ import { useTheme } from "@mui/material/styles";
 import { Add, Close, ExpandLess, MusicNote, OpenInNew, PlayArrow, Search } from "@mui/icons-material";
 import spotifyLogoLight from "../static/logos/spotify_logo_light.svg";
 import spotifyLogoDark from "../static/logos/spotify_logo_dark.svg";
-import { LIMITS, weddingPost } from "./api.js";
-import { smoothScrollTo } from "./scroll.js";
+import { smoothScrollTo } from "../shared/util/scroll.js";
+import { LIMITS, readResponse, weddingPost } from "./api.js";
+import { isSpotifySong, plainSong } from "./songLinks.js";
 import SongPlayer from "./WeddingSongPlayer.jsx";
 import SongTerms from "./WeddingSongTerms.jsx";
 
-const TRACK_URL = "https://open.spotify.com/track/";
 const SEARCH_DELAY_MS = 300;
 // Room for the heading, the field and a full list of suggestions.
 const PICKER_HEIGHT = 580;
@@ -133,17 +133,8 @@ const songShape = PropTypes.shape({
   image: PropTypes.string,
 });
 
-function isSpotifySong(song) {
-  return song.startsWith(TRACK_URL);
-}
-
 function postForSongs(path, body) {
-  return weddingPost(path, body).then((response) => {
-    if (!response.ok) {
-      throw new Error("failed");
-    }
-    return response.json();
-  }).then((data) => data.songs);
+  return weddingPost(path, body).then(readResponse).then((data) => data.songs);
 }
 
 // Songs are saved as links, so their details are looked up each time.
@@ -405,7 +396,7 @@ export default function SongPicker({ withHeading, songs, text, onSongsChange, on
       return;
     }
     const option = typeof choice === "string" ? { typed: choice.trim() } : choice;
-    const song = option.link || option.typed;
+    const song = option.link || plainSong(option.typed);
     if (option.link) {
       addDetails(option);
     }

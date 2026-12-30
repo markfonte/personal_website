@@ -2,7 +2,7 @@
 export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20 };
 
 export function isWeddingPath(pathname) {
-  return /^\/(ellie|wedding)(\/|$)/.test(pathname);
+  return /^\/(ellie|wedding)(\/|$)/i.test(pathname);
 }
 
 function weddingRequest(path, options) {
@@ -26,16 +26,12 @@ export function weddingPost(path, body) {
   });
 }
 
-// Only a 401 means the password is wrong or the login has ended. Anything else is a problem with the server.
-function readResponse(response) {
-  if (response.status === 401) {
-    throw new Error("unauthorized");
-  }
-  if (response.status === 429) {
-    throw new Error("too-many");
-  }
+// Only a 401 means the password is wrong or the login has ended. Anything not listed is a problem with the server.
+const errors = { 400: "invalid", 401: "unauthorized", 404: "not-found", 429: "too-many" };
+
+export function readResponse(response) {
   if (!response.ok) {
-    throw new Error("failed");
+    throw new Error(errors[response.status] || "failed");
   }
   return response.json();
 }

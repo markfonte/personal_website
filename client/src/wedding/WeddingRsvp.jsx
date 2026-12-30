@@ -15,12 +15,14 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
-import { LIMITS, weddingPost } from "./api.js";
+import { smoothScrollTo } from "../shared/util/scroll.js";
+import { LIMITS, readResponse, weddingPost } from "./api.js";
 import { throwConfetti, throwRoses } from "./confetti.js";
 import { joinNames } from "./guests.js";
 import { forgetDraft, loadDraft, saveDraft } from "./rsvpDraft.js";
 import { answerTo, askedEvents, askedEventShape, isAnswered, isAnyoneComing } from "./rsvpEvents.js";
-import { smoothScrollTo } from "./scroll.js";
+import { BLANK_FORM, changesIn, fittingStep, formFor, hasChanges, stepsToWalk } from "./rsvpSteps.js";
+import { plainSong } from "./songLinks.js";
 import { WeddingPage } from "./Wedding.jsx";
 import RsvpStops from "./WeddingRsvpStops.jsx";
 import RsvpSummary, { SavedMessage } from "./WeddingRsvpSummary.jsx";
@@ -32,10 +34,13 @@ const SAVED_HINT = "Already saved, but hidden for privacy. Type here and save to
 
 const DIETARY_EXAMPLES = "Allergies, vegetarian, etc.";
 
-const BLANK_FORM = { name: "", party: null, answers: {}, songs: [], songText: "", note: "", noGifts: false };
+const FIND_ERRORS = {
+  "not-found": "We couldn't find that name. Try it exactly as it's written on your invitation, or reach out to us.",
+  unauthorized: "You've been logged out. Reload the page and log in again.",
+};
 
 // Keeps the stops in view above an opened step.
-const ABOVE_STEP = "140px";
+const ABOVE_STEP = "120px";
 
 const option = {
   margin: 0,
@@ -65,6 +70,9 @@ const styles = {
   event: {
     marginBottom: "24px",
     scrollMarginTop: ABOVE_STEP,
+    // Keeps the first guest's buttons in view below the card, instead of the stops when both don't fit.
+    scrollMarginBottom: "124px",
+    "@media (max-height: 659px)": { scrollMarginTop: "8px" },
   },
   guests: {
     display: "flex",
@@ -115,36 +123,11 @@ const styles = {
   },
 };
 
-// The form for an invitation that was looked up, starting from its saved answers.
-function formFor(name, found) {
-  return {
-    ...BLANK_FORM,
-    name,
-    party: { ...found, guests: found.guests.map((guest) => ({ ...guest, name: guest.name || "Your guest" })) },
-    answers: Object.fromEntries(found.guests.map((guest) => [
-      guest.id,
-      { attending: guest.attending, dietary: "", events: guest.events },
-    ])),
-    songs: found.songs,
-    // Anyone who said yes before has already checked the box.
-    noGifts: found.guests.some((guest) => guest.attending),
-  };
-}
-
 function attendingValue(attending) {
   if (attending === null) {
     return "";
   }
   return attending ? "yes" : "no";
-}
-
-// A blank note or dietary preference keeps what's saved, so only typing in one is a change.
-function hasChanges(events, guests, answers, note) {
-  return note.trim() !== "" || guests.some((guest) => {
-    const answer = answers[guest.id];
-    return events.some((event) => answerTo(event, answer) !== answerTo(event, guest))
-      || (answer.attending && answer.dietary.trim() !== "");
-  });
 }
 
 // Moves focus to the heading when a step opens, so screen readers announce it, and scrolls to the step's top.
@@ -240,36 +223,6 @@ GuestChoice.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-// The steps left to walk through. A saved RSVP has none and is updated one part at a time,
-// unless someone new is coming and has the other steps to fill in, or an event was added since.
-function stepsToWalk({ party, answers }, events) {
-  const someoneNew = party.guests.some((guest) => answers[guest.id].attending && !guest.attending);
-  const steps = events
-    .filter((event) => !isAnswered(event, party.guests) || (event.main && someoneNew))
-    .map((event) => event.step);
-  if (!steps.includes("guests")) {
-    return steps;
-  }
-  const nobodyComing = party.guests.every((guest) => answers[guest.id].attending === false);
-  return nobodyComing ? [...steps, "last"] : [...steps, "details", "last"];
-}
-
-// The browser's history can lead back to a step that doesn't fit the invitation that's open now.
-function fittingStep(form, events, step) {
-  if (!form.party || !step || step === "find") {
-    return "find";
-  }
-  const steps = stepsToWalk(form, events);
-  if (steps.length === 0) {
-    const parts = [...events.map((event) => event.step), "dietary", "songs", "note", "done"];
-    return parts.includes(step) ? step : "summary";
-  }
-  // Nobody gets past an event that still needs an answer.
-  const unanswered = events.find((event) => !isAnswered(event, Object.values(form.answers)));
-  const reachable = unanswered ? steps.slice(0, steps.indexOf(unanswered.step) + 1) : steps;
-  return reachable.includes(step) ? step : reachable.at(-1);
-}
-
 export default function WeddingRsvp() {
   const { content } = useOutletContext();
   const { state } = useLocation();
@@ -279,6 +232,7 @@ export default function WeddingRsvp() {
   const [form, setForm] = useState(kept?.form ?? BLANK_FORM);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const onPage = useRef(false);
   const { name, party, answers, songs, songText, note, noGifts } = form;
   const events = party ? askedEvents(content, party) : [];
@@ -309,8 +263,8 @@ export default function WeddingRsvp() {
     }
   }, [navigate, state, step]);
 
-  // If the RSVP was changed since it was kept, such as on a partner's phone, starts from that instead,
-  // so an old tab never overwrites it. Anything the guest does before the answer arrives wins.
+  // If the RSVP was changed since it was kept, such as on a partner's phone, starts from that instead.
+  // Anything the guest does before the answer arrives wins.
   useEffect(() => {
     if (!kept) {
       return;
@@ -341,12 +295,16 @@ export default function WeddingRsvp() {
   const updateForm = (change) => setForm((current) => ({ ...current, ...change }));
   const goTo = (next) => {
     setError("");
+    setJustSaved(false);
     navigate(".", { state: { step: next, from: step } });
   };
 
   // A song that was typed but not added still counts.
-  const typedSong = songText.trim();
+  const typedSong = plainSong(songText.trim());
   const allSongs = typedSong && !songs.includes(typedSong) ? [...songs, typedSong] : songs;
+
+  // Drops anything left over from an update that was never submitted.
+  const discardChanges = () => setForm(formFor(name, party));
 
   const startOver = () => {
     setForm(BLANK_FORM);
@@ -362,15 +320,7 @@ export default function WeddingRsvp() {
     setError("");
     setBusy(true);
     weddingPost("rsvp/find", { name })
-      .then((response) => {
-        if (response.status === 404) {
-          throw new Error("not-found");
-        }
-        if (!response.ok) {
-          throw new Error("failed");
-        }
-        return response.json();
-      })
+      .then(readResponse)
       .then((data) => {
         if (!onPage.current) {
           return;
@@ -381,11 +331,7 @@ export default function WeddingRsvp() {
         navigate(".", { replace: true, state: { step: "find" } });
         goTo(stepsToWalk(found, askedEvents(content, found.party))[0] ?? "summary");
       })
-      .catch((err) => {
-        setError(err.message === "not-found"
-          ? "We couldn't find that name. Try it exactly as it's written on your invitation, or reach out to us."
-          : "Something went wrong. Try again.");
-      })
+      .catch((err) => setError(FIND_ERRORS[err.message] || "Something went wrong. Try again."))
       .finally(() => setBusy(false));
   };
 
@@ -444,7 +390,7 @@ export default function WeddingRsvp() {
       <WeddingPage title="RSVP">
         <Box sx={styles.form}>
           <StepHeading key="summary">Your RSVP</StepHeading>
-          {state?.saved ? (
+          {justSaved ? (
             <SavedMessage>Your changes are saved.</SavedMessage>
           ) : (
             <Typography variant="body1">Update your answers at any time.</Typography>
@@ -453,8 +399,7 @@ export default function WeddingRsvp() {
             events={events}
             party={party}
             onUpdate={(part) => {
-              // Drops anything left over from an update that was never submitted.
-              setForm(formFor(name, party));
+              discardChanges();
               goTo(part);
             }}
           />
@@ -479,8 +424,7 @@ export default function WeddingRsvp() {
   const position = steps.indexOf(step);
   const previous = steps[position - 1];
   const next = steps[position + 1];
-  const changed = hasChanges(events, guests, answers, note)
-    || (attending.length > 0 && allSongs.join("\n") !== party.songs.join("\n"));
+  const changes = changesIn(form, allSongs);
 
   const headings = {
     details: "A few details",
@@ -497,7 +441,7 @@ export default function WeddingRsvp() {
       : "Choose Attending or Not attending to continue";
   } else if (step === "last" && attending.length > 0 && !noGifts) {
     hint = "Check the no-gifts box to continue";
-  } else if (!walking && !changed) {
+  } else if (!walking && !hasChanges(changes)) {
     hint = "Nothing has changed yet";
   }
 
@@ -510,18 +454,8 @@ export default function WeddingRsvp() {
     const notSaved = walking ? "your RSVP wasn't saved" : "your changes weren't saved";
     setError("");
     setBusy(true);
-    weddingPost("rsvp", {
-      partyId: party.id,
-      guests: guests.map((guest) => ({ id: guest.id, ...answers[guest.id] })),
-      songs: allSongs,
-      note,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(response.status === 400 ? "changed" : "failed");
-        }
-        return response.json();
-      })
+    weddingPost("rsvp", changes)
+      .then(readResponse)
       .then((data) => {
         const savedForm = formFor(name, data.party);
         // Someone who has moved on to another page isn't pulled back, but finds it saved when they return.
@@ -533,9 +467,12 @@ export default function WeddingRsvp() {
           return;
         }
         // In step with the navigation, so the old step never shows the new answers.
-        startTransition(() => setForm(savedForm));
+        startTransition(() => {
+          setForm(savedForm);
+          setJustSaved(!walking);
+        });
         if (!walking) {
-          navigate(".", { replace: true, state: { step: "summary", saved: true } });
+          navigate(".", { replace: true, state: { step: "summary" } });
           return;
         }
         goTo("done");
@@ -547,10 +484,12 @@ export default function WeddingRsvp() {
         if (!onPage.current) {
           return;
         }
-        if (err.message === "changed") {
+        if (err.message === "invalid") {
           updateForm({ party: null });
           goTo("find");
           setError(`Your invitation was just updated, so ${notSaved}. Look up your name again.`);
+        } else if (err.message === "unauthorized") {
+          setError(`You've been logged out, so ${notSaved}. Reload the page and log in again. Your answers will still be here.`);
         } else {
           setError(`Something went wrong, so ${notSaved}. Try again.`);
         }
@@ -564,7 +503,11 @@ export default function WeddingRsvp() {
   if (previous) {
     backButton = <Button color="secondary" onClick={() => goBack(previous)}>Back</Button>;
   } else if (events.every((entry) => isAnswered(entry, guests))) {
-    backButton = <Button color="secondary" onClick={() => goTo("summary")}>Cancel</Button>;
+    const cancel = () => {
+      discardChanges();
+      goTo("summary");
+    };
+    backButton = <Button color="secondary" onClick={cancel}>Cancel</Button>;
   }
 
   let submitLabel = walking ? "Submit RSVP" : "Save";

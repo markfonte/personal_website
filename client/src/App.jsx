@@ -173,8 +173,16 @@ PrimaryNav.propTypes = {
 
 // The wedding pages have their own look, in the same light or dark mode as the rest of the site.
 function PageTheme({ siteTheme, isDarkTheme, children }) {
-  const { pathname } = useLocation();
-  const theme = isWeddingPath(pathname) ? weddingThemes[isDarkTheme ? 'dark' : 'light'] : siteTheme;
+  const wedding = isWeddingPath(useLocation().pathname);
+  const theme = wedding ? weddingThemes[isDarkTheme ? 'dark' : 'light'] : siteTheme;
+
+  // Some phones color the bar around the page with this.
+  useEffect(() => {
+    if (wedding) {
+      document.querySelector('meta[name="theme-color"]').content = theme.palette.background.default;
+    }
+  }, [wedding, theme]);
+
   return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
 
@@ -304,11 +312,17 @@ const styles = {
   },
 };
 
-// Keeps the part after the #, where an invitation link carries the password.
-function WeddingRedirect() {
-  const { hash } = useLocation();
-  return <Navigate to={{ pathname: '/ellie', hash }} replace />;
+// Sends /wedding, and addresses typed with capitals, to the page they mean. Keeps the part after the #,
+// where an invitation link carries the password.
+function WeddingRoute({ children }) {
+  const { pathname, search, hash } = useLocation();
+  const address = pathname.toLowerCase().replace(/^\/wedding/, '/ellie');
+  return address === pathname ? children : <Navigate to={{ pathname: address, search, hash }} replace />;
 }
+
+WeddingRoute.propTypes = {
+  children: PropTypes.node,
+};
 
 export default function App() {
   const [theme, setTheme] = useState(() => (getCookie('app_theme') === 'dark_theme' ? darkTheme : lightTheme));
@@ -384,21 +398,25 @@ export default function App() {
                 <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="blog" element={<Blog />} />
-                <Route path="wedding" element={<WeddingRedirect />} />
+                <Route path="wedding/*" element={<WeddingRoute />} />
                 <Route
                   path="ellie/admin"
                   element={
-                    <Suspense fallback={<WeddingLoading />}>
-                      <WeddingAdmin />
-                    </Suspense>
+                    <WeddingRoute>
+                      <Suspense fallback={<WeddingLoading />}>
+                        <WeddingAdmin />
+                      </Suspense>
+                    </WeddingRoute>
                   }
                 />
                 <Route
                   path="ellie/*"
                   element={
-                    <Suspense fallback={<WeddingLoading />}>
-                      <Wedding key={weddingSession} onAuthenticated={revealWeddingNav} />
-                    </Suspense>
+                    <WeddingRoute>
+                      <Suspense fallback={<WeddingLoading />}>
+                        <Wedding key={weddingSession} onAuthenticated={revealWeddingNav} />
+                      </Suspense>
+                    </WeddingRoute>
                   }
                 />
               </Routes>
