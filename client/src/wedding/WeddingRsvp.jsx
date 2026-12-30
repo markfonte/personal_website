@@ -15,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import { LIMITS, weddingPhotoUrl, weddingPost } from "./api.js";
+import { joinNames } from "./guests.js";
 import { WeddingPage } from "./Wedding.jsx";
 import SongPicker from "./WeddingSongs.jsx";
 
@@ -38,6 +39,9 @@ const styles = {
     flexWrap: "wrap",
     justifyContent: "center",
     gap: "8px",
+  },
+  thanks: {
+    textAlign: "left",
   },
   thanksPhoto: {
     alignSelf: "center",
@@ -222,10 +226,19 @@ export default function WeddingRsvp() {
   };
 
   if (step === "done") {
+    const listNames = (attending) => joinNames(party.guests
+      .filter((guest) => answers[guest.id].attending === attending)
+      .map((guest) => ({ name: answers[guest.id].name.trim() || "Your guest" })));
+    const coming = listNames(true);
+    const notComing = listNames(false);
     return (
       <WeddingPage title="RSVP">
         <Box sx={styles.form}>
-          <Alert severity="success">Thank you! Your RSVP is saved.</Alert>
+          <Alert severity="success" sx={styles.thanks}>
+            Thank you! Your RSVP is saved.
+            {coming ? <Box>Attending: {coming}</Box> : null}
+            {notComing ? <Box>Not attending: {notComing}</Box> : null}
+          </Alert>
           {thanksPhoto ? (
             <Grow in>
               <Box

@@ -7,9 +7,9 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { LIMITS, weddingLogin, weddingRequest } from "./api.js";
+import { LIMITS, weddingLoad, weddingLogin } from "./api.js";
 import { guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
-import { PasswordForm, WeddingPage, loginErrorMessage } from "./Wedding.jsx";
+import { PasswordForm, WeddingPage, loadErrorMessage, loginErrorMessage } from "./Wedding.jsx";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
@@ -313,16 +313,7 @@ export default function WeddingAdmin() {
     document.title = "RSVPs | Ellie & Mark";
 
     const abortController = new window.AbortController();
-    weddingRequest("admin/rsvps", {
-      method: "get",
-      signal: abortController.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("unauthorized");
-        }
-        return response.json();
-      })
+    weddingLoad("admin/rsvps", abortController.signal)
       .then((data) => {
         setParties(data.parties);
         setStatus("authed");
@@ -331,6 +322,7 @@ export default function WeddingAdmin() {
         if (err.name === "AbortError") {
           return;
         }
+        setError(loadErrorMessage(err));
         setStatus("login");
       });
 

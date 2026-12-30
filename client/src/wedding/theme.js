@@ -40,6 +40,7 @@ function buildTheme(mode) {
       text: { primary: colors.text, secondary: colors.textSecondary },
       background: { default: colors.background, paper: colors.paper },
     },
+    motion: { reducedMotion: "system" },
     typography: {
       fontFamily: '"Jost", "Helvetica Neue", Arial, sans-serif',
       fontSize: 16,
@@ -64,6 +65,12 @@ function buildTheme(mode) {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: { root: { borderRadius: 999, paddingLeft: 20, paddingRight: 20 } },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          // Jost's bullet is tiny, so hidden passwords use another font.
+          input: { "&[type=password]": { fontFamily: '"Helvetica Neue", Arial, sans-serif' } },
+        },
       },
       MuiTab: {
         styleOverrides: { root: { ...spacedCapitals, fontSize: "0.85rem", fontWeight: 500 } },

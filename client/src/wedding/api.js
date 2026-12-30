@@ -5,7 +5,7 @@ export function isWeddingPath(pathname) {
   return /^\/(ellie|wedding)(\/|$)/.test(pathname);
 }
 
-export function weddingRequest(path, options = {}) {
+function weddingRequest(path, options) {
   return fetch(import.meta.env.VITE_API_URL + "wedding/" + path, {
     credentials: "include",
     ...options,
@@ -26,16 +26,26 @@ export function weddingPost(path, body) {
   });
 }
 
+// Only a 401 means the password is wrong or the login has ended. Anything else is a problem with the server.
+function readResponse(response) {
+  if (response.status === 401) {
+    throw new Error("unauthorized");
+  }
+  if (response.status === 429) {
+    throw new Error("too-many");
+  }
+  if (!response.ok) {
+    throw new Error("failed");
+  }
+  return response.json();
+}
+
 export function weddingLogin(path, password) {
-  return weddingPost(path, { password }).then((response) => {
-    if (response.status === 429) {
-      throw new Error("too-many");
-    }
-    if (!response.ok) {
-      throw new Error("unauthorized");
-    }
-    return response.json();
-  });
+  return weddingPost(path, { password }).then(readResponse);
+}
+
+export function weddingLoad(path, signal) {
+  return weddingRequest(path, { method: "get", signal }).then(readResponse);
 }
 
 // Resolves to the whole updated list, or throws an error whose message is ready to show.

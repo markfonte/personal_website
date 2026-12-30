@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Button, Typography, Zoom } from "@mui/material";
+import { Box, Button, Fade, Typography } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
 import { WeddingPage } from "./Wedding.jsx";
 import { weddingPhotoUrl } from "./api.js";
 
 // Kept on the server with the other wedding photos, out of the public repo.
 const noGiftsPhoto = weddingPhotoUrl("no-gifts.webp");
+
+const FADE_MS = 1500;
 
 const styles = {
   page: {
@@ -42,25 +44,29 @@ export default function WeddingRegistry() {
       <Box sx={styles.page}>
         {revealed ? (
           <>
-            <Zoom in>
+            <Fade in timeout={FADE_MS}>
               <Typography ref={revealRef} tabIndex={-1} variant="h2" component="h3" color="secondary" sx={styles.reveal}>
                 Just kidding!
               </Typography>
-            </Zoom>
+            </Fade>
             <Typography variant="body1">
               There&#39;s no registry. Your presence is the best present we could ask for!
             </Typography>
-            <Typography variant="body1">
-              <em>Seriously... no gifts.</em>
-            </Typography>
-            <Box
-              component="img"
-              src={noGiftsPhoto}
-              alt="Edna Mode from The Incredibles saying &quot;No gifts!&quot;"
-              width={560}
-              height={560}
-              sx={styles.photo}
-            />
+            <Fade in timeout={FADE_MS} style={{ transitionDelay: "3s" }}>
+              <Box sx={styles.page}>
+                <Typography variant="body1">
+                  <em>Seriously... no gifts.</em>
+                </Typography>
+                <Box
+                  component="img"
+                  src={noGiftsPhoto}
+                  alt="Edna Mode from The Incredibles saying &quot;No gifts!&quot;"
+                  width={560}
+                  height={560}
+                  sx={styles.photo}
+                />
+              </Box>
+            </Fade>
           </>
         ) : (
           <Button

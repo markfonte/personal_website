@@ -21,7 +21,7 @@ import {
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
 import weddingCover from "../static/photos/wedding_cover.webp";
-import { weddingLogin, weddingPhotoUrl, weddingRequest } from "./api.js";
+import { weddingLoad, weddingLogin, weddingPhotoUrl } from "./api.js";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
@@ -120,6 +120,11 @@ export function loginErrorMessage(error) {
     return "Incorrect password";
   }
   return "Something went wrong. Try again.";
+}
+
+// Being logged out is the normal reason to see the password page, so only other problems get a message.
+export function loadErrorMessage(error) {
+  return error.message === "unauthorized" ? "" : "Something went wrong. Reload the page and try again.";
 }
 
 function mapsUrl(address) {
@@ -344,16 +349,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     document.title = "Ellie & Mark";
 
     const abortController = new window.AbortController();
-    weddingRequest("content", {
-      method: "get",
-      signal: abortController.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("unauthorized");
-        }
-        return response.json();
-      })
+    weddingLoad("content", abortController.signal)
       .then((data) => {
         setContent(data);
         setStatus("authed");
@@ -363,6 +359,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
         if (err.name === "AbortError") {
           return;
         }
+        setError(loadErrorMessage(err));
         setStatus("login");
       });
 

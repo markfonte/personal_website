@@ -52,19 +52,28 @@ function namesOf(guest) {
   return [guest.name || ''].concat(aliasesOf(guest));
 }
 
-function partyHasName(party, wanted) {
-  return party.guests.some((guest) => namesOf(guest).some((known) => normalizeName(known) === wanted));
+function withoutMiddleNames(name) {
+  return normalizeName(name).replace(/ .* /, ' ');
 }
 
-// Only whole names match, so a guest the list knows by a first name alone
-// can't be found until the admin page fills in the rest.
+function partyHasName(party, wanted, simplify = normalizeName) {
+  return party.guests.some((guest) => namesOf(guest).some((known) => simplify(known) === wanted));
+}
+
+// A guest the list knows by a first name alone can't be found until the admin page fills in the rest.
+// An exact name always wins, so ignoring middle names never hides the right party.
 function findParty(name) {
   if (!hasFullName(name)) {
     return null;
   }
-  const wanted = normalizeName(name);
-  const matches = readParties().filter((party) => partyHasName(party, wanted));
-  return matches.length === 1 ? matches[0] : null;
+  const parties = readParties();
+  for (const simplify of [normalizeName, withoutMiddleNames]) {
+    const matches = parties.filter((party) => partyHasName(party, simplify(name), simplify));
+    if (matches.length > 0) {
+      return matches.length === 1 ? matches[0] : null;
+    }
+  }
+  return null;
 }
 
 function getParty(partyId) {
@@ -83,7 +92,7 @@ function withResponses(party) {
     const answer = answers.get(guest.id);
     return {
       id: guest.id,
-      name: guest.plusOne ? (answer && answer.name) || '' : guest.name,
+      name: (guest.plusOne ? answer && answer.name : guest.name) || '',
       plusOne: Boolean(guest.plusOne),
       attending: answer ? Boolean(answer.attending) : null,
       dietary: (answer && answer.dietary) || '',
@@ -172,13 +181,13 @@ const saveResponse = db.transaction((party, response) => {
 
 // A plus-one is named when they RSVP, so only listed guests can be missing a name.
 function report() {
-  const saved = db.prepare('SELECT updated FROM rsvp_parties WHERE partyid = ?');
+  const saved = new Map(db.prepare('SELECT partyid, updated FROM rsvp_parties').all().map((row) => [row.partyid, row.updated]));
   const answered = new Map(db.prepare('SELECT guestid, updated FROM rsvp_guests').all().map((row) => [row.guestid, row.updated]));
   return readParties().map((party) => {
     const responses = withResponses(party);
     return {
       ...responses,
-      updated: saved.get(party.id)?.updated || null,
+      updated: saved.get(party.id) || null,
       guests: responses.guests.map((guest, index) => ({
         ...guest,
         aliases: aliasesOf(party.guests[index]),
@@ -207,7 +216,7 @@ function readAliases(value) {
   return aliases.includes(undefined) ? undefined : aliases.filter(Boolean);
 }
 
-// Lookups only match whole names, so a first name alone, like Tatiana for Tati, gets the guest's last name.
+// Lookups need a first and last name, so a first name alone, like Alexandra for Alex, gets the guest's last name.
 function setNames(guest, name, aliases) {
   const lastName = hasFullName(name) ? name.split(/\s+/).slice(1).join(' ') : '';
   guest.name = name;

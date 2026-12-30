@@ -29,7 +29,7 @@ import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
 import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
-import { isWeddingPath, weddingPost, weddingRequest } from './wedding/api.js';
+import { isWeddingPath, weddingLoad, weddingPost } from './wedding/api.js';
 import { weddingThemes } from './wedding/theme.js';
 
 const baseRoutes = [
@@ -343,16 +343,13 @@ export default function App() {
   };
 
   useEffect(() => {
+    // The wedding pages find out for themselves when they load.
+    if (isWeddingPath(window.location.pathname)) {
+      return undefined;
+    }
     const abortController = new window.AbortController();
-    weddingRequest('content', {
-      method: 'get',
-      signal: abortController.signal,
-    })
-      .then((response) => {
-        if (response.ok) {
-          setShowWedding(true);
-        }
-      })
+    weddingLoad('session', abortController.signal)
+      .then((data) => setShowWedding(data.loggedIn))
       .catch((error) => {
         if (error.name === 'AbortError' || error.name === 'TypeError') {
           return;

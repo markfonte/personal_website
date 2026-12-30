@@ -123,8 +123,14 @@ function tooManyAttempts(ip) {
 }
 
 function recordFailure(ip) {
+  const now = Date.now();
+  for (const [other, times] of loginAttempts) {
+    if (now - times.at(-1) >= LOGIN_WINDOW_MS) {
+      loginAttempts.delete(other);
+    }
+  }
   const recent = loginAttempts.get(ip) || [];
-  recent.push(Date.now());
+  recent.push(now);
   loginAttempts.set(ip, recent);
 }
 
@@ -229,6 +235,11 @@ router.post('/songs/search', requireAuth, async function (req, res) {
     return res.status(400).json({ ok: false });
   }
   res.json({ ok: true, songs: await spotify.searchSongs(text.trim()) });
+});
+
+// Always answers 200, so the main site can ask on every visit without an error in the browser's console.
+router.get('/session', function (req, res) {
+  res.json({ ok: true, loggedIn: verifyToken(readCookie(req, COOKIE_NAME), getPassword()) });
 });
 
 router.get('/content', requireAuth, function (req, res) {

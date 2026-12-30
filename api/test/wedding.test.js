@@ -164,6 +164,31 @@ test('login lockout only applies to the client that failed', async () => {
   assert.equal(other.status, 200);
 });
 
+test('a lockout ends after ten minutes, and failures from elsewhere do not end it sooner', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const attempt = async (password, ip) => (await call('POST', '/login', { body: { password }, ip })).status;
+  for (let i = 0; i < 10; i++) {
+    assert.equal(await attempt('nope', '203.0.113.20'), 401);
+  }
+  t.mock.timers.tick(9 * 60 * 1000);
+  assert.equal(await attempt('nope', '203.0.113.21'), 401);
+  assert.equal(await attempt('test-password', '203.0.113.20'), 429);
+  t.mock.timers.tick(60 * 1000);
+  assert.equal(await attempt('test-password', '203.0.113.20'), 200);
+});
+
+test('anyone can ask whether they are logged in', async () => {
+  const session = async (cookie) => {
+    const res = await call('GET', '/session', { cookie });
+    assert.equal(res.status, 200);
+    return res.json;
+  };
+  assert.deepEqual(await session(), { ok: true, loggedIn: false });
+  assert.deepEqual(await session('wedding_auth=123.made-up'), { ok: true, loggedIn: false });
+  assert.deepEqual(await session(await adminLogin()), { ok: true, loggedIn: false });
+  assert.deepEqual(await session(await login()), { ok: true, loggedIn: true });
+});
+
 test('RSVP needs the password', async () => {
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' } })).status, 401);
   assert.equal((await call('POST', '/rsvp', { body: jordanResponse() })).status, 401);
@@ -213,6 +238,24 @@ test('a name that matches more than one party finds neither', async () => {
   const cookie = await login();
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Chris Shared' }, cookie })).status, 404);
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Christine Other' }, cookie })).status, 200);
+});
+
+test('middle names are ignored only when nobody has the exact name and one party fits', async () => {
+  const cookie = await login();
+  const find = async (name) => (await call('POST', '/rsvp/find', { body: { name }, cookie })).json.party?.id;
+  const original = fs.readFileSync(guestsFile);
+  const names = ['Robin Sample', 'Dana Q. Example', 'Casey Ann Sample', 'Casey Bea Sample', 'Pat'];
+  fs.writeFileSync(guestsFile, JSON.stringify(names.map((name) => ({ id: name, guests: [{ id: name, name }] }))));
+  try {
+    assert.equal(await find('Robin Lee Sample'), 'Robin Sample');
+    assert.equal(await find('dana example'), 'Dana Q. Example');
+    assert.equal(await find('Casey Ann Sample'), 'Casey Ann Sample');
+    assert.equal(await find('Casey Sample'), undefined);
+    assert.equal(await find('Robin Lee Example'), undefined);
+    assert.equal(await find('Pat Pat'), undefined);
+  } finally {
+    fs.writeFileSync(guestsFile, original);
+  }
 });
 
 test('a party can save an RSVP and change it later', async () => {
@@ -385,6 +428,20 @@ test('a guest the list knows only by a first name cannot be found yet', async ()
   const cookie = await login();
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Pat' }, cookie })).status, 404);
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'pat ' }, cookie })).status, 404);
+});
+
+test('a guest listed without a name comes back with an empty one', async () => {
+  const original = fs.readFileSync(guestsFile);
+  fs.writeFileSync(guestsFile, JSON.stringify([{ id: 'robin', guests: [{ id: 'robin', name: 'Robin Sample' }, { id: 'partner' }] }]));
+  try {
+    const found = await call('POST', '/rsvp/find', { body: { name: 'Robin Sample' }, cookie: await login() });
+    assert.equal(found.json.party.guests[1].name, '');
+    const list = await call('GET', '/admin/rsvps', { cookie: await adminLogin() });
+    assert.equal(list.json.parties[0].guests[1].name, '');
+    assert.equal(list.json.parties[0].guests[1].needsName, true);
+  } finally {
+    fs.writeFileSync(guestsFile, original);
+  }
 });
 
 test('the admin list marks listed guests who still need a full name, but not plus-ones', async () => {
