@@ -12,12 +12,12 @@ import {
 } from "@mui/icons-material";
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries } from "./groups.js";
+import LinkedText from "./LinkedText.jsx";
 import { Rose } from "./Ornament.jsx";
-import PageButton, { PageLink } from "./PageButton.jsx";
+import PageButton from "./PageButton.jsx";
 import { linkShape } from "./PhotoCard.jsx";
 import { stopLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
-import { splitLinks } from "./textLinks.js";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
 const icons = {
@@ -100,11 +100,7 @@ function Question({ question: { title, details, app, address, link }, open }) {
         <Typography component="span" variant="h6" sx={styles.title}>{title}</Typography>
       </AccordionSummary>
       <AccordionDetails sx={styles.answer}>
-        <Typography sx={styles.text}>
-          {splitLinks(details).map(({ text, url }, index) => (
-            url ? <PageLink key={index} to={url}>{text}</PageLink> : text
-          ))}
-        </Typography>
+        <Typography sx={styles.text}><LinkedText>{details}</LinkedText></Typography>
         {app ? <Box sx={styles.app}><AppListing app={app} /></Box> : null}
         {address || link ? (
           <Box sx={styles.buttons}>

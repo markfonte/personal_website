@@ -22,6 +22,7 @@ import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { keyframes } from "@emotion/react";
 import { readResponse, weddingLoad, weddingLogin, weddingPhotoUrl, weddingPost } from "./api.js";
 import { coverPhoto } from "./coverPhoto.js";
+import LinkedText from "./LinkedText.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
@@ -33,6 +34,8 @@ import { forgetDraft, loadDraft } from "./rsvpDraft.js";
 import { askedEvents, isAnswered } from "./rsvpEvents.js";
 import { draftToOpen } from "./rsvpSteps.js";
 import { isUpcoming, privateEvents } from "./schedule.js";
+import { joinLastWords } from "./textLinks.js";
+import WeddingStory from "./WeddingStory.jsx";
 
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
@@ -98,6 +101,13 @@ const styles = {
     flexDirection: "column",
     alignItems: "center",
     gap: "16px",
+  },
+  message: {
+    maxWidth: "68ch",
+    marginTop: "8px",
+    lineHeight: 1.7,
+    whiteSpace: "pre-line",
+    textWrap: "pretty",
   },
   notMe: {
     padding: "4px",
@@ -254,11 +264,6 @@ function WeddingHome() {
           {guest ? (
             <Greeting variant="h6" onNotMe={notMe}>Welcome back, {guest.name}!</Greeting>
           ) : null}
-          {home.message ? (
-            <Typography variant="body1" sx={styles.details}>
-              {home.message}
-            </Typography>
-          ) : null}
           {upcoming.length > 0 ? (
             <Typography variant="body1" sx={styles.invitation}>
               You&#39;re also invited to our{" "}
@@ -275,6 +280,10 @@ function WeddingHome() {
             ) : null}
             {upcoming.length > 0 ? <PageButton to="/ellie/schedule">See the schedule</PageButton> : null}
           </Box>
+          {home.message ? (
+            <Typography sx={styles.message}><LinkedText>{joinLastWords(home.message)}</LinkedText></Typography>
+          ) : null}
+          {home.story ? <WeddingStory {...home.story} /> : null}
         </CardContent>
       </Card>
     </Box>

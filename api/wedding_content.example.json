@@ -2,7 +2,18 @@
   "home": {
     "date": "Saturday, Month Day, Year",
     "location": "City, State",
-    "message": "A short welcome message for guests."
+    "message": "A short welcome message for guests.\n\nA blank line starts a new paragraph.",
+    "story": {
+      "title": "A little about us",
+      "parts": [
+        "The first paragraph of the story.",
+        { "photo": "example-photo.webp", "width": 1200, "height": 900, "caption": "What the photo shows" },
+        "The next paragraph.",
+        { "aside": "A side note." }
+      ],
+      "signOff": "Love, us",
+      "lastPhoto": { "photo": "example-photo.webp", "width": 1600, "height": 1200, "caption": "What the photo shows" }
+    }
   },
   "schedule": [
     {

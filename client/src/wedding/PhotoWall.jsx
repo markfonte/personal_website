@@ -8,7 +8,7 @@ import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
 import { columnRatio, photoColumns } from "./photoColumns.js";
 
 const PX_PER_SECOND = 29;
-const FAST_FORWARD = 10;
+const FAST_FORWARD = 15;
 // Gives a swipe time to finish.
 const SWIPE_REST_MS = 2500;
 

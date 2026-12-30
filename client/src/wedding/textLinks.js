@@ -12,3 +12,8 @@ export function splitLinks(text = "") {
   }
   return split.filter((part) => part.text);
 }
+
+// Keeps the last three words of each paragraph on one line, so none of them ends up alone.
+export function joinLastWords(text) {
+  return text.replace(/ (\S+) (\S+)$/gm, "\u00a0$1\u00a0$2");
+}
