@@ -141,7 +141,7 @@ function GuestFields({ fields, onChange, children }) {
       {fields.attending ? (
         <TextField
           size="small"
-          label="Dietary needs"
+          label="Dietary preferences"
           value={fields.dietary}
           onChange={(event) => onChange({ dietary: event.target.value })}
           slotProps={{ htmlInput: { maxLength: LIMITS.dietary } }}

@@ -30,6 +30,7 @@ import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
 import { isWeddingPath, weddingLoad, weddingPost } from './wedding/api.js';
+import { forgetDraft } from './wedding/rsvpDraft.js';
 import { weddingThemes } from './wedding/theme.js';
 
 const baseRoutes = [
@@ -344,6 +345,7 @@ export default function App() {
 
   // A new key makes the wedding pages start over, forgetting everything the guest loaded.
   const forgetWeddingLogin = () => {
+    forgetDraft();
     setShowWedding(false);
     setWeddingSession(weddingSession + 1);
   };

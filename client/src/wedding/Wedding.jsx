@@ -39,7 +39,7 @@ const fadeUp = keyframes`
   to { opacity: 1; transform: none; }
 `;
 
-// Using "both" here would keep the back to top button above the song player, even after the fade.
+// Using "both" here would keep confetti above the song player, even after the fade.
 const fadeIn = {
   animation: `${fadeUp} 0.6s ease-out backwards`,
   "@media (prefers-reduced-motion: reduce)": { animation: "none" },
@@ -121,7 +121,7 @@ export function loginErrorMessage(error) {
     return "Too many attempts. Try again later.";
   }
   if (error.message === "unauthorized") {
-    return "Incorrect password";
+    return "Incorrect password.";
   }
   return "Something went wrong. Try again.";
 }
@@ -412,7 +412,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
         <Suspense fallback={<WeddingLoading />}>
           <Box sx={styles.pages}>
             <Routes>
-              <Route element={<Outlet context={{ content }} />}>
+              <Route element={<Outlet context={{ content, pages }} />}>
                 <Route index element={<WeddingHome />} />
                 {pages.filter((page) => page.segment).map((page) => {
                   const View = weddingViews[page.segment];

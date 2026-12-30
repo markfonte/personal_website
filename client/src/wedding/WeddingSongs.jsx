@@ -350,7 +350,7 @@ function helperText(count, failed) {
   return count > 0 ? `You can add ${LIMITS.songs - count} more.` : `Add up to ${LIMITS.songs} songs.`;
 }
 
-export default function SongPicker({ songs, text, onSongsChange, onTextChange }) {
+export default function SongPicker({ withHeading, songs, text, onSongsChange, onTextChange }) {
   const pickerRef = useRef(null);
   const [details, addDetails] = useSongDetails(songs, "songs/find");
   const { results, failed, searching } = useSongSearch(text);
@@ -411,10 +411,8 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
   };
 
   return (
-    <Box ref={pickerRef} tabIndex={-1} role="group" aria-labelledby="song-requests" sx={styles.picker}>
-      <Typography variant="h6" component="h3" id="song-requests">
-        Song requests (optional)
-      </Typography>
+    <Box ref={pickerRef} tabIndex={-1} role="group" aria-label="Song requests" sx={styles.picker}>
+      {withHeading ? <Typography variant="h6" component="h4">Song requests</Typography> : null}
       <ClickAwayListener mouseEvent="onMouseDown" onClickAway={() => open && closeSuggestions()}>
         <Box onBlur={handleBlur}>
           <Autocomplete
@@ -455,7 +453,9 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
               <Fragment key={key}>
                 <Box component="li" {...props} sx={styles.row}>
                   <SongCover image={option.image} Icon={option.typed ? Add : MusicNote} />
-                  <SongWords title={option.typed ? `Add “${option.typed}”` : option.title} artists={option.artists} />
+                  <Box sx={styles.text}>
+                    <SongWords title={option.typed ? `Add “${option.typed}”` : option.title} artists={option.artists} />
+                  </Box>
                   {option.link ? (
                     // Keyboards and screen readers can't reach these in a suggestion, so they get them on picked songs.
                     <Box sx={styles.buttons} aria-hidden onClick={(event) => event.stopPropagation()}>
@@ -538,6 +538,7 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
 }
 
 SongPicker.propTypes = {
+  withHeading: PropTypes.bool.isRequired,
   songs: PropTypes.arrayOf(PropTypes.string).isRequired,
   text: PropTypes.string.isRequired,
   onSongsChange: PropTypes.func.isRequired,

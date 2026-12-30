@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Box, Fab, Tooltip, Zoom } from '@mui/material';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 
@@ -30,7 +31,9 @@ export function useScrolledDown() {
 }
 
 export default function ScrollToTop() {
-  const visible = useScrolledDown();
+  const { pathname } = useLocation();
+  // On phones it would cover the fields of the RSVP.
+  const visible = useScrolledDown() && !pathname.startsWith('/ellie/rsvp');
 
   const scrollToTop = () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
