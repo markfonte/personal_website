@@ -107,6 +107,16 @@ function withResponses(party) {
   };
 }
 
+// Any guest can look up any party, so they only learn whether it has a note or dietary needs, not what they say.
+function guestView(party) {
+  const { note, guests, ...rest } = withResponses(party);
+  return {
+    ...rest,
+    hasNote: note !== '',
+    guests: guests.map(({ dietary, ...guest }) => ({ ...guest, hasDietary: dietary !== '' })),
+  };
+}
+
 function readText(value, max) {
   if (value === undefined || value === null) {
     return '';
@@ -172,11 +182,16 @@ function saveAnswer(partyId, answer) {
     .run(answer.id, partyId, answer.attending ? 1 : 0, answer.name, answer.dietary);
 }
 
+// Guests can't see a saved note or dietary needs, so leaving one blank keeps it.
 const saveResponse = db.transaction((party, response) => {
   db.prepare(`INSERT INTO rsvp_parties (partyid, note, song) VALUES (?, ?, ?)
-    ON CONFLICT(partyid) DO UPDATE SET note = excluded.note, song = excluded.song, updated = CURRENT_TIMESTAMP`)
+    ON CONFLICT(partyid) DO UPDATE SET note = COALESCE(excluded.note, note), song = excluded.song, updated = CURRENT_TIMESTAMP`)
     .run(party.id, response.note, response.song);
-  response.guests.forEach((answer) => saveAnswer(party.id, answer));
+  const saved = new Map(withResponses(party).guests.map((guest) => [guest.id, guest.dietary]));
+  response.guests.forEach((answer) => {
+    const dietary = answer.dietary || (answer.attending && saved.get(answer.id)) || null;
+    saveAnswer(party.id, { ...answer, dietary });
+  });
 });
 
 // A plus-one is named when they RSVP, so only listed guests can be missing a name.
@@ -411,5 +426,5 @@ const removeGuest = db.transaction(({ guestId }) => {
 });
 
 module.exports = {
-  isOpen, findParty, getParty, withResponses, parseResponse, saveResponse, report, addGuests, editGuest, removeGuest,
+  isOpen, findParty, getParty, guestView, parseResponse, saveResponse, report, addGuests, editGuest, removeGuest,
 };

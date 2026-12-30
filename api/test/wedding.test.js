@@ -201,11 +201,11 @@ test('finding a party matches whole names in any alphabet, ignoring case, accent
   assert.deepEqual(found.json.party, {
     id: 'alex-family',
     responded: false,
-    note: '',
+    hasNote: false,
     songs: [],
     guests: [
-      { id: 'alex', name: 'Álex Example', plusOne: false, attending: null, dietary: '' },
-      { id: 'sam', name: "Sam O'Example", plusOne: false, attending: null, dietary: '' },
+      { id: 'alex', name: 'Álex Example', plusOne: false, attending: null, hasDietary: false },
+      { id: 'sam', name: "Sam O'Example", plusOne: false, attending: null, hasDietary: false },
     ],
   });
   assert.equal((await call('POST', '/rsvp/find', { body: { name: 'sam oexample' }, cookie })).status, 200);
@@ -260,16 +260,18 @@ test('middle names are ignored only when nobody has the exact name and one party
 
 test('a party can save an RSVP and change it later', async () => {
   const cookie = await login();
-  assert.equal((await call('POST', '/rsvp', { body: jordanResponse(), cookie })).status, 200);
+  const saved = await call('POST', '/rsvp', { body: jordanResponse(), cookie });
+  assert.equal(saved.status, 200);
 
   let party = (await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie })).json.party;
   assert.equal(party.responded, true);
   assert.deepEqual(party.songs, ['September']);
-  assert.equal(party.note, 'Congrats!');
+  assert.equal(party.hasNote, true);
   assert.deepEqual(party.guests, [
-    { id: 'jordan', name: 'Jordan Sample', plusOne: false, attending: true, dietary: 'No peanuts' },
-    { id: 'jordan-guest', name: 'Taylor Guest', plusOne: true, attending: true, dietary: '' },
+    { id: 'jordan', name: 'Jordan Sample', plusOne: false, attending: true, hasDietary: true },
+    { id: 'jordan-guest', name: 'Taylor Guest', plusOne: true, attending: true, hasDietary: false },
   ]);
+  assert.deepEqual(saved.json.party, party);
 
   const declined = jordanResponse({
     guests: [
@@ -280,10 +282,33 @@ test('a party can save an RSVP and change it later', async () => {
   });
   assert.equal((await call('POST', '/rsvp', { body: declined, cookie })).status, 200);
   party = (await call('POST', '/rsvp/find', { body: { name: 'jordan sample' }, cookie })).json.party;
-  assert.equal(party.note, '');
   assert.deepEqual(party.guests[1], {
-    id: 'jordan-guest', name: '', plusOne: true, attending: false, dietary: '',
+    id: 'jordan-guest', name: '', plusOne: true, attending: false, hasDietary: false,
   });
+});
+
+test('guests never see a saved note or dietary needs, and leaving them blank keeps them', async () => {
+  const cookie = await login();
+  const admin = await adminLogin();
+  const send = async (attending, dietary, note) => {
+    const body = jordanResponse({
+      guests: [{ id: 'jordan', attending, dietary }, { id: 'jordan-guest', attending: false }],
+      note,
+    });
+    const saved = await call('POST', '/rsvp', { body, cookie });
+    const found = await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie });
+    for (const { json } of [saved, found]) {
+      assert.doesNotMatch(JSON.stringify(json), /peanuts|Halal|Congrats|See you/);
+    }
+    const { parties } = (await call('GET', '/admin/rsvps', { cookie: admin })).json;
+    const party = parties.find(({ id }) => id === 'jordan-party');
+    return [party.guests[0].dietary, party.note];
+  };
+  assert.deepEqual(await send(true, 'No peanuts', 'Congrats!'), ['No peanuts', 'Congrats!']);
+  assert.deepEqual(await send(true, '', ' '), ['No peanuts', 'Congrats!']);
+  assert.deepEqual(await send(true, 'Halal', 'See you there'), ['Halal', 'See you there']);
+  assert.deepEqual(await send(false, 'Halal', ''), ['', 'See you there']);
+  assert.deepEqual(await send(true, '', ''), ['', 'See you there']);
 });
 
 test('invalid RSVPs are rejected without saving anything', async () => {

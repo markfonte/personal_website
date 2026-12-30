@@ -22,6 +22,8 @@ An entry on a page such as `things-to-do` can show a small round photo above its
 ## Wedding RSVPs
 Copy `wedding_guests.example.json` to `wedding_guests.json` and list each party with its guests. It also stays out of git. Saved answers are keyed by the party and guest ids, so don't change an id once guests have responded. Mark an unnamed plus-one with `"plusOne": true`, and the guest types the name when they RSVP. List any other full names a guest might type, such as a nickname or a maiden name, in `"aliases"`. The admin page gives a first name alone there, like `"Alexandra"` for Alex, the guest's last name. A name that matches guests in more than one party finds none of them, so keep names unique across parties. If nobody has the exact name a guest types, middle names are ignored, as long as that finds only one party. A guest listed by a first name alone, or with an empty `"name"`, can't RSVP until the admin page fills in the rest. The RSVP page shows "Coming soon" until this file exists.
 
+Anyone with the guest password can look up any party, so the RSVP page only says whether a note or dietary needs are saved, not what they say. Leaving one blank keeps what's saved.
+
 Before adding the guest list on a server, create the RSVP tables once. From `/api/db` directory:
 
 ```sh

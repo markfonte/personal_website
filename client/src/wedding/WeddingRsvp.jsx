@@ -19,6 +19,8 @@ import { joinNames } from "./guests.js";
 import { WeddingPage } from "./Wedding.jsx";
 import SongPicker from "./WeddingSongs.jsx";
 
+const SAVED_HINT = "Already saved, but hidden to keep it private. Type here to replace it.";
+
 const styles = {
   form: {
     display: "flex",
@@ -108,6 +110,7 @@ function GuestAnswer({ guest, answer, autoFocus, onChange }) {
         <TextField
           fullWidth
           label="Dietary needs (optional)"
+          helperText={guest.hasDietary ? SAVED_HINT : null}
           value={answer.dietary}
           onChange={(event) => onChange({ dietary: event.target.value })}
           slotProps={{ htmlInput: { maxLength: LIMITS.dietary } }}
@@ -122,6 +125,7 @@ GuestAnswer.propTypes = {
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
     plusOne: PropTypes.bool.isRequired,
+    hasDietary: PropTypes.bool.isRequired,
   }).isRequired,
   answer: PropTypes.shape({
     attending: PropTypes.bool,
@@ -161,6 +165,17 @@ export default function WeddingRsvp() {
     setError("");
   };
 
+  const openParty = (found) => {
+    setParty(found);
+    setAnswers(Object.fromEntries(found.guests.map((guest) => [
+      guest.id,
+      { attending: guest.attending, name: guest.name, dietary: "" },
+    ])));
+    setSongs(found.songs);
+    setSongText("");
+    setNote("");
+  };
+
   const handleFind = (event) => {
     event.preventDefault();
     setError("");
@@ -176,14 +191,7 @@ export default function WeddingRsvp() {
         return response.json();
       })
       .then((data) => {
-        setParty(data.party);
-        setAnswers(Object.fromEntries(data.party.guests.map((guest) => [
-          guest.id,
-          { attending: guest.attending, name: guest.name, dietary: guest.dietary },
-        ])));
-        setSongs(data.party.songs);
-        setSongText("");
-        setNote(data.party.note);
+        openParty(data.party);
         setNoGifts(false);
         setStep("form");
       })
@@ -214,9 +222,12 @@ export default function WeddingRsvp() {
         if (!response.ok) {
           throw new Error(response.status === 400 ? "changed" : "failed");
         }
+        return response.json();
+      })
+      .then((data) => {
         const photos = Array.isArray(content.photos) ? content.photos : [];
         setThanksPhoto(photos[Math.floor(Math.random() * photos.length)] || null);
-        setParty({ ...party, responded: true });
+        openParty(data.party);
         setStep("done");
       })
       .catch((err) => setError(err.message === "changed"
@@ -227,8 +238,8 @@ export default function WeddingRsvp() {
 
   if (step === "done") {
     const listNames = (attending) => joinNames(party.guests
-      .filter((guest) => answers[guest.id].attending === attending)
-      .map((guest) => ({ name: answers[guest.id].name.trim() || "Your guest" })));
+      .filter((guest) => guest.attending === attending)
+      .map((guest) => ({ name: guest.name || "Your guest" })));
     const coming = listNames(true);
     const notComing = listNames(false);
     return (
@@ -290,6 +301,7 @@ export default function WeddingRsvp() {
             multiline
             minRows={3}
             label="Note to Ellie & Mark (optional)"
+            helperText={party.hasNote ? SAVED_HINT : null}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             slotProps={{ htmlInput: { maxLength: LIMITS.note } }}

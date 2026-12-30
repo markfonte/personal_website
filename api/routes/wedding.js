@@ -251,7 +251,7 @@ router.post('/rsvp/find', requireAuth, function (req, res) {
   if (!party) {
     return res.status(404).json({ ok: false });
   }
-  res.json({ ok: true, party: rsvp.withResponses(party) });
+  res.json({ ok: true, party: rsvp.guestView(party) });
 });
 
 router.post('/rsvp', requireAuth, function (req, res) {
@@ -261,7 +261,7 @@ router.post('/rsvp', requireAuth, function (req, res) {
     return res.status(400).json({ ok: false });
   }
   rsvp.saveResponse(party, response);
-  res.json({ ok: true });
+  res.json({ ok: true, party: rsvp.guestView(party) });
 });
 
 router.get('/photos/:file', requireAuth, function (req, res) {
