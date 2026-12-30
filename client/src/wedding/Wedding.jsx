@@ -26,6 +26,7 @@ import WeddingNav from "./WeddingNav.jsx";
 import { weddingPages } from "./pages.js";
 import Ornament from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
+import { isUpcoming, privateEvents } from "./schedule.js";
 
 const weddingViews = {
   rsvp: lazy(() => import("./WeddingRsvp.jsx")),
@@ -92,6 +93,19 @@ const styles = {
     alignItems: "center",
     gap: "16px",
   },
+  invitation: {
+    textAlign: "center",
+  },
+  invitedTo: {
+    display: "block",
+    textWrap: "balance",
+  },
+  homeButtons: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: "8px",
+  },
   description: {
     marginBottom: "16px",
   },
@@ -149,6 +163,8 @@ function usePageTitle(page) {
 function WeddingHome() {
   const { content } = useOutletContext();
   const home = content.home || {};
+  const events = privateEvents(content);
+  const upcoming = events.filter(isUpcoming).map((event) => event.title);
   usePageTitle();
   return (
     <Box component="main" sx={styles.page}>
@@ -165,14 +181,25 @@ function WeddingHome() {
           slotProps={titleSlotProps}
           sx={styles.coverTitle}
         />
-        <Ornament />
+        <Ornament family={events.length > 0} />
         <CardContent sx={styles.homeText}>
           {home.message ? (
             <Typography variant="body1" sx={styles.details}>
               {home.message}
             </Typography>
           ) : null}
-          {content.rsvpOpen ? <PageButton to="/ellie/rsvp" variant="contained">RSVP</PageButton> : null}
+          {upcoming.length > 0 ? (
+            <Typography variant="body1" sx={styles.invitation}>
+              You&#39;re also invited to our{" "}
+              <Typography component="strong" variant="h6" sx={styles.invitedTo}>
+                {new Intl.ListFormat("en").format(upcoming)}
+              </Typography>
+            </Typography>
+          ) : null}
+          <Box sx={styles.homeButtons}>
+            {content.rsvpOpen ? <PageButton to="/ellie/rsvp" variant="contained">RSVP</PageButton> : null}
+            {upcoming.length > 0 ? <PageButton to="/ellie/schedule">See the schedule</PageButton> : null}
+          </Box>
         </CardContent>
       </Card>
     </Box>
@@ -226,12 +253,14 @@ WeddingEntry.propTypes = {
 };
 
 export function WeddingPage({ title, children }) {
+  // The admin page has no guest content.
+  const family = privateEvents(useOutletContext()?.content).length > 0;
   usePageTitle(title);
   return (
     <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={styles.sectionCard}>
         <CardHeader className="card-header" title={title} slotProps={titleSlotProps} />
-        <Ornament />
+        <Ornament family={family} />
         <CardContent>{children}</CardContent>
       </Card>
     </Box>

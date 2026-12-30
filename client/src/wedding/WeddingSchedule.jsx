@@ -19,7 +19,7 @@ import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
 import { fitLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
-import { countdown, daysUntil, formatDate } from "./schedule.js";
+import { countdown, formatDate, isUpcoming } from "./schedule.js";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
 
 const RingsIcon = createSvgIcon(
@@ -57,6 +57,11 @@ const styles = {
   strong: {
     fontWeight: 500,
   },
+  privateEvent: {
+    color: "gold.main",
+    borderColor: "currentColor",
+    "& .MuiChip-icon": { color: "inherit" },
+  },
 };
 
 export function EventStop({ icon }) {
@@ -83,7 +88,15 @@ export function EventCard({ event, brief = false, titleRef }) {
       chips={
         <>
           {when ? <Chip size="small" label={when} /> : null}
-          {event.private ? <Chip size="small" icon={<LockOutlined />} label="Private event" /> : null}
+          {event.private ? (
+            <Chip
+              size="small"
+              variant="outlined"
+              icon={<LockOutlined />}
+              label="Private event"
+              sx={styles.privateEvent}
+            />
+          ) : null}
         </>
       }
       directions={directions}
@@ -129,7 +142,7 @@ export default function WeddingSchedule() {
   const { content } = useOutletContext();
   const events = Array.isArray(content.schedule) ? content.schedule : [];
   // Opens on the next event, or the first one once they're all over.
-  const next = Math.max(events.findIndex((event) => daysUntil(event.date) >= 0), 0);
+  const next = Math.max(events.findIndex(isUpcoming), 0);
   const labelSize = (variant) => ({ typography }) => ({
     fontSize: fitLabel(typography[variant].fontSize, events.length),
   });
