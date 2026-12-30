@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import PropTypes from "prop-types";
 import { IconButton, InputBase, Paper, Tooltip, Typography } from "@mui/material";
@@ -34,18 +34,43 @@ const styles = {
     gap: "8px",
     paddingLeft: "16px",
     paddingRight: "4px",
-    // On touch screens the keyboard would cover it at the bottom.
-    "@media (pointer: coarse)": { top: 8, bottom: "auto", right: 16 },
+    // Phones misplace anything fixed to the screen as the keyboard opens, so there it heads the lists.
+    "@media (pointer: coarse)": {
+      position: "sticky",
+      top: 8,
+      bottom: "auto",
+      right: "auto",
+      width: "100%",
+      maxWidth: "none",
+    },
   },
   count: {
     whiteSpace: "nowrap",
   },
 };
 
-export default function WeddingSearch({ value, onChange, count }) {
+export default function WeddingSearch({ value, onChange, onOpen, count }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
+  const input = useRef(null);
   const scrolledDown = useScrolledDown();
+
+  // Scrolling puts the keyboard away, because phones only keep the box in place while it's closed.
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const hideKeyboard = () => input.current.blur();
+    document.addEventListener("touchmove", hideKeyboard, { passive: true });
+    return () => document.removeEventListener("touchmove", hideKeyboard);
+  }, [open]);
+
+  const handleOpen = () => {
+    // Phones only show the keyboard if the field takes the focus during the tap.
+    flushSync(() => setOpen(true));
+    onOpen();
+    input.current.focus({ preventScroll: true });
+  };
 
   const close = () => {
     // The button has to be back on the page before it can take the focus.
@@ -73,12 +98,14 @@ export default function WeddingSearch({ value, onChange, count }) {
         <>
           <Search color="secondary" />
           <InputBase
-            autoFocus
+            inputRef={input}
             fullWidth
             placeholder="Search names"
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            slotProps={{ input: { "aria-label": "Search names" } }}
+            slotProps={{
+              input: { "aria-label": "Search names", autoComplete: "off", autoCorrect: "off", spellCheck: false },
+            }}
           />
           <Typography variant="body2" color="text.secondary" role="status" sx={styles.count}>
             {count}
@@ -94,7 +121,7 @@ export default function WeddingSearch({ value, onChange, count }) {
             color="secondary"
             aria-label="search names"
             sx={styles.button}
-            onClick={() => setOpen(true)}
+            onClick={handleOpen}
           >
             <Search />
           </IconButton>
@@ -107,5 +134,6 @@ export default function WeddingSearch({ value, onChange, count }) {
 WeddingSearch.propTypes = {
   value: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
+  onOpen: PropTypes.func.isRequired,
   count: PropTypes.string.isRequired,
 };

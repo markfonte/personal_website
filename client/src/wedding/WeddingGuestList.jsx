@@ -24,20 +24,28 @@ import { eventShape } from "./rsvpEvents.js";
 const styles = {
   controls: {
     display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
+    flexDirection: { xs: "column", sm: "row" },
+    alignItems: { xs: "stretch", sm: "center" },
     justifyContent: "space-between",
     gap: "16px",
     width: "100%",
   },
   sort: {
-    width: "240px",
+    width: { sm: "240px" },
     textAlign: "left",
+  },
+  // A phone's keyboard leaves little room for the matches.
+  hiddenOnPhones: {
+    display: { xs: "none", sm: "flex" },
   },
   table: {
     "& .MuiTableCell-root": {
       border: 0,
       paddingX: { xs: "4px", sm: "12px" },
+    },
+    "& .MuiTableCell-body": {
+      paddingY: "12px",
+      verticalAlign: "top",
     },
     // Lines only go between parties, so everyone in a party reads as one group.
     "& tbody > tr:first-of-type > .MuiTableCell-body": {
@@ -57,6 +65,16 @@ const styles = {
   notOnPhones: {
     display: { xs: "none", sm: "table-cell" },
   },
+  // Set widths, so the columns don't shift with every letter of a search on phones.
+  guestHeader: {
+    width: { xs: "100%", sm: "auto" },
+  },
+  answerHeader: {
+    minWidth: "96px",
+  },
+  aliases: {
+    display: { xs: "block", sm: "inline" },
+  },
   answerCell: {
     whiteSpace: "nowrap",
   },
@@ -65,6 +83,21 @@ const styles = {
   },
   editCell: {
     textAlign: "right",
+  },
+  // Level with the guest's name, without making the row taller.
+  editButton: {
+    marginY: "-6px",
+  },
+  row: {
+    position: "relative",
+  },
+  // The floating buttons can cover the pencils, so on touch screens a tap anywhere on the guest works too.
+  wholeRow: {
+    "@media (pointer: coarse)": {
+      position: "static",
+      "&::after": { content: '""', position: "absolute", inset: 0 },
+      "& .MuiTouchRipple-root": { borderRadius: 0 },
+    },
   },
 };
 
@@ -108,11 +141,11 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
 
   return (
     <>
-      <TableRow>
+      <TableRow sx={styles.row}>
         <TableCell component="th" scope="row">
           {guestName(guest)}
           {guest.aliases.length > 0 ? (
-            <Typography component="span" variant="body2" color="text.secondary">
+            <Typography component="span" variant="body2" color="text.secondary" sx={styles.aliases}>
               {` (${guest.aliases.join(", ")})`}
             </Typography>
           ) : null}
@@ -152,6 +185,7 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
             aria-label={"Edit " + guestName(guest)}
             aria-expanded={editing}
             onClick={() => setEditing(!editing)}
+            sx={[styles.editButton, !editing && styles.wholeRow]}
           >
             <Edit fontSize="small" />
           </IconButton>
@@ -183,7 +217,7 @@ GuestRow.propTypes = {
   onSaved: PropTypes.func.isRequired,
 };
 
-export default function WeddingGuestList({ parties, events, isShown, onPartiesChange }) {
+export default function WeddingGuestList({ parties, events, isShown, searching, onPartiesChange }) {
   const [sort, setSort] = useState(savedSort);
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState({ open: false, message: "" });
@@ -195,6 +229,7 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
     .map((party) => ({ ...party, guests: [...party.guests].sort(compare) }))
     .sort((a, b) => compare(a.guests[0], b.guests[0]));
   const anyShown = parties.some(isShown);
+  const makeRoom = searching && anyShown && styles.hiddenOnPhones;
 
   const handleSort = (event) => {
     setSort(event.target.value);
@@ -218,7 +253,7 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
 
   return (
     <>
-      <Box sx={styles.controls}>
+      <Box sx={[styles.controls, makeRoom]}>
         <Button
           ref={addButton}
           variant="contained"
@@ -247,7 +282,7 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
         ) : null}
       </Box>
       {adding ? (
-        <Box sx={styles.addForm}>
+        <Box sx={[styles.addForm, makeRoom]}>
           <AddGuestsForm parties={parties} events={events} onSaved={handleAdded} onClose={closeAdd} />
         </Box>
       ) : null}
@@ -255,8 +290,8 @@ export default function WeddingGuestList({ parties, events, isShown, onPartiesCh
         <Table size="small" sx={styles.table}>
           <TableHead>
             <TableRow>
-              <TableCell>Guest</TableCell>
-              <TableCell>{events.find((event) => event.main).title}</TableCell>
+              <TableCell sx={styles.guestHeader}>Guest</TableCell>
+              <TableCell sx={styles.answerHeader}>{events.find((event) => event.main).title}</TableCell>
               <TableCell sx={styles.notOnPhones}>Dietary</TableCell>
               <TableCell aria-label="Edit" />
             </TableRow>
@@ -296,5 +331,6 @@ WeddingGuestList.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
   events: PropTypes.arrayOf(eventShape).isRequired,
   isShown: PropTypes.func.isRequired,
+  searching: PropTypes.bool.isRequired,
   onPartiesChange: PropTypes.func.isRequired,
 };
