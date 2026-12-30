@@ -451,6 +451,7 @@ export default function WeddingRsvp() {
 
   const { guests } = party;
   const attending = guests.filter((guest) => answers[guest.id].attending);
+  const askNoGifts = step === "last" && attending.length > 0 && !party.skipNoGifts;
   const event = events.find((entry) => entry.step === step);
   const unanswered = event ? guests.filter((guest) => answerTo(event, answers[guest.id]) === null) : [];
   const steps = stepsToWalk(form, events);
@@ -475,7 +476,7 @@ export default function WeddingRsvp() {
     hint = guests.length > 1
       ? `Answer for ${joinNames(unanswered)} to continue`
       : "Choose Attending or Not attending to continue";
-  } else if (step === "last" && attending.length > 0 && !noGifts) {
+  } else if (askNoGifts && !noGifts) {
     hint = "Check the no-gifts box to continue";
   } else if (!walking && !hasChanges(changes)) {
     hint = "Nothing has changed yet";
@@ -623,7 +624,7 @@ export default function WeddingRsvp() {
             slotProps={{ htmlInput: { maxLength: LIMITS.note } }}
           />
         ) : null}
-        {step === "last" && attending.length > 0 ? (
+        {askNoGifts ? (
           <FormControlLabel
             control={
               <Checkbox

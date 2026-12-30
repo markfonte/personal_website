@@ -40,6 +40,7 @@ fs.writeFileSync(guestsFile, JSON.stringify([
   },
   {
     id: 'jordan-party',
+    skipNoGifts: true,
     guests: [
       { id: 'jordan', name: 'Jordan Sample' },
       { id: 'jordan-guest', name: 'Taylor Guest' },
@@ -930,6 +931,12 @@ test('renaming a guest keeps their answer', async () => {
   assert.equal(guest.name, 'Taylor Renamed');
   assert.equal(guest.attending, true);
   assert.deepEqual(partyOnDisk('jordan-party').guests[1], { id: 'jordan-guest', name: 'Taylor Renamed' });
+});
+
+test('a party that skips the no-gifts checkbox still does after a change on the admin page', async () => {
+  await change('edit', { guestId: 'jordan', name: 'Jordan Sample' });
+  const found = await call('POST', '/rsvp/find', { body: { name: 'Jordan Sample' }, cookie: await login() });
+  assert.equal(found.json.party.skipNoGifts, true);
 });
 
 test('setting one answer leaves the time of the others in the party alone', async () => {

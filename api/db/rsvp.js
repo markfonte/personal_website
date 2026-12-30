@@ -126,6 +126,7 @@ function guestView(party, eventIds) {
   return {
     ...rest,
     hasNote: note !== '',
+    skipNoGifts: party.skipNoGifts,
     guests: guests.map(({ dietary, events, ...guest }) => ({
       ...guest,
       hasDietary: dietary !== '',
