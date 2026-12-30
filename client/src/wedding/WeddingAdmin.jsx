@@ -14,7 +14,7 @@ import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingSearch from "./WeddingSearch.jsx";
-import { SongList, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
+import { SongList, songPanel, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
 
 const styles = {
   intro: {
@@ -44,17 +44,13 @@ const styles = {
   message: {
     whiteSpace: "pre-line",
   },
-  // White in light mode, because Spotify only allows its green logo on pure white.
   songs: {
+    ...songPanel,
     display: "flex",
     flexDirection: "column",
     gap: "16px",
     width: "100%",
-    border: 1,
-    borderColor: "divider",
-    borderRadius: "4px",
     padding: { xs: "12px", sm: "16px" },
-    backgroundColor: (theme) => (theme.palette.mode === "light" ? "common.white" : "transparent"),
   },
   songsHeader: {
     display: "flex",
@@ -198,7 +194,7 @@ function PartySongs({ parties }) {
         <Typography variant="body2" color="text.secondary">
           {songs.length === 1 ? "1 song" : `${songs.length} songs`}
         </Typography>
-        {Object.values(details).some(Boolean) ? <SpotifyLogo /> : null}
+        {songs.some((song) => details[song]) ? <SpotifyLogo /> : null}
       </Box>
       <SongList
         songs={songs}

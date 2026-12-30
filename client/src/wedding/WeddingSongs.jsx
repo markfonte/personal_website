@@ -26,6 +26,14 @@ const SEARCH_DELAY_MS = 300;
 // Room for the heading, the field and a full list of suggestions.
 const PICKER_HEIGHT = 580;
 
+// White in light mode, because Spotify only allows its green logo on pure white.
+export const songPanel = {
+  border: 1,
+  borderColor: "divider",
+  borderRadius: "4px",
+  backgroundColor: (theme) => (theme.palette.mode === "light" ? "common.white" : "transparent"),
+};
+
 const styles = {
   picker: {
     display: "flex",

@@ -4,7 +4,7 @@ import { Box, Button, Divider, Typography } from "@mui/material";
 import { CheckCircleOutlined } from "@mui/icons-material";
 import { joinNames } from "./guests.js";
 import { answerTo, askedEventShape } from "./rsvpEvents.js";
-import { SongList, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
+import { SongList, songPanel, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
 import SongTerms from "./WeddingSongTerms.jsx";
 
 const styles = {
@@ -31,12 +31,16 @@ const styles = {
     padding: "6px 8px",
     marginRight: "-8px",
   },
-  spotify: {
+  songs: {
+    ...songPanel,
     textAlign: "left",
   },
+  songList: {
+    padding: "12px 16px",
+  },
   logo: {
-    // Room for the clear space the logo needs around it.
-    padding: "12px",
+    // With the row's own padding, leaves the clear space the logo needs around it.
+    padding: "4px 0",
   },
 };
 
@@ -122,17 +126,20 @@ export default function RsvpSummary({ events, party, onUpdate }) {
           </SummaryRow>
           <SummaryRow label="Song requests" empty={party.songs.length === 0} onUpdate={() => onUpdate("songs")} />
           {party.songs.length > 0 ? (
-            <SongList
-              songs={party.songs}
-              details={details}
-              playing={playing}
-              onPlay={(song) => setPlaying(song === playing ? null : song)}
-            />
-          ) : null}
-          {Object.values(details).some(Boolean) ? (
-            <Box sx={styles.spotify}>
-              <Box sx={styles.logo}><SpotifyLogo /></Box>
-              <SongTerms />
+            <Box sx={styles.songs}>
+              <Box sx={styles.songList}>
+                <SongList
+                  songs={party.songs}
+                  details={details}
+                  playing={playing}
+                  onPlay={(song) => setPlaying(song === playing ? null : song)}
+                />
+              </Box>
+              {party.songs.some((song) => details[song]) ? (
+                <SongTerms>
+                  <Box sx={styles.logo}><SpotifyLogo /></Box>
+                </SongTerms>
+              ) : null}
             </Box>
           ) : null}
         </>

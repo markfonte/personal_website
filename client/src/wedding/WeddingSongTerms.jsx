@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PropTypes from "prop-types";
 import { Box, Collapse, Link, Typography } from "@mui/material";
 
 const PRIVACY_URL = "https://www.spotify.com/legal/privacy-policy/";
@@ -9,6 +10,11 @@ const styles = {
     borderColor: "divider",
     padding: "8px 16px",
   },
+  row: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   details: {
     display: "flex",
     flexDirection: "column",
@@ -18,7 +24,7 @@ const styles = {
 };
 
 // Spotify's developer terms require each of these points, so check them before cutting any.
-export default function SongTerms() {
+export default function SongTerms({ children }) {
   const [open, setOpen] = useState(false);
   return (
     <Typography
@@ -29,18 +35,21 @@ export default function SongTerms() {
       // Keeps focus in the search box, so the suggestions stay open.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <Link
-        component="button"
-        type="button"
-        variant="caption"
-        color="inherit"
-        underline="hover"
-        aria-expanded={open}
-        aria-controls="song-terms"
-        onClick={() => setOpen(!open)}
-      >
-        Terms &amp; privacy
-      </Link>
+      <Box sx={styles.row}>
+        {children}
+        <Link
+          component="button"
+          type="button"
+          variant="caption"
+          color="inherit"
+          underline="hover"
+          aria-expanded={open}
+          aria-controls="song-terms"
+          onClick={() => setOpen(!open)}
+        >
+          Terms &amp; privacy
+        </Link>
+      </Box>
       <Collapse in={open} id="song-terms">
         <Box sx={styles.details}>
           <div>
@@ -80,3 +89,7 @@ export default function SongTerms() {
     </Typography>
   );
 }
+
+SongTerms.propTypes = {
+  children: PropTypes.node,
+};
