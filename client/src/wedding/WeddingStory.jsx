@@ -79,7 +79,7 @@ const styles = {
   },
 };
 
-// The photos inside only load once a guest opens the story.
+// The photos inside load as soon as a guest opens the story, and not before.
 const accordionSlotProps = { transition: { unmountOnExit: true } };
 
 const photoShape = PropTypes.shape({
@@ -97,7 +97,7 @@ function StoryPhoto({ photo: { photo, width, height, caption }, small = false })
       alt={caption}
       width={width}
       height={height}
-      loading="lazy"
+      loading={small ? "eager" : "lazy"}
       sx={[styles.photo, small && styles.small]}
     />
   );

@@ -19,6 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { alpha } from "@mui/material/styles";
 import { keyframes } from "@emotion/react";
 import { readResponse, weddingLoad, weddingLogin, weddingPhotoUrl, weddingPost } from "./api.js";
 import { coverPhoto } from "./coverPhoto.js";
@@ -114,18 +115,25 @@ const styles = {
     verticalAlign: "baseline",
     whiteSpace: "nowrap",
   },
-  invitation: {
-    textAlign: "center",
-  },
-  invitedTo: {
-    display: "block",
+  greeting: {
+    fontSize: { xs: "1.6rem", sm: "1.9rem" },
     textWrap: "balance",
   },
-  homeButtons: {
-    display: "flex",
+  invitation: {
+    marginTop: "8px",
+    padding: "14px 24px 20px",
+    border: 1,
+    borderColor: ({ palette }) => alpha(palette.gold.main, 0.35),
+    borderRadius: "12px",
+    backgroundColor: "gold.tint",
+  },
+  invitedTo: {
+    // The grid gives them one width where they stack.
+    display: { xs: "grid", sm: "flex" },
     flexWrap: "wrap",
     justifyContent: "center",
     gap: "8px",
+    marginTop: "10px",
   },
   description: {
     marginBottom: "16px",
@@ -233,7 +241,7 @@ function WeddingHome() {
   const navigate = useNavigate();
   const home = content.home || {};
   const events = privateEvents(content);
-  const upcoming = events.filter(isUpcoming).map((event) => event.title);
+  const upcoming = events.filter(isUpcoming);
   // A new order each time, so guests who come back see different photos first.
   const [photos] = useState(() => shuffled(homePhotos(content.photos)));
   usePageTitle();
@@ -262,24 +270,25 @@ function WeddingHome() {
         <Ornament family={events.length > 0} />
         <CardContent sx={styles.homeText}>
           {guest ? (
-            <Greeting variant="h6" onNotMe={notMe}>Welcome back, {guest.name}!</Greeting>
+            <Greeting variant="h4" onNotMe={notMe} sx={styles.greeting}>Welcome back, {guest.name}!</Greeting>
+          ) : null}
+          {content.rsvpOpen ? (
+            <PageButton to="/ellie/rsvp" variant="contained">
+              {hasOwnRsvp(content, guest) ? "Your RSVP" : "RSVP"}
+            </PageButton>
           ) : null}
           {upcoming.length > 0 ? (
-            <Typography variant="body1" sx={styles.invitation}>
-              You&#39;re also invited to our{" "}
-              <Typography component="strong" variant="h6" sx={styles.invitedTo}>
-                {new Intl.ListFormat("en").format(upcoming)}
-              </Typography>
-            </Typography>
+            <Box sx={styles.invitation}>
+              <Typography>You&#39;re also invited to our</Typography>
+              <Box sx={styles.invitedTo}>
+                {upcoming.map(({ id, title }) => (
+                  <PageButton key={title} to={id ? `/ellie/schedule?open=${id}` : "/ellie/schedule"} color="gold">
+                    {title}
+                  </PageButton>
+                ))}
+              </Box>
+            </Box>
           ) : null}
-          <Box sx={styles.homeButtons}>
-            {content.rsvpOpen ? (
-              <PageButton to="/ellie/rsvp" variant="contained">
-                {hasOwnRsvp(content, guest) ? "Your RSVP" : "RSVP"}
-              </PageButton>
-            ) : null}
-            {upcoming.length > 0 ? <PageButton to="/ellie/schedule">See the schedule</PageButton> : null}
-          </Box>
           {home.message ? (
             <Typography sx={styles.message}><LinkedText>{joinLastWords(home.message)}</LinkedText></Typography>
           ) : null}
