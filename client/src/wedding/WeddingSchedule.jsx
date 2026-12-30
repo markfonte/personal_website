@@ -180,6 +180,7 @@ const styles = {
     gridArea: "text",
     display: "flex",
     flexDirection: "column",
+    justifyContent: "center",
     gap: "12px",
     padding: { xs: "16px", sm: "24px", md: "16px 24px" },
   },

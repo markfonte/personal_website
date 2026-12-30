@@ -13,7 +13,7 @@ const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
 import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
-import { LightMode, DarkMode, Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
+import { Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
 import {
   Typography,
   Tabs,
@@ -21,10 +21,11 @@ import {
   CssBaseline,
   Box,
   Tooltip,
-  IconButton,
   Snackbar,
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
+import CornerButton from './shared/CornerButton.jsx';
+import ThemeToggle from './shared/ThemeToggle.jsx';
 import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
 import PropTypes from 'prop-types';
 
@@ -142,17 +143,11 @@ function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, onWeddin
 
   return (
     <Box sx={styles.topLeftControls}>
-      <Tooltip title={isDarkTheme ? 'enter Light Mode' : 'enter Dark Mode'} arrow>
-        <IconButton onClick={onToggleTheme} sx={styles.cornerButton}>
-          {isDarkTheme ? <LightMode /> : <DarkMode />}
-        </IconButton>
-      </Tooltip>
+      <ThemeToggle isDarkTheme={isDarkTheme} onToggle={onToggleTheme} />
       {canLogOut ? (
-        <Tooltip title={cornerLabel} arrow>
-          <IconButton onClick={logOut} aria-label={cornerLabel} sx={styles.cornerButton}>
-            <Logout />
-          </IconButton>
-        </Tooltip>
+        <CornerButton tooltip={cornerLabel} color="error.main" onClick={logOut}>
+          <Logout />
+        </CornerButton>
       ) : null}
       <Snackbar
         open={logoutFailed}
@@ -307,9 +302,6 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
   },
-  cornerButton: {
-    padding: '8px',
-  },
 };
 
 // Keeps the part after the #, where an invitation link carries the password.
@@ -319,8 +311,8 @@ function WeddingRedirect() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(lightTheme);
-  const [rainbow, setRainbow] = useState(false);
+  const [theme, setTheme] = useState(() => (getCookie('app_theme') === 'dark_theme' ? darkTheme : lightTheme));
+  const [rainbow] = useState(() => getCookie('rainbow') === 'true');
   const [showWedding, setShowWedding] = useState(false);
   const [weddingSession, setWeddingSession] = useState(0);
   const [logoSpinning, setLogoSpinning] = useState(false);
@@ -366,23 +358,6 @@ export default function App() {
       });
 
     return () => abortController.abort();
-  }, []);
-
-  useEffect(() => {
-    let rainbow = false;
-    if (getCookie('rainbow') === 'true') {
-      rainbow = true;
-    }
-    let initialTheme = lightTheme;
-    if (getCookie('app_theme') === 'light_theme') {
-      initialTheme = lightTheme;
-    } else if (getCookie('app_theme') === 'dark_theme') {
-      initialTheme = darkTheme;
-    } else {
-      setCookie('app_theme', 'light_theme', 1000);
-    }
-    setTheme(initialTheme);
-    setRainbow(rainbow);
   }, []);
 
   return (

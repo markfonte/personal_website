@@ -212,8 +212,8 @@ export default function Footer({ isDarkTheme }) {
       <footer>
         <Box sx={styles.weddingFooter}>
           <Ornament />
-          <Typography variant="h6" component="p">
-            Ellie &amp; Mark
+          <Typography variant="caption" component="p" color="textSecondary">
+            Made with love by Ellie &amp; Mark
           </Typography>
         </Box>
       </footer>
