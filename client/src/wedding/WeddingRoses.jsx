@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useOutletContext } from "react-router";
 import {
@@ -31,9 +31,9 @@ const BLUE_ROSE_WORTH = 10;
 
 const BUTTON_SIZE = 120;
 const RING_SIZE = 140;
-const BURST = 14;
+const TITLE_BURST = 14;
 // More than can be in the air at once, however fast someone taps.
-const MAX_FLOATING = 40;
+const MAX_FLOATING = 150;
 
 const SEND_ERRORS = {
   unauthorized: "You've been logged out. Reload the page and log in again.",
@@ -301,6 +301,15 @@ Leaderboard.propTypes = {
   })).isRequired,
 };
 
+// Remembered, so a tap doesn't redraw the ones already in the air.
+const FloatingRose = memo(function FloatingRose({ path }) {
+  return <Box component="span" style={path} sx={styles.floating}><Rose size={36} /></Box>;
+});
+
+FloatingRose.propTypes = {
+  path: PropTypes.objectOf(PropTypes.string).isRequired,
+};
+
 function Progress({ roses }) {
   if (roses === 0) {
     return "Tap the rose to send one, or as many as you like.";
@@ -344,19 +353,22 @@ export default function RoseGame() {
   };
 
   const sendRose = () => {
-    const isBlue = Math.random() < BLUE_ROSE_CHANCE;
+    // Once one turns up, every tap sends more until the blue fades.
+    const isBlue = blue || Math.random() < BLUE_ROSE_CHANCE;
     const count = isBlue ? BLUE_ROSE_WORTH : 1;
     const title = titleFor(mine + count);
     const isNewTitle = title !== titleFor(mine);
     add(count);
-    if (isBlue) {
+    if (isBlue && !blue) {
       setBlue(true);
       setNews(`A blue rose! They don't grow in nature, so it counts as ${BLUE_ROSE_WORTH}.`);
     } else if (isNewTitle) {
       setNews(`New title: ${title}!`);
     }
-    if (isBlue || isNewTitle) {
-      launch(BURST, 120, 200);
+    if (isBlue) {
+      launch(BLUE_ROSE_WORTH, 120, 200);
+    } else if (isNewTitle) {
+      launch(TITLE_BURST, 120, 200);
     } else {
       launch(1, 50, 140);
     }
@@ -384,9 +396,7 @@ export default function RoseGame() {
             thickness={1.4}
             sx={styles.ring}
           />
-          {floating.map(({ id, path }) => (
-            <Box key={id} component="span" style={path} sx={styles.floating}><Rose size={36} /></Box>
-          ))}
+          {floating.map(({ id, path }) => <FloatingRose key={id} path={path} />)}
           <ButtonBase
             disableRipple
             aria-label="Send a rose"

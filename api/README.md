@@ -73,7 +73,7 @@ The responses are also at `/ellie/admin`, behind its own password. Set `WEDDING_
 That page can add, rename, move and remove guests, edit their nicknames, and set or clear their answer to each event. A guest needs an answer for the wedding itself before the other events, and clearing it clears the rest. Each change rewrites `wedding_guests.json`, so once the site is live, make changes there or start from the server's current copy. A guest who moves to another party keeps their answer. Removing a guest deletes it.
 
 ## Roses
-Once a party has responded, a small game at the bottom of the RSVP page lets guests tap to send as many roses as they like, earn titles and see a leaderboard. The titles are in `client/src/wedding/roseTitles.js`. One tap in 50 sends a blue rose, which counts as 10.
+Once a party has responded, a small game at the bottom of the RSVP page lets guests tap to send as many roses as they like, earn titles and see a leaderboard. The titles are in `client/src/wedding/roseTitles.js`. About one tap in 50 turns the button blue for a moment, and each tap on it then sends 10 blue roses.
 
 Roses are anonymous unless a guest chooses to show their name. Any guest can look up any other, so each browser's roses are counted under a random id in a `wedding_roses` cookie, and the guest's id is only saved with them while their name shows. Showing or hiding it covers their roses from every device. Someone could still look up another guest and send roses in their name. To make one guest's roses anonymous, run `UPDATE rose_senders SET guestid = NULL WHERE guestid = '<guest id>';` on the database. To start over, run `DELETE FROM rose_senders;`.
 

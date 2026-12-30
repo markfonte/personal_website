@@ -642,7 +642,7 @@ test('roses need the password, and a sensible count', async () => {
   assert.equal((await call('POST', '/roses', { body: { count: 1 } })).status, 401);
   const cookie = await login();
   const invalid = [
-    undefined, {}, { named: true }, { count: -1 }, { count: 1.5 }, { count: 101 }, { count: '1' },
+    undefined, {}, { named: true }, { count: -1 }, { count: 1.5 }, { count: 501 }, { count: '1' },
     { count: 1, named: 'yes' }, { count: 1, named: null },
   ];
   for (const body of invalid) {
