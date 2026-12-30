@@ -6,14 +6,18 @@ import {
   CelebrationOutlined,
   CheckroomOutlined,
   DirectionsCarOutlined,
+  HomeOutlined,
   InfoOutlined,
   LocalBarOutlined,
   LockOutlined,
   PlaceOutlined,
+  PoolOutlined,
   RestaurantOutlined,
+  RoomServiceOutlined,
 } from "@mui/icons-material";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
+import { fitLabel } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { countdown, daysUntil, formatDate } from "./schedule.js";
 import { WeddingPage, mapsUrl } from "./Wedding.jsx";
@@ -31,6 +35,9 @@ const icons = {
   rings: RingsIcon,
   drinks: LocalBarOutlined,
   party: CelebrationOutlined,
+  home: HomeOutlined,
+  swim: PoolOutlined,
+  dinner: RoomServiceOutlined,
 };
 
 const notes = [
@@ -41,6 +48,9 @@ const notes = [
 ];
 
 const styles = {
+  stopDate: {
+    textWrap: "balance",
+  },
   stopTitle: {
     lineHeight: 1.3,
   },
@@ -119,6 +129,9 @@ export default function WeddingSchedule() {
   const events = Array.isArray(content.schedule) ? content.schedule : [];
   // Opens on the next event, or the first one once they're all over.
   const next = Math.max(events.findIndex((event) => daysUntil(event.date) >= 0), 0);
+  const labelSize = (variant) => ({ typography }) => ({
+    fontSize: fitLabel(typography[variant].fontSize, events.length),
+  });
   return (
     <WeddingPage title="Schedule">
       {events.length > 0 ? (
@@ -131,8 +144,12 @@ export default function WeddingSchedule() {
           renderStop={(event) => <EventStop icon={event.icon} />}
           renderLabel={(event) => (
             <>
-              <Typography component="span" variant="body2">{formatDate(event.date, "short")}</Typography>
-              <Typography component="span" variant="h6" sx={styles.stopTitle}>{event.title}</Typography>
+              <Typography component="span" variant="body2" sx={[styles.stopDate, labelSize("body2")]}>
+                {formatDate(event.date, "short")}
+              </Typography>
+              <Typography component="span" variant="h6" sx={[styles.stopTitle, labelSize("h6")]}>
+                {event.title}
+              </Typography>
             </>
           )}
           renderCard={(event) => <EventCard event={event} />}

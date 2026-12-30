@@ -47,7 +47,7 @@ export default function RsvpStops({ steps, current, events, onGoBack }) {
               sx={styles.button}
             >
               <Stop size={STOP_SIZE} reached={index < position} selected={index === position}>{icon}</Stop>
-              <Typography component="span" variant="body2" sx={[stopLabel, index > position && styles.ahead]}>
+              <Typography component="span" variant="body2" sx={[stopLabel(steps.length), index > position && styles.ahead]}>
                 {label}
               </Typography>
             </ButtonBase>

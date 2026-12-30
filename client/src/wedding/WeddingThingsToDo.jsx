@@ -95,7 +95,7 @@ export default function WeddingThingsToDo() {
                 <Rose size={32} />
               )}
               renderLabel={(place) => (
-                <Typography component="span" variant="body2" sx={stopLabel}>{place.title}</Typography>
+                <Typography component="span" variant="body2" sx={stopLabel(places.length)}>{place.title}</Typography>
               )}
               renderCard={(place) => <PlaceCard place={place} titleComponent={heading ? "h4" : "h3"} />}
             />

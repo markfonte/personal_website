@@ -67,11 +67,14 @@ export const stopButton = {
   color: "text.primary",
 };
 
-export const stopLabel = {
-  fontSize: { xs: "0.75rem", sm: "0.9rem" },
+// Shrinks labels on phones, so they fit side by side however many stops there are.
+export const fitLabel = (fontSize, count) => `min(${fontSize}, ${19 / count}vw)`;
+
+export const stopLabel = (count) => ({
+  fontSize: { xs: fitLabel("0.75rem", count), sm: "0.9rem" },
   lineHeight: 1.25,
   textWrap: "balance",
-};
+});
 
 export function Stop({ size, reached, selected, children }) {
   return (
