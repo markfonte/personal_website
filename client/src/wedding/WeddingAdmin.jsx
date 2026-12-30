@@ -1,20 +1,19 @@
-import { useEffect, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Box,
   Button,
   Divider,
-  InputAdornment,
   TextField,
   Typography,
 } from "@mui/material";
-import { Search } from "@mui/icons-material";
 import { LIMITS, weddingLogin, weddingRequest } from "./api.js";
 import { guestName, guestShape, joinNames, partyShape, splitNames } from "./guests.js";
 import { PasswordForm, WeddingPage, loginErrorMessage } from "./Wedding.jsx";
 import { useGuestChange } from "./WeddingGuestForms.jsx";
 import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
+import WeddingSearch from "./WeddingSearch.jsx";
 import { SongList, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
 
 const styles = {
@@ -31,11 +30,10 @@ const styles = {
     columnGap: "32px",
     marginBottom: "8px",
   },
-  search: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-    textAlign: "center",
+  // Tall enough that even one match can sit at the top of the screen, just below a phone's search box.
+  searching: {
+    minHeight: "100vh",
+    scrollMarginTop: "64px",
   },
   section: {
     display: "flex",
@@ -214,23 +212,41 @@ PartyNotes.propTypes = {
 
 function RsvpList({ parties, onPartiesChange }) {
   const [search, setSearch] = useState("");
+  const lists = useRef(null);
   const wanted = simplify(search.trim());
   const isWanted = (guest) => [guestName(guest), ...guest.aliases].some((name) => simplify(name).includes(wanted));
-  const shown = parties.filter((party) => party.guests.some(isWanted));
+  const isShown = (party) => party.guests.some(isWanted);
+  const shown = parties.filter(isShown);
 
   const guests = parties.flatMap((party) => party.guests);
   const shownGuests = shown.flatMap((party) => party.guests);
   const missingCount = shownGuests.filter((guest) => guest.needsName).length;
+  // Shown ones go first, because each party after the first has a line above it.
+  const missingParties = parties
+    .filter((party) => party.guests.some((guest) => guest.needsName))
+    .sort((a, b) => isShown(b) - isShown(a));
   const count = (attending) => guests.filter((guest) => guest.attending === attending).length;
   const answered = parties.filter((party) => party.guests.every((guest) => guest.attending !== null));
   const newestFirst = [...shown].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
 
+  // The search can be used from anywhere on the page, so bring the matches to it.
+  useEffect(() => {
+    if (wanted) {
+      lists.current.scrollIntoView();
+    }
+  }, [wanted]);
+
   return (
-    <WeddingPage title="RSVPs">
-      {parties.length === 0 ? (
-        <Typography variant="body1">Nobody is on the guest list yet.</Typography>
-      ) : (
-        <>
+    <>
+      <WeddingSearch
+        value={search}
+        onChange={setSearch}
+        count={wanted ? `${shownGuests.length} of ${guests.length} guests` : ""}
+      />
+      <WeddingPage title="RSVPs">
+        {parties.length === 0 ? (
+          <Typography variant="body1">Nobody is on the guest list yet.</Typography>
+        ) : (
           <Box sx={styles.summary}>
             <Box sx={styles.stats}>
               <Stat value={count(true)} label="attending" />
@@ -241,66 +257,45 @@ function RsvpList({ parties, onPartiesChange }) {
               {answered.length} of {parties.length} parties have answered
             </Typography>
           </Box>
-          <Divider sx={styles.divider} />
-          <Box sx={styles.search}>
-            <TextField
-              fullWidth
-              size="small"
-              type="search"
-              placeholder="Search names"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              slotProps={{
-                htmlInput: { "aria-label": "Search names" },
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
-            <Typography variant="body2" color="text.secondary" role="status">
-              {wanted ? `Showing ${shownGuests.length} of ${guests.length} guests` : ""}
-            </Typography>
-          </Box>
-        </>
-      )}
-      {missingCount > 0 ? (
-        <Section title={`Missing names (${missingCount})`}>
-          <Typography variant="body2" color="text.secondary">
-            Guests can&#39;t find themselves on the RSVP page until they have a last name.
-          </Typography>
-          {shown
-            .filter((party) => party.guests.some((guest) => guest.needsName))
-            .map((party) => (
-              <Box key={party.id} sx={styles.missingParty}>
-                {party.guests.map((guest) => (guest.needsName ? (
-                  <MissingName key={guest.id} guest={guest} onSaved={onPartiesChange} />
-                ) : (
-                  <Typography key={guest.id} variant="body1">
-                    {guestName(guest)}
-                  </Typography>
-                )))}
-              </Box>
-            ))}
-        </Section>
-      ) : null}
-      <Section title="Guest list">
-        <WeddingGuestList parties={parties} shownParties={shown} onPartiesChange={onPartiesChange} />
-      </Section>
-      {shown.some((party) => party.songs.length > 0) ? (
-        <Section title="Song requests">
-          <PartySongs parties={newestFirst} />
-        </Section>
-      ) : null}
-      {shown.some((party) => party.note) ? (
-        <Section title="Notes">
-          <PartyNotes parties={newestFirst} />
-        </Section>
-      ) : null}
-    </WeddingPage>
+        )}
+        <Box ref={lists} sx={wanted ? styles.searching : null}>
+          {/* Hidden instead of removed, here and in the guest list, so a search doesn't lose unsaved typing. */}
+          <Activity mode={missingCount > 0 ? "visible" : "hidden"}>
+            <Section title={`Missing names (${missingCount})`}>
+              <Typography variant="body2" color="text.secondary">
+                Guests can&#39;t find themselves on the RSVP page until they have a last name.
+              </Typography>
+              {missingParties.map((party) => (
+                <Activity key={party.id} mode={isShown(party) ? "visible" : "hidden"}>
+                  <Box sx={styles.missingParty}>
+                    {party.guests.map((guest) => (guest.needsName ? (
+                      <MissingName key={guest.id} guest={guest} onSaved={onPartiesChange} />
+                    ) : (
+                      <Typography key={guest.id} variant="body1">
+                        {guestName(guest)}
+                      </Typography>
+                    )))}
+                  </Box>
+                </Activity>
+              ))}
+            </Section>
+          </Activity>
+          <Section title="Guest list">
+            <WeddingGuestList parties={parties} isShown={isShown} onPartiesChange={onPartiesChange} />
+          </Section>
+          {shown.some((party) => party.songs.length > 0) ? (
+            <Section title="Song requests">
+              <PartySongs parties={newestFirst} />
+            </Section>
+          ) : null}
+          {shown.some((party) => party.note) ? (
+            <Section title="Notes">
+              <PartyNotes parties={newestFirst} />
+            </Section>
+          ) : null}
+        </Box>
+      </WeddingPage>
+    </>
   );
 }
 

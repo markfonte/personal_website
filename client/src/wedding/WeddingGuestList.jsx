@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Activity, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Box,
@@ -35,12 +35,13 @@ const styles = {
   },
   table: {
     "& .MuiTableCell-root": {
-      borderColor: "divider",
+      border: 0,
       paddingX: { xs: "4px", sm: "12px" },
     },
     // Lines only go between parties, so everyone in a party reads as one group.
-    "& tr:not(:last-of-type) > .MuiTableCell-body, & tbody:last-of-type > tr > .MuiTableCell-body": {
-      borderBottom: 0,
+    "& tbody > tr:first-of-type > .MuiTableCell-body": {
+      borderTop: 1,
+      borderColor: "divider",
     },
   },
   // Lines up with an edit form in the table below.
@@ -168,7 +169,7 @@ GuestRow.propTypes = {
   onSaved: PropTypes.func.isRequired,
 };
 
-export default function WeddingGuestList({ parties, shownParties, onPartiesChange }) {
+export default function WeddingGuestList({ parties, isShown, onPartiesChange }) {
   const [sort, setSort] = useState(savedSort);
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState({ open: false, message: "" });
@@ -176,9 +177,10 @@ export default function WeddingGuestList({ parties, shownParties, onPartiesChang
 
   const { compare } = sorts.find((item) => item.key === sort);
   // A party stays together, placed by whichever of its guests sorts first.
-  const sorted = shownParties
+  const sorted = parties
     .map((party) => ({ ...party, guests: [...party.guests].sort(compare) }))
     .sort((a, b) => compare(a.guests[0], b.guests[0]));
+  const anyShown = parties.some(isShown);
 
   const handleSort = (event) => {
     setSort(event.target.value);
@@ -235,7 +237,7 @@ export default function WeddingGuestList({ parties, shownParties, onPartiesChang
           <AddGuestsForm parties={parties} onSaved={handleAdded} onClose={closeAdd} />
         </Box>
       ) : null}
-      {sorted.length > 0 ? (
+      <Activity mode={anyShown ? "visible" : "hidden"}>
         <Table size="small" sx={styles.table}>
           <TableHead>
             <TableRow>
@@ -246,13 +248,18 @@ export default function WeddingGuestList({ parties, shownParties, onPartiesChang
             </TableRow>
           </TableHead>
           {sorted.map((party) => (
-            <TableBody key={party.id}>
-              {party.guests.map((guest) => (
-                <GuestRow key={guest.id} guest={guest} party={party} parties={parties} onSaved={handleSaved} />
-              ))}
-            </TableBody>
+            <Activity key={party.id} mode={isShown(party) ? "visible" : "hidden"}>
+              <TableBody>
+                {party.guests.map((guest) => (
+                  <GuestRow key={guest.id} guest={guest} party={party} parties={parties} onSaved={handleSaved} />
+                ))}
+              </TableBody>
+            </Activity>
           ))}
         </Table>
+      </Activity>
+      {parties.length > 0 && !anyShown ? (
+        <Typography variant="body1">Nobody matches your search.</Typography>
       ) : null}
       <Snackbar
         open={saved.open}
@@ -266,6 +273,6 @@ export default function WeddingGuestList({ parties, shownParties, onPartiesChang
 
 WeddingGuestList.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
-  shownParties: PropTypes.arrayOf(partyShape).isRequired,
+  isShown: PropTypes.func.isRequired,
   onPartiesChange: PropTypes.func.isRequired,
 };

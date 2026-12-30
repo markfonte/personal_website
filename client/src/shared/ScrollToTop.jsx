@@ -13,18 +13,24 @@ const styles = {
   },
 };
 
-export default function ScrollToTop() {
-  const [visible, setVisible] = useState(false);
+export function useScrolledDown() {
+  const [scrolledDown, setScrolledDown] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setVisible(window.scrollY > SHOW_AFTER_PX);
+      setScrolledDown(window.scrollY > SHOW_AFTER_PX);
     };
 
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  return scrolledDown;
+}
+
+export default function ScrollToTop() {
+  const visible = useScrolledDown();
 
   const scrollToTop = () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,7 +43,7 @@ export default function ScrollToTop() {
   return (
     <Zoom in={visible} unmountOnExit>
       <Box sx={styles.fab}>
-        <Tooltip title="back to top" arrow>
+        <Tooltip title="back to top" arrow placement="left">
           <Fab
             color="secondary"
             size="medium"
