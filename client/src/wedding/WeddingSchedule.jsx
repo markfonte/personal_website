@@ -98,7 +98,7 @@ export function EventCard({ event, brief = false, titleRef }) {
         {directions ? <AddressLink address={event.address} href={directions} /> : null}
       </CardRow>
       {notes.filter(({ key }) => event[key] && (key === "details" || !brief)).map(({ key, Icon }) => (
-        <CardRow key={key} Icon={Icon}>{event[key]}</CardRow>
+        <CardRow key={key} Icon={Icon} link={key === "parking" ? event.parkingLink : undefined}>{event[key]}</CardRow>
       ))}
     </PhotoCard>
   );
@@ -115,6 +115,7 @@ EventCard.propTypes = {
     dressCode: PropTypes.string,
     food: PropTypes.string,
     parking: PropTypes.string,
+    parkingLink: linkShape,
     photo: PropTypes.string,
     photoCredit: linkShape,
     link: linkShape,

@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
+import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries } from "./groups.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
@@ -42,6 +43,7 @@ function PlaceCard({ place, titleComponent }) {
           <AddressLink address={place.address} href={directions} />
         </CardRow>
       ) : null}
+      {place.app ? <AppListing app={place.app} /> : null}
     </PhotoCard>
   );
 }
@@ -55,6 +57,7 @@ PlaceCard.propTypes = {
     photo: PropTypes.string,
     photoCredit: linkShape,
     link: linkShape,
+    app: appShape,
   }).isRequired,
   titleComponent: PropTypes.string.isRequired,
 };

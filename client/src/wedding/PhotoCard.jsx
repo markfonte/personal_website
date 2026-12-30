@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { Link as RouterLink } from "react-router";
 import { Box, Button, Link, Typography } from "@mui/material";
 import { DirectionsOutlined } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
@@ -93,17 +94,26 @@ const styles = {
   },
 };
 
-export function CardRow({ Icon, children }) {
+export const linkShape = PropTypes.shape({ label: PropTypes.string.isRequired, url: PropTypes.string.isRequired });
+
+export function CardRow({ Icon, link, children }) {
   return (
     <Box sx={styles.row}>
       <Icon />
-      {typeof children === "string" ? <Typography sx={styles.lines}>{children}</Typography> : <div>{children}</div>}
+      {typeof children === "string" ? (
+        <Typography sx={styles.lines}>
+          {children}
+          {link ? <> <Link component={RouterLink} color="secondary" to={link.url}>{link.label}</Link></> : null}
+        </Typography>
+      ) : <div>{children}</div>}
     </Box>
   );
 }
 
 CardRow.propTypes = {
   Icon: PropTypes.elementType.isRequired,
+  // A page on this site, linked at the end of a text row.
+  link: linkShape,
   children: PropTypes.node.isRequired,
 };
 
@@ -183,8 +193,6 @@ export default function PhotoCard({
     </Box>
   );
 }
-
-export const linkShape = PropTypes.shape({ label: PropTypes.string.isRequired, url: PropTypes.string.isRequired });
 
 PhotoCard.propTypes = {
   title: PropTypes.string.isRequired,

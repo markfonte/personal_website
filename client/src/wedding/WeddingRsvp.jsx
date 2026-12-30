@@ -30,7 +30,7 @@ import RsvpThanks from "./WeddingRsvpThanks.jsx";
 import { EventCard } from "./WeddingSchedule.jsx";
 import SongPicker from "./WeddingSongs.jsx";
 
-const SAVED_HINT = "Already saved, but hidden for privacy. Type here and save to override your previous answer.";
+const SAVED_HINT = "Already saved, but hidden for privacy. Anything you type here will replace it.";
 
 const DIETARY_EXAMPLES = "Allergies, vegetarian, etc.";
 

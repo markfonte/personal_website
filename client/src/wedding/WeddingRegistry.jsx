@@ -50,7 +50,7 @@ export default function WeddingRegistry() {
               </Typography>
             </Fade>
             <Typography variant="body1">
-              There&#39;s no registry. Your presence is the best present we could ask for!
+              There&#39;s no registry. Your presence is the best present we could ask for.
             </Typography>
             <Fade in timeout={FADE_MS} style={{ transitionDelay: "3s" }}>
               <Box sx={styles.page}>

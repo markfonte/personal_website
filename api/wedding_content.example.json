@@ -17,7 +17,8 @@
       "details": "Anything else guests should know.",
       "dressCode": "Dress code: casual.",
       "food": "Snacks will be served.",
-      "parking": "Free parking behind the building."
+      "parking": "Free parking behind the building.",
+      "parkingLink": { "label": "Or get a ride.", "url": "/ellie/faqs?open=ride" }
     },
     {
       "main": true,
@@ -81,6 +82,18 @@
       "title": "Where do I park?",
       "address": "123 Example Street, City, State",
       "details": "Example answer."
+    },
+    {
+      "id": "ride",
+      "title": "How do I get a ride?",
+      "details": "Example answer.",
+      "app": {
+        "title": "Example App",
+        "subtitle": "What the app does",
+        "photo": "example-app-icon.webp",
+        "appStore": "https://example.com/iphone",
+        "googlePlay": "https://example.com/android"
+      }
     }
   ]
 }
