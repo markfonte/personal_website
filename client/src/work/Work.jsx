@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Typography, Box } from "@mui/material";
-import PropTypes from "prop-types";
 import CardColumns from "../shared/CardColumns.jsx";
 import CardLoader from "../shared/CardLoader.jsx";
 import ScrollToCard from "../shared/ScrollToCard.jsx";
@@ -54,7 +53,7 @@ const styles = {
   },
 };
 
-export default function Work({ isDarkTheme }) {
+export default function Work() {
   useEffect(() => {
     document.title = "Work | Mark Fonte";
 
@@ -75,11 +74,7 @@ export default function Work({ isDarkTheme }) {
         schooling
       </Typography>
       <Suspense fallback={<CardLoader />}>
-        <CardColumns
-          cards={cards}
-          rightCards={rightCards}
-          isDarkTheme={isDarkTheme}
-        />
+        <CardColumns cards={cards} rightCards={rightCards} />
         <IndexCard />
         <InteractionCard likeName="work" />
         <ScrollToCard />
@@ -87,7 +82,3 @@ export default function Work({ isDarkTheme }) {
     </Box>
   );
 }
-
-Work.propTypes = {
-  isDarkTheme: PropTypes.bool.isRequired,
-};

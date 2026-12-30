@@ -14,10 +14,7 @@ import {
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
-import newsArticle1 from "../static/photos/news_article_1.webp";
 import newsArticle2 from "../static/photos/news_article_2.webp";
-import newsArticle3 from "../static/photos/news_article_3.webp";
-import newsArticle4 from "../static/photos/news_article_4.webp";
 import newsArticle5 from "../static/photos/news_article_5.webp";
 import newsArticle6 from "../static/photos/news_article_6.webp";
 import newsArticle7 from "../static/photos/news_article_7.webp";
@@ -188,15 +185,6 @@ const articles = [
     blurb: `I helped implement the service that implements the DoIP Protocol (ISO 13400-2) to support these Korean regulations`,
     isQuote: false,
   },
-  // {
-  //     id: 1,
-  //     title: 'Tesla LinkedIn announcement',
-  //     link: 'https://www.linkedin.com/posts/mark-fonte_im-excited-to-share-that-ive-started-a-activity-7025561418129186816-G3Z6',
-  //     cover: newsArticle1,
-  //     date: 'January 23, 2023',
-  //     blurb: `I'm excited to share that I've started a new position as a Software Engineer at Tesla working on onboard diagnostics firmware! Life is good!`,
-  //     isQuote: true,
-  // },
   {
     id: 6,
     title: "Eypex performs hostile takeover of JustLight",
@@ -235,24 +223,6 @@ const articles = [
     relationship:
       "I was the software engineering team lead at JustLight, and a minority shareholder in the company. This was a major step for the company at the time, and would have passed clinical trials if it wasn't for Eypex's ineptitude",
   },
-  // {
-  //     id: 4,
-  //     title: 'Juwan Howard!',
-  //     link: 'https://www.mlive.com/wolverines/2022/04/michigan-basketball-2023-recruiting-board.html',
-  //     cover: newsArticle4,
-  //     date: 'April 07, 2022',
-  //     blurb: `Watching a Michigan women's basketball game with Juwan. He's the best! 〽️`,
-  //     isQuote: false,
-  // },
-  // {
-  //     id: 3,
-  //     title: 'MI Symptoms app',
-  //     link: 'https://cse.engin.umich.edu/stories/students-lead-the-way-on-state-of-michigan-web-application-to-help-curb-the-spread-of-covid-19',
-  //     cover: newsArticle3,
-  //     date: 'June 22, 2020',
-  //     blurb: 'I helped other University of Michigan engineering students build an application during the early days of Covid that was used by the State of Michigan to track symptoms',
-  //     isQuote: false,
-  // }
 ];
 
 const githubLink = `https://github.com/markfonte`;

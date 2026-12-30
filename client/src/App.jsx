@@ -416,7 +416,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<HomePage isDarkTheme={theme === darkTheme} />} />
                 <Route path="home" element={<HomePage isDarkTheme={theme === darkTheme} />} />
-                <Route path="work" element={<WorkPage isDarkTheme={theme === darkTheme} />} />
+                <Route path="work" element={<WorkPage />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="wedding/*" element={<WeddingRoute />} />
                 <Route

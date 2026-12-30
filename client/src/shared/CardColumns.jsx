@@ -43,5 +43,5 @@ export default function CardColumns({ cards, rightCards, isDarkTheme }) {
 CardColumns.propTypes = {
   cards: PropTypes.arrayOf(PropTypes.elementType).isRequired,
   rightCards: PropTypes.arrayOf(PropTypes.elementType).isRequired,
-  isDarkTheme: PropTypes.bool.isRequired,
+  isDarkTheme: PropTypes.bool,
 };

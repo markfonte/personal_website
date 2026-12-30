@@ -1,21 +1,5 @@
-import {
-  Typography,
-  Card,
-  CardMedia,
-  CardContent,
-  CardHeader,
-  Link,
-  Tooltip,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Chip,
-  Box,
-} from "@mui/material";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import PropTypes from "prop-types";
-import LikeButton from "../shared/LikeButton";
+import { Box, Link, Typography } from "@mui/material";
+import WorkCard from "./WorkCard.jsx";
 
 const universityOfMichiganLink = `https://umich.edu/`;
 const courses = [
@@ -105,124 +89,45 @@ const courses = [
   },
 ];
 
-const tags = [
-  {
-    label: "September 2016 → May 2020",
-    color: "default",
-    variant: "default",
-    icon: <DateRangeIcon />,
-  },
-];
-
-const styles = {
-  universityOfMichiganLogo: {
-    width: "100%",
-    aspectRatio: "214 / 42.6",
-    maxWidth: "500px",
-    marginBottom: "16px",
-    marginTop: "16px",
-    marginLeft: "0px",
-    marginRight: "0px",
-  },
-  tags: {
-    margin: "4px",
-  },
-  expansionHeaderContainer: {
-    display: "flex",
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "column",
-  },
-  cardContent: {
-    display: "flex",
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "column",
-  },
-};
-
-export default function CompletedCourseworkCard({ isDarkTheme }) {
+export default function CompletedCourseworkCard() {
   return (
-    <Card raised id="completed_coursework_card" className="large-card">
-      <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
-        <AccordionSummary
-          aria-label="Michigan"
-          aria-controls="michigan-content"
-          id="michigan-header"
-          expandIcon={
-            <Tooltip title="expand / collapse card" arrow>
-              <ExpandMoreIcon />
-            </Tooltip>
-          }
-        >
-          <Box sx={styles.expansionHeaderContainer}>
-            <CardHeader
-              className="card-header"
-              title="University of Michigan"
-              subheader="Graduated May 2020 · Bachelor's of Computer Science in Engineering · Minor in Entrepreneurship"
-            />
-            <CardMedia
-              sx={styles.universityOfMichiganLogo}
-              image={
-                isDarkTheme
-                  ? "/media/university_of_michigan_logo_light.svg"
-                  : "/media/university_of_michigan_logo.svg"
-              }
-              title="University of Michigan banner logo"
-              alt="University of Michigan banner logo"
-              component="img"
-            />
-            <Box>
-              {tags.map((tag) => (
-                <Chip
-                  sx={styles.tags}
-                  key={tag.label}
-                  icon={tag.icon ? tag.icon : null}
-                  label={tag.label}
-                  variant={tag.variant ? tag.variant : "outlined"}
-                  color={tag.color ? tag.color : "secondary"}
-                />
-              ))}
-            </Box>
-          </Box>
-        </AccordionSummary>
-        <AccordionDetails>
-          <CardContent sx={styles.cardContent}>
-            <Link
-              color="textPrimary"
-              href={universityOfMichiganLink}
-              gutterBottom
-              variant="h5"
-            >
-              Completed coursework:
-            </Link>
-            <Box>
-              {courses.map((course) => (
-                <Typography key={course.name} gutterBottom>
-                  <Typography color="secondary" variant="h6" component="span">
-                    {course.subject}
-                  </Typography>
-                  :{" "}
-                  <Typography color="textSecondary" component="i">
-                    {course.name}
-                  </Typography>
-                </Typography>
-              ))}
-            </Box>
-            <Typography variant="caption" color="textSecondary" gutterBottom>
-              note: this is only the most relevant coursework, not an exhaustive
-              list
+    <WorkCard
+      id="completed_coursework_card"
+      likeName="umich_card"
+      title="University of Michigan"
+      subheader="Graduated May 2020 · Bachelor's of Computer Science in Engineering · Minor in Entrepreneurship"
+      logo="/media/university_of_michigan_logo.svg"
+      darkModeLogo="/media/university_of_michigan_logo_light.svg"
+      logoAlt="University of Michigan banner logo"
+      logoSx={{ aspectRatio: "214 / 42.6", maxWidth: "500px" }}
+      dates="September 2016 → May 2020"
+      centered
+    >
+      <Link
+        color="textPrimary"
+        href={universityOfMichiganLink}
+        gutterBottom
+        variant="h5"
+      >
+        Completed coursework:
+      </Link>
+      <Box>
+        {courses.map((course) => (
+          <Typography key={course.name} gutterBottom>
+            <Typography color="secondary" variant="h6" component="span">
+              {course.subject}
             </Typography>
-            <LikeButton likeType="card" likeName="umich_card" />
-          </CardContent>
-        </AccordionDetails>
-      </Accordion>
-    </Card>
+            :{" "}
+            <Typography color="textSecondary" component="i">
+              {course.name}
+            </Typography>
+          </Typography>
+        ))}
+      </Box>
+      <Typography variant="caption" color="textSecondary" gutterBottom>
+        note: this is only the most relevant coursework, not an exhaustive
+        list
+      </Typography>
+    </WorkCard>
   );
 }
-
-CompletedCourseworkCard.propTypes = {
-  isDarkTheme: PropTypes.bool.isRequired,
-};

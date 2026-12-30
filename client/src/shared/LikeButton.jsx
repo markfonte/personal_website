@@ -25,114 +25,61 @@ const styles = {
   },
 };
 
+function postLike(route, likeName, signal) {
+  return fetch(import.meta.env.VITE_API_URL + route, {
+    method: 'post',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ page: likeName }),
+    signal,
+  });
+}
+
+function logError(error) {
+  if (error.name !== 'AbortError' && error.name !== 'TypeError') {
+    console.error(error);
+  }
+}
+
 export default function LikeButton({ likeType, likeName }) {
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(() => getCookie(likeName) === 'liked');
   const [numLikes, setNumLikes] = useState(0);
 
-  const abortController = new window.AbortController();
+  const fetchNumLikes = (signal) =>
+    postLike('like/get', likeName, signal)
+      .then((response) => response.json())
+      .then((data) => setNumLikes(data[0]['numlikes']))
+      .catch(logError);
 
   useEffect(() => {
-    if (likeType != 'page' && likeType != 'card') {
-      console.error("Received unknown likeType: " + likeType + ". Expected page or card");
-    }
-    if (getCookie(likeName) === 'liked') {
-      setLiked(true);
-    }
-    fetchNumLikes();
+    const abortController = new window.AbortController();
+    fetchNumLikes(abortController.signal);
 
     return () => abortController.abort();
   }, []);
 
-  const fetchNumLikes = () => {
-    const url = import.meta.env.VITE_API_URL + 'like/get';
-    const requestText = { page: likeName };
-    fetch(url, {
-      method: 'post',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(requestText),
-      signal: abortController.signal,
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        setNumLikes(data[0]['numlikes']);
-      })
-      .catch((error) => {
-        if (error.name === 'AbortError' || error.name === 'TypeError') {
-          return;
-        }
-        console.error(error);
-      });
-  };
-
   const toggleLike = () => {
-    if (!liked) {
-      const url = import.meta.env.VITE_API_URL + 'like';
-      const requestText = { page: likeName };
-      fetch(url, {
-        method: 'post',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestText),
-        signal: abortController.signal,
-      })
-        .then(() => {
-          fetchNumLikes();
-        })
-        .catch((error) => {
-          if (error.name === 'AbortError' || error.name === 'TypeError') {
-            return;
-          }
-          console.error(error);
-        });
-      setCookie(likeName, 'liked', 1000);
-      setLiked(true);
-    } else {
-      const url = import.meta.env.VITE_API_URL + 'like/unlike';
-      const requestText = { page: likeName };
-      fetch(url, {
-        method: 'post',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestText),
-        signal: abortController.signal,
-      })
-        .then(() => {
-          fetchNumLikes();
-        })
-        .catch((error) => {
-          if (error.name === 'AbortError' || error.name === 'TypeError') {
-            return;
-          }
-          console.error(error);
-        });
+    postLike(liked ? 'like/unlike' : 'like', likeName)
+      .then(() => fetchNumLikes())
+      .catch(logError);
+    if (liked) {
       deleteCookie(likeName, 'liked');
-      setLiked(false);
+    } else {
+      setCookie(likeName, 'liked', 1000);
     }
+    setLiked(!liked);
   };
 
-  let icon;
-  let displayedColor;
-  if (liked) {
-    displayedColor = 'error';
-    icon = <FavoriteIcon color={displayedColor} fontSize="2rem" />;
-  } else {
-    displayedColor = 'inherit';
-    icon = <FavoriteBorderIcon color={displayedColor} fontSize="2rem" />;
-  }
+  const Icon = liked ? FavoriteIcon : FavoriteBorderIcon;
 
   return (
     <Box sx={styles.root}>
       <Card sx={styles.likeButtonWrapper}>
         <Tooltip title={liked ? 'Click to unlike ' + likeType : 'Click to like ' + likeType} arrow onClick={toggleLike}>
           <IconButton size="medium">
-            {icon}
+            <Icon color={liked ? 'error' : 'inherit'} fontSize="inherit" />
           </IconButton>
         </Tooltip>
         <Box sx={styles.captionRoot}>
@@ -146,6 +93,6 @@ export default function LikeButton({ likeType, likeName }) {
 };
 
 LikeButton.propTypes = {
-  likeType: PropTypes.string.isRequired,
+  likeType: PropTypes.oneOf(['page', 'card']).isRequired,
   likeName: PropTypes.string.isRequired,
 };

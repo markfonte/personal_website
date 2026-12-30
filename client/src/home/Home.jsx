@@ -26,8 +26,6 @@ const rightCards = [NewsCard, SammyCard];
 const justlightLink = "https://www.justlight.com/about";
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";
-const entrepreneurshipLink =
-  "https://innovateblue.umich.edu/academics/minor-in-entrepreneurship/";
 const awsLink = `https://aws.amazon.com/`;
 
 const styles = {
