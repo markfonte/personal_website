@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
   Autocomplete,
   Box,
+  ClickAwayListener,
   IconButton,
   InputAdornment,
   Link,
@@ -11,10 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Add, Close, MusicNote, Search } from "@mui/icons-material";
+import { Add, Close, ExpandLess, MusicNote, PlayArrow, Search } from "@mui/icons-material";
 import spotifyLogoLight from "../static/logos/spotify_logo_light.svg";
 import spotifyLogoDark from "../static/logos/spotify_logo_dark.svg";
 import { LIMITS, weddingPost } from "./api.js";
+import SongPlayer from "./WeddingSongPlayer.jsx";
 
 const TRACK_URL = "https://open.spotify.com/track/";
 const SEARCH_DELAY_MS = 300;
@@ -40,8 +42,16 @@ const styles = {
   },
   row: {
     display: "flex",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: "12px",
+  },
+  buttons: {
+    display: "flex",
+    flexShrink: 0,
+  },
+  suggestionPlayer: {
+    padding: "6px 16px",
   },
   // Keeps a song and its remove button together on wide screens.
   removable: {
@@ -64,7 +74,7 @@ const styles = {
     color: "text.secondary",
   },
   words: {
-    flexGrow: 1,
+    flex: 1,
     minWidth: 0,
     overflowWrap: "anywhere",
     lineHeight: 1.3,
@@ -215,7 +225,20 @@ SongCover.propTypes = {
   Icon: PropTypes.elementType,
 };
 
-export function SongList({ songs, details, onRemove }) {
+function PlayButton({ title, playing, ...props }) {
+  return (
+    <IconButton aria-label={(playing ? "Hide player for " : "Play ") + title} {...props}>
+      {playing ? <ExpandLess /> : <PlayArrow />}
+    </IconButton>
+  );
+}
+
+PlayButton.propTypes = {
+  title: PropTypes.string.isRequired,
+  playing: PropTypes.bool.isRequired,
+};
+
+export function SongList({ songs, details, playing, onPlay, onRemove }) {
   return (
     <Box component="ul" sx={styles.list}>
       {songs.map((song) => {
@@ -225,7 +248,7 @@ export function SongList({ songs, details, onRemove }) {
         return (
           <Box component="li" key={song} sx={[styles.row, onRemove && styles.removable]}>
             {isLink && known === undefined ? (
-              <Skeleton variant="rounded" width="100%" height="44px" />
+              <Skeleton variant="rounded" height="44px" sx={{ flex: 1 }} />
             ) : (
               <>
                 <SongCover image={known?.image} />
@@ -233,10 +256,16 @@ export function SongList({ songs, details, onRemove }) {
               </>
             )}
             {onRemove ? (
-              <IconButton aria-label={"Remove " + title} onClick={() => onRemove(song)}>
-                <Close />
-              </IconButton>
+              <Box sx={styles.buttons}>
+                {known ? (
+                  <PlayButton title={title} playing={song === playing} onClick={() => onPlay(song)} />
+                ) : null}
+                <IconButton aria-label={"Remove " + title} onClick={() => onRemove(song)}>
+                  <Close />
+                </IconButton>
+              </Box>
             ) : null}
+            {song === playing ? <SongPlayer link={song} /> : null}
           </Box>
         );
       })}
@@ -247,6 +276,8 @@ export function SongList({ songs, details, onRemove }) {
 SongList.propTypes = {
   songs: PropTypes.arrayOf(PropTypes.string).isRequired,
   details: PropTypes.objectOf(songShape).isRequired,
+  playing: PropTypes.string,
+  onPlay: PropTypes.func,
   onRemove: PropTypes.func,
 };
 
@@ -264,6 +295,9 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
   const pickerRef = useRef(null);
   const [details, addDetails] = useSongDetails(songs, "songs/find");
   const { results, failed, searching } = useSongSearch(text);
+  const [open, setOpen] = useState(false);
+  // The link of the one song with a player, either a suggestion or a picked song.
+  const [playing, setPlaying] = useState(null);
   const typed = text.trim();
   const full = songs.length >= LIMITS.songs;
   const options = results.filter((song) => !songs.includes(song.link));
@@ -284,6 +318,13 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
   // The third song turns the field off, and removing a song takes its button away.
   // Moving focus here keeps keyboard users in the same place.
   const keepFocus = () => pickerRef.current.focus({ preventScroll: true });
+
+  const togglePlaying = (link) => setPlaying(link === playing ? null : link);
+
+  const closeSuggestions = () => {
+    setOpen(false);
+    setPlaying(null);
+  };
 
   // Pressing Enter without choosing a suggestion passes the typed text itself.
   const handleAdd = (event, choice) => {
@@ -309,73 +350,110 @@ export default function SongPicker({ songs, text, onSongsChange, onTextChange })
       <Typography variant="h6" component="h3" id="song-requests">
         Song requests (optional)
       </Typography>
-      <Autocomplete
-        freeSolo
-        disableClearable
-        value={null}
-        inputValue={text}
-        onInputChange={(event, value, reason) => {
-          if (reason === "input") {
-            onTextChange(value);
-          }
-        }}
-        onChange={handleAdd}
-        options={options}
-        filterOptions={(all) => all}
-        getOptionLabel={(option) => option.title || option.typed || option}
-        getOptionKey={(option) => option.link || "typed"}
-        loading={searching}
-        loadingText="Searching…"
-        disabled={full}
-        slotProps={{
-          popper: { modifiers: [{ name: "flip", enabled: false }] },
-          listbox: { sx: styles.suggestions },
-        }}
-        renderOption={({ key, ...props }, option) => (
-          <Box component="li" key={key} {...props} sx={styles.row}>
-            <SongCover image={option.image} Icon={option.typed ? Add : MusicNote} />
-            <SongWords title={option.typed ? `Add “${option.typed}”` : option.title} artists={option.artists} />
-          </Box>
-        )}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            label="Search for a song"
-            placeholder={full ? "" : "Title, artist or link"}
-            helperText={helperText(songs.length, failed)}
-            onKeyDown={(event) => {
-              // Enter adds the song here. It shouldn't send the whole RSVP too.
-              if (event.key === "Enter") {
-                event.preventDefault();
+      <ClickAwayListener mouseEvent="onMouseDown" onClickAway={() => open && closeSuggestions()}>
+        <Box>
+          <Autocomplete
+            freeSolo
+            disableClearable
+            value={null}
+            inputValue={text}
+            onInputChange={(event, value, reason) => {
+              if (reason === "input") {
+                setPlaying(null);
+                onTextChange(value);
               }
             }}
-            slotProps={{
-              ...params.slotProps,
-              htmlInput: { ...params.slotProps.htmlInput, maxLength: LIMITS.song },
-              // Read out as it changes, and readable when the field is off.
-              formHelperText: { "aria-live": "polite", disabled: false },
-              input: {
-                ...params.slotProps.input,
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Search />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <SpotifyLogo />
-                  </InputAdornment>
-                ),
-              },
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={(event, reason) => {
+              // Pressing something in the player takes focus from the field, but shouldn't close the player.
+              const inPlayer = reason === "blur" && playing && !event.relatedTarget;
+              if (!inPlayer) {
+                closeSuggestions();
+              }
             }}
+            onChange={handleAdd}
+            options={options}
+            filterOptions={(all) => all}
+            getOptionLabel={(option) => option.title || option.typed || option}
+            getOptionKey={(option) => option.link || "typed"}
+            loading={searching}
+            loadingText="Searching…"
+            disabled={full}
+            slotProps={{
+              popper: { modifiers: [{ name: "flip", enabled: false }] },
+              listbox: { sx: styles.suggestions },
+            }}
+            renderOption={({ key, ...props }, option) => (
+              <Fragment key={key}>
+                <Box component="li" {...props} sx={styles.row}>
+                  <SongCover image={option.image} Icon={option.typed ? Add : MusicNote} />
+                  <SongWords title={option.typed ? `Add “${option.typed}”` : option.title} artists={option.artists} />
+                  {option.link ? (
+                    // Keyboards and screen readers can't reach a button in a suggestion, so they get one on picked songs.
+                    <PlayButton
+                      title={option.title}
+                      playing={option.link === playing}
+                      aria-hidden
+                      tabIndex={-1}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        togglePlaying(option.link);
+                      }}
+                    />
+                  ) : null}
+                </Box>
+                {option.link && option.link === playing ? (
+                  <Box component="li" role="none" sx={styles.suggestionPlayer}>
+                    <SongPlayer link={option.link} />
+                  </Box>
+                ) : null}
+              </Fragment>
+            )}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Search for a song"
+                placeholder={full ? "" : "Title, artist or link"}
+                helperText={helperText(songs.length, failed)}
+                onKeyDown={(event) => {
+                  // Enter adds the song here. It shouldn't send the whole RSVP too.
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                  }
+                }}
+                slotProps={{
+                  ...params.slotProps,
+                  htmlInput: { ...params.slotProps.htmlInput, maxLength: LIMITS.song },
+                  // Read out as it changes, and readable when the field is off.
+                  formHelperText: { "aria-live": "polite", disabled: false },
+                  input: {
+                    ...params.slotProps.input,
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Search />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <SpotifyLogo />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+            )}
           />
-        )}
-      />
+        </Box>
+      </ClickAwayListener>
       {songs.length > 0 ? (
         <SongList
           songs={songs}
           details={details}
+          playing={playing}
+          onPlay={togglePlaying}
           onRemove={(removed) => {
+            setPlaying(null);
             onSongsChange(songs.filter((song) => song !== removed));
             keepFocus();
           }}
