@@ -25,7 +25,12 @@ import newsArticle14 from "../static/photos/news_article_14.webp";
 import newsArticle15 from "../static/photos/news_article_15.webp";
 import newsArticle16 from "../static/photos/news_article_16.webp";
 import newsArticle17 from "../static/photos/news_article_17.webp";
+import newsArticle18 from "../static/photos/news_article_18.webp";
 import newsArticle19b from "../static/photos/news_article_19b.webp";
+import newsArticle20 from "../static/photos/news_article_20.webp";
+import newsArticle21 from "../static/photos/news_article_21.webp";
+import newsArticle22 from "../static/photos/news_article_22.webp";
+import newsArticle23 from "../static/photos/news_article_23.webp";
 import PropTypes from "prop-types";
 
 import LikeButton from "../shared/LikeButton";
@@ -37,25 +42,76 @@ import instagramLogo from "../static/logos/instagram_logo.svg";
 import xLogoLight from "../static/logos/x_logo_light.svg";
 import xLogoDark from "../static/logos/x_logo_dark.svg";
 
+const jobLink =
+  "https://www.tesla.com/careers/search/job/backend-engineer-toolbox-diagnostics-vehicle-software-279041";
+
 const highlightedArticles = [
+  {
+    id: 21,
+    title: "Introducing Vehicle Hub in Tesla Toolbox!",
+    link: "https://x.com/markfonte/status/2113739929872404796",
+    date: "October 23, 2026",
+    cover: newsArticle21,
+    coverRatio: "1200 / 794",
+    blurb: `Vehicle Hub is your new homepage to view diagnostic information, run Autodiag and ODIN routines, see interactive schematics and so much more`,
+    relationship:
+      "I am the team lead for the Tesla Toolbox software team. A lot of people worked hard to build and release these diagnostic features. Congrats to the team!",
+    isQuote: false,
+  },
   {
     id: 18,
     title: "I'm hiring!",
     link: "https://www.linkedin.com/posts/mark-fonte_backend-engineer-toolbox-diagnostics-vehicle-activity-7494182355264475136-3RCT",
     date: "August 15, 2026",
-    cover: (
-      <iframe
-        src="https://www.linkedin.com/embed/feed/update/urn:li:activity:7494182355264475136"
-        style={{ height: 520, maxWidth: 377, width: "100%" }}
-        allowFullScreen
-        frameBorder="0"
-        title="Mark Fonte's job posting"
-      />
+    cover: newsArticle18,
+    coverRatio: "800 / 418",
+    blurb: (
+      <>
+        I&apos;m still looking for another senior backend web developer! If
+        you&apos;re an outstanding web backend developer who wants to build some
+        cool shit,{" "}
+        <Link href={jobLink} underline="hover">
+          apply here
+        </Link>
+        . Come join our team 🫡
+      </>
     ),
-    blurb: `Come join our team 🫡`,
-    relationship: "I am the team lead for the Tesla Toolbox software team",
+    relationship:
+      "I am the team lead for the Tesla Toolbox software team. We are still looking for great backend software engineers to join us!",
     isQuote: false,
-    isEmbedded: true,
+  },
+];
+
+const articles = [
+  {
+    id: 23,
+    title: "iPhone Duo x Tesla Toolbox 👀",
+    link: "https://x.com/markfonte/status/2114073209674887377",
+    date: "October 24, 2026",
+    cover: newsArticle23,
+    blurb: `Running a Car Status Check in Toolbox on the iPhone Duo`,
+    isQuote: false,
+    relationship: "I am the team lead for the Tesla Toolbox software team",
+  },
+  {
+    id: 22,
+    title: "A panel for each system in Vehicle Hub",
+    link: "https://x.com/markfonte/status/2113740334047846455",
+    date: "October 23, 2026",
+    cover: newsArticle22,
+    blurb: `Toolbox's Vehicle Hub has a dedicated panel for each system (like Service Mode) where you can find relevant diagnostic information and actions. For example, if your car is having audio issues, try running the "Diagnose Audio Issues" Autodiag routine!`,
+    isQuote: false,
+    relationship: "I am the team lead for the Tesla Toolbox software team",
+  },
+  {
+    id: 20,
+    title: "Introducing automatic local connections in Toolbox!",
+    link: "https://x.com/markfonte/status/2111240084661870714",
+    date: "October 16, 2026",
+    cover: newsArticle20,
+    blurb: `Now when you connect your laptop to your Tesla, Toolbox will automatically connect to it. It's a small quality of life improvement, but for anyone who's done it a million times, hopefully your life just got a little easier 🙃`,
+    isQuote: false,
+    relationship: "I am the team lead for the Tesla Toolbox software team",
   },
   {
     id: 19,
@@ -67,9 +123,6 @@ const highlightedArticles = [
     isQuote: true,
     relationship: "I am the team lead for the Tesla Toolbox software team",
   },
-];
-
-const articles = [
   {
     id: 17,
     title: "InsideEVs' Toolbox breakdown",
@@ -245,12 +298,6 @@ const styles = {
     maxWidth: "385px",
     width: "100%",
   },
-  highlightedCover: {
-    maxWidth: "385px",
-    width: "100%",
-    aspectRatio: "1200 / 609",
-    objectFit: "contain",
-  },
   highlightedArticle: {
     flex: "1 1 290px",
     maxWidth: "374px",
@@ -297,16 +344,15 @@ export default function NewsCard({ isDarkTheme }) {
             <Box sx={styles.articles}>
               {highlightedArticles.map((article) => (
                 <Card raised key={article.id} sx={styles.highlightedArticle}>
-                  {article.isEmbedded === true ? (
-                    article.cover
-                  ) : (
-                    <img
-                      src={article.cover}
-                      alt=""
-                      style={styles.highlightedCover}
-                      loading="lazy"
-                    />
-                  )}
+                  <img
+                    src={article.cover}
+                    alt=""
+                    style={{
+                      ...styles.articleCover,
+                      aspectRatio: article.coverRatio,
+                    }}
+                    loading="lazy"
+                  />
                   <br />
                   <Link variant="h5" href={article.link} underline="hover">
                     {article.title}
@@ -437,7 +483,7 @@ export default function NewsCard({ isDarkTheme }) {
                           }}
                         >
                           <Typography variant="button" color="primary">
-                            Why is this relevant to me?
+                            Why is this relevant?
                           </Typography>
                         </AccordionSummary>
                         <AccordionDetails sx={{ padding: "0 16px 16px" }}>
