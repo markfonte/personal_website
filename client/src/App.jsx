@@ -285,30 +285,6 @@ const styles = {
     justifyContent: 'center',
     marginBottom: '12px',
   },
-  /* credit: https://travis-ci.org/account/preferences */
-  headerRoot: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: '-100',
-    display: 'block',
-    height: '112px',
-    width: '100%',
-    background: 'linear-gradient(to bottom, #e2453c90 0, #e2453c90 16%,' +
-      '#e07e3990 16%, #e07e3990 32%, #e5d66790 32%, #e5d66790 48%, #51b95b90 48%,' +
-      '#51b95b90 66%, #1e72b790 66%, #1e72b790 86%, #6f5ba790 86%) no-repeat',
-  },
-  footerRoot: {
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: '20px',
-    width: '100%',
-    background: 'linear-gradient(to bottom, #e2453c90 0, #e2453c90 16%,' +
-      '#e07e3990 16%, #e07e3990 32%, #e5d66790 32%, #e5d66790 48%, #51b95b90 48%,' +
-      '#51b95b90 66%, #1e72b790 66%, #1e72b790 86%, #6f5ba790 86%) no-repeat',
-  },
   mainTitle: {
     margin: '4px',
   },
@@ -339,7 +315,6 @@ WeddingRoute.propTypes = {
 
 export default function App() {
   const [theme, setTheme] = useState(() => (getCookie('app_theme') === 'dark_theme' ? darkTheme : lightTheme));
-  const [rainbow] = useState(() => getCookie('rainbow') === 'true');
   const [showWedding, setShowWedding] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [weddingSession, setWeddingSession] = useState(0);
@@ -400,7 +375,6 @@ export default function App() {
         <PageTheme siteTheme={theme} isDarkTheme={theme === darkTheme}>
           <CssBaseline />
           <Box sx={styles.root}>
-            {rainbow ? <header style={styles.headerRoot} /> : null}
             <TopLeftControls
               isDarkTheme={theme === darkTheme}
               onToggleTheme={toggleTheme}
@@ -445,7 +419,6 @@ export default function App() {
             <ScrollToTop />
             <Footer isDarkTheme={theme === darkTheme} />
           </Box>
-          {rainbow ? <footer style={styles.footerRoot} /> : null}
         </PageTheme>
       </Router>
     </StyledEngineProvider>

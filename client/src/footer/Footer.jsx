@@ -6,6 +6,7 @@ import { Typography, Link, Tooltip, Button, Box } from "@mui/material";
 import { useLocation } from "react-router";
 import { isWeddingPath } from "../wedding/api.js";
 import Ornament from "../wedding/Ornament.jsx";
+import AdsSwitch from "./AdsSwitch.jsx";
 import timestamp from "../CommitTimestamp.js";
 import githubLogoLight from "../static/logos/github_logo_light.svg";
 import githubLogoDark from "../static/logos/github_logo_dark.svg";
@@ -277,6 +278,7 @@ export default function Footer({ isDarkTheme }) {
             </Link>
           </Tooltip>
         </Box>
+        <AdsSwitch />
         <Box>
           <Tooltip arrow placement="right" title="go blue 🫡">
             <img

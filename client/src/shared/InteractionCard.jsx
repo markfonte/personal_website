@@ -1,7 +1,6 @@
 import PropTypes from 'prop-types';
-import { Box, Card, CardContent } from '@mui/material';
+import { Box, Card } from '@mui/material';
 import LikeButton from './LikeButton.jsx';
-import Settings from './Settings.jsx';
 
 const styles = {
   root: {
@@ -15,7 +14,6 @@ const InteractionCard = ({ likeName }) => {
   return (
     <Box sx={styles.root}>
       <Card raised id="interaction_card" className="small-card">
-        {likeName === 'home' ? <CardContent><Settings /></CardContent> : null}
         <LikeButton likeType="page" likeName={likeName} />
       </Card>
     </Box>
