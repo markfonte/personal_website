@@ -85,7 +85,8 @@ function PhotoTile({ photo, near, first, onOpen }) {
       // The arrow keys move between photos, so Tab doesn't stop at every one of them.
       tabIndex={first ? 0 : -1}
       onClick={onOpen}
-      style={{ flex: `${photo.height / photo.width} 1 0` }}
+      // Times 100, because shares that add up to less than 1 wouldn't fill the column.
+      style={{ flex: `${(100 * photo.height) / photo.width} 1 0` }}
       sx={styles.tile}
     >
       {near ? (
