@@ -1,7 +1,7 @@
 {
     "name": "client",
     "author": "Mark Fonte",
-    "version": "6.1",
+    "version": "7.0",
     "private": true,
     "type": "module",
     "dependencies": {

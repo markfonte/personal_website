@@ -5,6 +5,7 @@
 Resumes stink! This is more fun (for me).
 
 ## Major Releases
+* [Version 7.0](https://github.com/markfonte/personal_website/releases/tag/v7.0) - January 1st, 2027
 * [Version 6.0](https://github.com/markfonte/personal_website/releases/tag/v6.0) - October 13th, 2025
 * [Version 5.0](https://github.com/markfonte/personal_website/releases/tag/v5.0) - July 17th, 2024
 * [Version 4.0](https://github.com/markfonte/personal_website/releases/tag/v4.0) - April 2nd, 2023
