@@ -3,6 +3,7 @@ import { Box, CardContent, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import PhotoWall from "../shared/PhotoWall.jsx";
 import { weddingPhotoUrl } from "./api.js";
+import ChangeLater from "./ChangeLater.jsx";
 import { coverPhoto } from "./coverPhoto.js";
 import Greeting from "./Greeting.jsx";
 import { listOf } from "./groups.js";
@@ -103,9 +104,12 @@ export default function WeddingHome() {
           <Greeting variant="h4" onNotMe={notMe} sx={styles.greeting}>Welcome back, {guest.name}!</Greeting>
         ) : null}
         {content.rsvpOpen ? (
-          <PageButton to="/ellie/rsvp" variant="contained">
-            {replied && opensOwnRsvp(guest) ? "Your RSVP" : "RSVP"}
-          </PageButton>
+          <>
+            <PageButton to="/ellie/rsvp" variant="contained">
+              {replied && opensOwnRsvp(guest) ? "See or update your RSVP" : "RSVP"}
+            </PageButton>
+            {replied ? null : <ChangeLater />}
+          </>
         ) : null}
         {upcoming.length > 0 && !replied ? (
           <Box sx={styles.invitation}>

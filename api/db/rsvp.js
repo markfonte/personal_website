@@ -5,7 +5,7 @@ const db = require('./index.js');
 const { trackLink } = require('../spotify.js');
 
 const GUESTS_FILE = process.env.WEDDING_GUESTS_FILE || path.join(__dirname, '..', 'wedding_guests.json');
-const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20 };
+const LIMITS = { name: 100, dietary: 300, song: 200, songs: 5, note: 1000, list: 20 };
 
 function isOpen() {
   return fs.existsSync(GUESTS_FILE);

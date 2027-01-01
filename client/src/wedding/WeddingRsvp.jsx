@@ -17,6 +17,7 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { smoothScrollTo } from "../shared/util/scroll.js";
 import { LIMITS, readResponse, weddingPost } from "./api.js";
+import ChangeLater from "./ChangeLater.jsx";
 import { throwConfetti, throwRoses } from "./confetti.js";
 import Greeting from "./Greeting.jsx";
 import { joinNames } from "./guests.js";
@@ -77,7 +78,7 @@ const styles = {
     marginBottom: "24px",
     scrollMarginTop: ABOVE_STEP,
     // Keeps the first guest's buttons in view below the card, instead of the stops when both don't fit.
-    scrollMarginBottom: "124px",
+    scrollMarginBottom: "164px",
     "@media (max-height: 659px)": { scrollMarginTop: "8px" },
   },
   guests: {
@@ -120,8 +121,8 @@ const styles = {
   // Opposite edges, so the buttons stay put from step to step.
   buttons: {
     display: "flex",
-    justifyContent: "space-between",
     gap: "8px",
+    "& > :last-child": { marginLeft: "auto" },
   },
   hinted: {
     display: "grid",
@@ -332,10 +333,6 @@ export default function WeddingRsvp() {
   // Someone else's invitation doesn't change who is remembered.
   const isRemembered = Boolean(party) && party.id === remembered?.party.id;
   const notMe = () => {
-    if (!isRemembered) {
-      startOver();
-      return;
-    }
     forgetGuest().then((forgotten) => {
       if (forgotten && onPage.current) {
         startOver();
@@ -391,6 +388,7 @@ export default function WeddingRsvp() {
           >
             Find my invitation
           </SubmitButton>
+          <ChangeLater />
         </Box>
       </WeddingPage>
     );
@@ -402,23 +400,19 @@ export default function WeddingRsvp() {
 
   if (step === "done") {
     return (
-      <WeddingPage title="RSVP">
+      <WeddingPage title="RSVP" below={<RoseGame />}>
         {greeting}
         <Box sx={styles.form}>
           <StepHeading key="done">
             {isAnyoneComing(events, party.guests) ? "See you there!" : "We'll miss you!"}
           </StepHeading>
-          <RsvpThanks events={events} guests={party.guests} />
+          <RsvpThanks events={events} guests={party.guests} onUpdate={() => goTo("summary")} />
           <Divider />
           <Box sx={styles.links}>
-            <Button color="secondary" onClick={() => goTo("summary")}>
-              Update your RSVP
-            </Button>
             <Button color="secondary" onClick={startOver}>
               RSVP for someone else
             </Button>
           </Box>
-          <RoseGame />
         </Box>
       </WeddingPage>
     );
@@ -426,14 +420,14 @@ export default function WeddingRsvp() {
 
   if (step === "summary") {
     return (
-      <WeddingPage title="RSVP">
+      <WeddingPage title="RSVP" below={<RoseGame />}>
         {greeting}
         <Box sx={styles.form}>
           <StepHeading key="summary">Your RSVP</StepHeading>
           {justSaved ? (
             <SavedMessage>Your changes are saved.</SavedMessage>
           ) : (
-            <Typography variant="body1">Update your answers at any time.</Typography>
+            <Typography variant="body1">You can come back to update your answers at any time.</Typography>
           )}
           <RsvpSummary
             events={events}
@@ -448,7 +442,6 @@ export default function WeddingRsvp() {
               RSVP for someone else
             </Button>
           </Box>
-          <RoseGame />
         </Box>
       </WeddingPage>
     );
@@ -542,7 +535,8 @@ export default function WeddingRsvp() {
 
   // After coming from another page, the step before this one isn't in the browser's history.
   const goBack = (to) => (state?.from === to ? navigate(-1) : goTo(to));
-  let backButton = <Button color="secondary" onClick={notMe}>Not your invitation?</Button>;
+  // A remembered guest has "Not you?" at the top instead.
+  let backButton = isRemembered ? null : <Button color="secondary" onClick={startOver}>Not your invitation?</Button>;
   if (previous) {
     backButton = <Button color="secondary" onClick={() => goBack(previous)}>Back</Button>;
   } else if (events.every((entry) => isAnswered(entry, guests))) {
@@ -574,6 +568,7 @@ export default function WeddingRsvp() {
             ) : null}
           </div>
         )}
+        {event && walking ? <ChangeLater /> : null}
         {event ? (
           <Box key={step} sx={styles.guests}>
             {guests.map((guest) => (
@@ -652,6 +647,7 @@ export default function WeddingRsvp() {
             {submitLabel}
           </SubmitButton>
         </Box>
+        {step === "last" ? <ChangeLater /> : null}
       </Box>
     </WeddingPage>
   );

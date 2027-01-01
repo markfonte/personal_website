@@ -1148,7 +1148,7 @@ test('when the last guest moves, the note and song go along and the old party is
   assert.equal(party.note, 'Congrats!');
 });
 
-test('joining two parties keeps up to three whole songs, without repeats, so the party can still RSVP', async () => {
+test('joining two parties keeps up to five whole songs, without repeats, so the party can still RSVP', async () => {
   const cookie = await login();
   const link = (letter) => 'https://open.spotify.com/track/' + letter.repeat(22);
   const respond = (party, songs) => call('POST', '/rsvp', {
@@ -1156,12 +1156,12 @@ test('joining two parties keeps up to three whole songs, without repeats, so the
   });
   const casey = partyOf((await change('add', { guests: [{ name: 'Casey Melody' }] })).parties, 'Casey Melody');
   const riley = partyOf((await change('add', { guests: [{ name: 'Riley Rhythm' }] })).parties, 'Riley Rhythm');
-  assert.equal((await respond(casey, [link('a'), link('b')])).status, 200);
-  assert.equal((await respond(riley, [link('b'), link('c'), link('d')])).status, 200);
+  assert.equal((await respond(casey, ['a', 'b', 'c'].map(link))).status, 200);
+  assert.equal((await respond(riley, ['c', 'd', 'e', 'f'].map(link))).status, 200);
 
   const { parties } = await change('edit', { guestId: riley.guests[0].id, partyId: casey.id });
   const joined = partyOf(parties, 'Riley Rhythm');
-  assert.deepEqual(joined.songs, [link('a'), link('b'), link('c')]);
+  assert.deepEqual(joined.songs, ['a', 'b', 'c', 'd', 'e'].map(link));
   assert.equal((await respond(joined, joined.songs)).status, 200);
 
   for (const guest of joined.guests) {

@@ -372,7 +372,7 @@ export default function SongPicker({ withHeading, songs, text, onSongsChange, on
     }
   }, [hasSuggestions]);
 
-  // The third song turns the field off, and removing a song takes its button away.
+  // The last song turns the field off, and removing a song takes its button away.
   // Moving focus here keeps keyboard users in the same place.
   const keepFocus = () => pickerRef.current.focus({ preventScroll: true });
 

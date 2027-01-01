@@ -218,7 +218,7 @@ test('more songs than Spotify takes at once are looked up in batches', async () 
   assert.deepEqual(callsTo('/v1/tracks').map((call) => call.params.ids.split(',').length), [100, 50]);
 });
 
-test('Spotify songs are saved as plain links and typed songs as text, up to three', async () => {
+test('Spotify songs are saved as plain links and typed songs as text, up to five', async () => {
   const rsvp = (songs) => post('/rsvp', { partyId: 'jordan-party', guests: [{ id: 'jordan', attending: true }], songs }, guest);
   const saved = async () => (await post('/rsvp/find', { name: 'Jordan Sample' }, guest)).json.party.songs;
 
@@ -226,7 +226,7 @@ test('Spotify songs are saved as plain links and typed songs as text, up to thre
   assert.equal((await rsvp(picked)).status, 200);
   assert.deepEqual(await saved(), [linkOf('kept'), 'Two lines']);
 
-  for (const songs of [['1', '2', '3', '4'], ['x'.repeat(201)], [7], 'September']) {
+  for (const songs of [['1', '2', '3', '4', '5', '6'], ['x'.repeat(201)], [7], 'September']) {
     assert.equal((await rsvp(songs)).status, 400, JSON.stringify(songs));
   }
   assert.deepEqual(await saved(), [linkOf('kept'), 'Two lines']);

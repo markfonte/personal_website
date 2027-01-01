@@ -6,6 +6,22 @@ export function scrollBehavior() {
   return prefersReducedMotion() ? "auto" : "smooth";
 }
 
+// How far to scroll to just show something: not at all if it's in view or covers the whole screen.
+export function distanceToShow(top, bottom, screenHeight) {
+  return [0, top, bottom - screenHeight].sort((a, b) => a - b)[1];
+}
+
 export function smoothScrollTo(element, block) {
-  element.scrollIntoView({ block, behavior: scrollBehavior() });
+  const behavior = scrollBehavior();
+  if (block !== "nearest") {
+    element.scrollIntoView({ block, behavior });
+    return;
+  }
+  // Safari on iPhones stops too early by itself when the page has just grown.
+  const { top, bottom } = element.getBoundingClientRect();
+  const { scrollMarginTop, scrollMarginBottom } = window.getComputedStyle(element);
+  window.scrollBy({
+    top: distanceToShow(top - parseFloat(scrollMarginTop), bottom + parseFloat(scrollMarginBottom), window.innerHeight),
+    behavior,
+  });
 }

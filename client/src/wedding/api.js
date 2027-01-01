@@ -1,5 +1,5 @@
 // Matches the limits the API enforces in api/db/rsvp.js, and for roses in api/routes/wedding.js.
-export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 3, note: 1000, list: 20, roses: 500 };
+export const LIMITS = { name: 100, dietary: 300, song: 200, songs: 5, note: 1000, list: 20, roses: 500 };
 
 export function isWeddingPath(pathname) {
   return /^\/(ellie|wedding)(\/|$)/i.test(pathname);

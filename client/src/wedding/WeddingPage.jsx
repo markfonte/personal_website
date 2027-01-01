@@ -12,6 +12,7 @@ const styles = {
   page: {
     display: "flex",
     flexDirection: "column",
+    gap: "24px",
     minHeight: "50vh",
   },
   card: {
@@ -40,16 +41,18 @@ export function usePageTitle(page) {
   }, [page]);
 }
 
-export function PageCard({ sx, children }) {
+export function PageCard({ sx, below, children }) {
   return (
     <Box component="main" sx={styles.page}>
       <Card raised className="large-card" sx={[styles.card, sx]}>{children}</Card>
+      {below}
     </Box>
   );
 }
 
 PageCard.propTypes = {
   sx: PropTypes.object,
+  below: PropTypes.node,
   children: PropTypes.node.isRequired,
 };
 
@@ -71,12 +74,12 @@ Cover.propTypes = {
   children: PropTypes.node,
 };
 
-export default function WeddingPage({ title, children }) {
+export default function WeddingPage({ title, below, children }) {
   // The admin page has no guest content.
   const family = privateEvents(useOutletContext()?.content).length > 0;
   usePageTitle(title);
   return (
-    <PageCard sx={styles.section}>
+    <PageCard sx={styles.section} below={below}>
       <CardHeader className="card-header" title={title} slotProps={titleSlotProps} />
       <Ornament family={family} />
       <CardContent>{children}</CardContent>
@@ -86,5 +89,6 @@ export default function WeddingPage({ title, children }) {
 
 WeddingPage.propTypes = {
   title: PropTypes.string.isRequired,
+  below: PropTypes.node,
   children: PropTypes.node.isRequired,
 };
