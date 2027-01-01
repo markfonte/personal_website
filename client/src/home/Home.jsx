@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import InteractionCard from "../shared/InteractionCard.jsx";
+import PageLike from "../shared/PageLike.jsx";
 const TicTacToeCard = lazy(() => import("./TicTacToeCard.jsx"));
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));
@@ -18,8 +18,9 @@ const cards = [
   TeslaCard,
   GimbleCard,
   TechStackCard,
+  TicTacToeCard,
 ];
-const rightCards = [NewsCard, TechStackCard];
+const rightCards = [NewsCard, GimbleCard, TicTacToeCard];
 
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";
@@ -91,8 +92,7 @@ export default function Home({ isDarkTheme }) {
           rightCards={rightCards}
           isDarkTheme={isDarkTheme}
         />
-        <TicTacToeCard />
-        <InteractionCard likeType="page" likeName="home" />
+        <PageLike likeName="home" />
         <ScrollToCard />
       </Suspense>
     </Box>

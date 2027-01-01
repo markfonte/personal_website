@@ -252,6 +252,7 @@ const styles = {
     objectFit: "contain",
   },
   highlightedArticle: {
+    flex: "1 1 290px",
     maxWidth: "374px",
     margin: "8px",
     padding: "4px",

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import "../App.css";
-import reactLogo from "../static/logos/react_logo.svg";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";
 import { Typography, Link, Tooltip, Button, Box } from "@mui/material";
 import { useLocation } from "react-router";
@@ -90,27 +89,9 @@ const badges = [
     name: "Uptime",
     url: "https://img.shields.io/uptimerobot/ratio/m783268782-cdf759be1e3aff1f04fa698e",
   },
-  {
-    name: "Latest release",
-    url: "https://img.shields.io/github/release/markfonte/personal_website",
-  },
-  {
-    name: "Release date",
-    url: "https://img.shields.io/github/release-date/markfonte/personal_website",
-  },
-  {
-    name: "Commits since latest release",
-    url: "https://img.shields.io/github/commits-since/markfonte/personal_website/latest",
-  },
 ];
 
 const styles = {
-  reactLogo: {
-    animation: `react-logo-spin infinite 1.8s linear`,
-    height: "28px",
-    width: "28px",
-    pointerEvents: "none",
-  },
   iconBar: {
     display: "flex",
     flexDirection: "row",
@@ -136,6 +117,13 @@ const styles = {
   },
   badge: {
     margin: "4px",
+  },
+  links: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: "8px 20px",
+    margin: "8px",
   },
   weddingFooter: {
     display: "flex",
@@ -220,16 +208,12 @@ export default function Footer({ isDarkTheme }) {
             </Tooltip>
           ))}
         </Box>
-        <Box>
-          {apiResponse ? (
-            <img src={reactLogo} style={styles.reactLogo} alt="React logo" />
-          ) : (
-            <Typography variant="h6">
-              Oops! Looks like my server is down. Some features may be degraded.
-              Don&apos;t worry - I&apos;ve been notified! 🔨
-            </Typography>
-          )}
-        </Box>
+        {apiResponse ? null : (
+          <Typography variant="h6">
+            Oops! Looks like my server is down. Some features may be degraded.
+            Don&apos;t worry - I&apos;ve been notified! 🔨
+          </Typography>
+        )}
         <Box sx={{ marginTop: "8px" }}>
           {badges.map((badge) => (
             <img
@@ -240,24 +224,16 @@ export default function Footer({ isDarkTheme }) {
             />
           ))}
         </Box>
-        <Typography
-          sx={{ margin: "4px" }}
-          variant="caption"
-          color="textSecondary"
-        >
-          last updated{" "}
-          <Tooltip
-            arrow
-            placement="right"
-            title="see most recent commit on GitHub"
-          >
-            <Link color="secondary" href={commitHistoryLink}>
-              {fromNow(timestamp)}
-            </Link>
-          </Tooltip>
-        </Typography>
-        <Box sx={{ margin: "4px" }}>
-          <Tooltip arrow placement="right" title="view source code on GitHub">
+        <Box sx={styles.links}>
+          <Typography variant="caption" color="textSecondary">
+            last updated{" "}
+            <Tooltip arrow title="see most recent commit on GitHub">
+              <Link color="secondary" href={commitHistoryLink}>
+                {fromNow(timestamp)}
+              </Link>
+            </Tooltip>
+          </Typography>
+          <Tooltip arrow title="view source code on GitHub">
             <Link
               variant="caption"
               color="textSecondary"
@@ -266,9 +242,7 @@ export default function Footer({ isDarkTheme }) {
               view source code
             </Link>
           </Tooltip>
-        </Box>
-        <Box sx={{ margin: "4px" }}>
-          <Tooltip arrow placement="right" title="suggest an edit on GitHub">
+          <Tooltip arrow title="suggest an edit on GitHub">
             <Link
               variant="caption"
               color="textSecondary"

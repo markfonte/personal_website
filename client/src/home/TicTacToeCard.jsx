@@ -4,15 +4,10 @@ import {
   CardContent,
   CardHeader,
   CardActions,
-  Box,
 } from '@mui/material';
 import LikeButton from '../shared/LikeButton.jsx';
 
 const styles = {
-  root: {
-    display: 'grid',
-    placeItems: "center",
-  },
   cardContent: {
     padding: '0px',
   },
@@ -20,20 +15,18 @@ const styles = {
 
 export default function TicTacToeCard() {
   return (
-    <Box sx={styles.root}>
-      <Card raised id="tic_tac_toe_card" className="small-card" sx={{ minWidth: '300px', paddingTop: '16px' }} >
-        <CardHeader
-          className="card-header"
-          title="Tic Tac Toe"
-          subheader="" />
-        <CardContent sx={styles.cardContent}>
-          <TicTacToeGame />
-        </CardContent>
-        <hr />
-        <CardActions sx={{ justifyContent: 'flex-end' }}>
-          <LikeButton likeType='card' likeName='tic_tac_toe_card' />
-        </CardActions>
-      </Card>
-    </Box>
+    <Card raised id="tic_tac_toe_card" className="large-card" sx={{ paddingTop: '16px' }} >
+      <CardHeader
+        className="card-header"
+        title="Tic Tac Toe"
+        subheader="" />
+      <CardContent sx={styles.cardContent}>
+        <TicTacToeGame />
+      </CardContent>
+      <hr />
+      <CardActions sx={{ justifyContent: 'flex-end' }}>
+        <LikeButton likeType='card' likeName='tic_tac_toe_card' />
+      </CardActions>
+    </Card>
   );
 };

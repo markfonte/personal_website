@@ -3,7 +3,7 @@ import { Typography, Box } from "@mui/material";
 import CardColumns from "../shared/CardColumns.jsx";
 import CardLoader from "../shared/CardLoader.jsx";
 import ScrollToCard from "../shared/ScrollToCard.jsx";
-import InteractionCard from "../shared/InteractionCard.jsx";
+import PageLike from "../shared/PageLike.jsx";
 const LAZCard = lazy(() => import("./LazCard.jsx"));
 const Spartahack5Card = lazy(() => import("./Spartahack5Card.jsx"));
 const MichiganCard = lazy(() => import("./MichiganCard.jsx"));
@@ -66,7 +66,7 @@ export default function Work() {
       <Suspense fallback={<CardLoader />}>
         <CardColumns cards={cards} rightCards={rightCards} />
         <IndexCard />
-        <InteractionCard likeName="work" />
+        <PageLike likeName="work" />
         <ScrollToCard />
       </Suspense>
     </Box>

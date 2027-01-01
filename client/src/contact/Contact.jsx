@@ -3,7 +3,7 @@ import { Typography, Tooltip, Chip, Avatar, Box } from '@mui/material';
 import contactCoverPhoto from '../static/photos/spike_photo.webp';
 import linkedinLogo from '../static/logos/linkedin_logo.svg';
 import gmailLogo from '../static/logos/gmail_logo.svg';
-import InteractionCard from '../shared/InteractionCard.jsx';
+import PageLike from '../shared/PageLike.jsx';
 
 const emailLink = `mailto:mark@fonte.com`;
 const linkedinLink = `https://linkedin.com/in/mark-fonte/`;
@@ -94,7 +94,7 @@ export default function Contact() {
         <i>liking this page makes Spike happy!</i>
       </Typography>
       <br /> <br /> <br />
-      <InteractionCard likeType="page" likeName="contact" />
+      <PageLike likeName="contact" />
     </Box>
   );
 };
