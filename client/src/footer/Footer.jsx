@@ -11,7 +11,6 @@ import githubLogoLight from "../static/logos/github_logo_light.svg";
 import githubLogoDark from "../static/logos/github_logo_dark.svg";
 import linkedinLogo from "../static/logos/linkedin_logo.svg";
 import instagramLogo from "../static/logos/instagram_logo.svg";
-import spotifyLogo from "../static/logos/spotify_logo.svg";
 import xLogoLight from "../static/logos/x_logo_light.svg";
 import xLogoDark from "../static/logos/x_logo_dark.svg";
 import PropTypes from "prop-types";
@@ -47,14 +46,19 @@ const instagramLink = `https://www.instagram.com/mark_fonte21/`;
 const websiteGithubLink = `https://github.com/markfonte/personal_website`;
 const suggestEditLink = `https://github.com/markfonte/personal_website/issues/new`;
 const commitHistoryLink = `https://github.com/markfonte/personal_website/commits/main`;
-const spotifyLink = `https://open.spotify.com/artist/5rVdyxve8VvmsgT3HSWB1a`;
 const xLink = `https://x.com/markfonte`;
 
 const buttons = [
   {
-    name: "Spotify",
-    logo: spotifyLogo,
-    link: spotifyLink,
+    name: "X",
+    logo: xLogoLight,
+    logoDark: xLogoDark,
+    link: xLink,
+  },
+  {
+    name: "LinkedIn",
+    logo: linkedinLogo,
+    link: linkedinLink,
   },
   {
     name: "GitHub",
@@ -63,31 +67,28 @@ const buttons = [
     link: githubLink,
   },
   {
-    name: "LinkedIn",
-    logo: linkedinLogo,
-    link: linkedinLink,
-  },
-  {
     name: "Instagram",
     logo: instagramLogo,
     link: instagramLink,
-  },
-  {
-    name: "X",
-    logo: xLogoLight,
-    logoDark: xLogoDark,
-    link: xLink,
   },
 ];
 
 const badges = [
   {
-    name: "Maintained: yes",
-    url: "https://img.shields.io/badge/maintained-yes-brightgreen",
+    name: "Latest release",
+    url: "https://img.shields.io/github/release/markfonte/personal_website",
+  },
+  {
+    name: "Total commits",
+    url: "https://img.shields.io/github/commit-activity/t/markfonte/personal_website",
   },
   {
     name: "Uptime",
     url: "https://img.shields.io/uptimerobot/ratio/m783268782-cdf759be1e3aff1f04fa698e",
+  },
+  {
+    name: "Online since May 2019",
+    url: "https://img.shields.io/badge/online_since-May_2019-blue",
   },
 ];
 

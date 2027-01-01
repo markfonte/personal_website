@@ -23,6 +23,7 @@ import LikeButton from "../shared/LikeButton";
 import PhotoViewer, { photoShape } from "../shared/PhotoViewer.jsx";
 import { useOpenPhoto } from "../shared/useOpenPhoto.js";
 import { smoothScrollTo } from "../shared/util/scroll.js";
+import { CalendarArt, NewsArt } from "./cardArt.jsx";
 import { newsArticles } from "./newsArticles.jsx";
 
 import githubLogoLight from "../static/logos/github_logo_light.svg";
@@ -193,7 +194,10 @@ function Article({ article, onOpenPicture }) {
         <Link variant="h5" href={link} underline="hover">
           {title}
         </Link>
-        <Typography variant="subtitle1">{"📅 " + date}</Typography>
+        <Typography variant="subtitle1">
+          <CalendarArt date={date} />
+          {date}
+        </Typography>
         <Blurb>{isQuote ? <i>&quot;{blurb}&quot;</i> : blurb}</Blurb>
       </Box>
       <Box sx={styles.linkRow}>
@@ -260,7 +264,7 @@ export default function NewsCard({ isDarkTheme }) {
 
   return (
     <Card raised id="news_card" className="large-card" ref={card}>
-      <CardHeader className="card-header" title="Recent News 📰" sx={{ marginTop: "16px" }} />
+      <CardHeader className="card-header" title={<>Recent News <NewsArt /></>} sx={{ marginTop: "16px" }} />
       <Box ref={list} sx={styles.articles}>
         {newsArticles.slice(0, count).map((article) => (
           <Article key={article.id} article={article} onOpenPicture={() => open(article.picture)} />

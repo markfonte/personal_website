@@ -1,0 +1,51 @@
+import PropTypes from "prop-types";
+import { useTheme } from "@mui/material/styles";
+
+const size = { width: "1.3em", height: "1.3em", verticalAlign: "-0.3em" };
+
+// Looks like the card's 3D stack with a layer picked.
+export function TechStackArt() {
+  const { info, secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 32 32" style={size} strokeWidth="1.6" strokeLinejoin="round" fillOpacity="0.25" aria-hidden>
+      {[24.5, 16, 7.5].map((y) => {
+        const color = y === 7.5 ? secondary.main : info.main;
+        return <path key={y} d={`M16 ${y - 5.6}l13 5.6-13 5.6-13-5.6z`} fill={color} stroke={color} />;
+      })}
+    </svg>
+  );
+}
+
+export function NewsArt() {
+  const { info, secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 32 32" style={size} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+      <path d="M26 27H6a3 3 0 0 1-3-3V6.5A1.5 1.5 0 0 1 4.5 5h17A1.5 1.5 0 0 1 23 6.5V24a3 3 0 0 0 6 0V12.5a1.5 1.5 0 0 0-1.5-1.5H25" />
+      <path d="M6.5 9h13" stroke={secondary.main} strokeWidth="2.4" strokeLinecap="round" />
+      <g fill={info.main} stroke="none">
+        <path d="M6.3 19.3c0-1.7.6-2.4 2-2.7l1.3-.3c1-1.7 2.2-2.8 4-2.8 2.2 0 3.6 1.3 4.7 3 1.2.3 1.6 1 1.6 2.8h-1.4a1.7 1.7 0 0 0-3.4 0h-3.9a1.7 1.7 0 0 0-3.4 0z" />
+        <circle cx="9.5" cy="19.5" r="1.2" />
+        <circle cx="16.8" cy="19.5" r="1.2" />
+      </g>
+      <path d="M6.8 23.7h12.4" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+    </svg>
+  );
+}
+
+export function CalendarArt({ date }) {
+  const { secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 24 24" style={{ ...size, marginRight: "0.4em" }} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+      <rect x="3" y="4" width="18" height="17" rx="2.5" />
+      <path d="M3.7 8V6.5a1.8 1.8 0 0 1 1.8-1.8h13a1.8 1.8 0 0 1 1.8 1.8V8z" fill={secondary.main} stroke={secondary.main} />
+      <path d="M8 2.5v3M16 2.5v3" strokeLinecap="round" />
+      <text x="12" y="18" textAnchor="middle" fontSize="9.5" fontWeight="bold" fill="currentColor" stroke="none">
+        {new Date(date).getDate()}
+      </text>
+    </svg>
+  );
+}
+
+CalendarArt.propTypes = {
+  date: PropTypes.string.isRequired,
+};

@@ -25,12 +25,12 @@ import githubLogo from "../static/logos/github_logo_dark.svg";
 import trelloLogo from "../static/logos/trello_logo.svg";
 import LikeButton from "../shared/LikeButton.jsx";
 import LayerStack from "./LayerStack.jsx";
+import { TechStackArt } from "./cardArt.jsx";
 import { withVersion } from "./packageVersions.js";
 
 const layers = [
   {
     name: "Interface",
-    job: "what you see",
     tech: [
       { name: withVersion("React", "react"), logo: reactLogo },
       { name: withVersion("Material UI", "@mui/material"), logo: materialUILogo },
@@ -39,7 +39,6 @@ const layers = [
   },
   {
     name: "API",
-    job: "counts the likes",
     tech: [
       { name: "Node.js", logo: nodeLogo },
       { name: withVersion("Express", "express"), logo: expressLogo },
@@ -47,12 +46,10 @@ const layers = [
   },
   {
     name: "Database",
-    job: "remembers the likes",
     tech: [{ name: "SQLite", logo: sqliteLogo }],
   },
   {
     name: "Server",
-    job: "where it all runs",
     tech: [
       { name: "Nginx", logo: nginxLogo },
       { name: "Ubuntu", logo: ubuntuLogo },
@@ -61,7 +58,6 @@ const layers = [
   },
   {
     name: "Workflow",
-    job: "how changes get here",
     tech: [
       { name: withVersion("Vite", "vite"), logo: viteLogo },
       { name: "GitHub", logo: githubLogo },
@@ -102,7 +98,7 @@ export default function TechStackCard() {
     <Card raised id="tech_stack_card" className="large-card">
       <CardHeader
         className="card-header"
-        title="Tech Stack 🛠️"
+        title={<>Tech Stack <TechStackArt /></>}
         subheader="of this website"
         sx={{ marginTop: "16px" }}
       />
@@ -123,12 +119,7 @@ export default function TechStackCard() {
                   aria-pressed={picked === i}
                   onClick={() => pick(i)}
                 >
-                  <Typography component="span" sx={{ fontWeight: "bold" }}>
-                    {layer.name}
-                  </Typography>{" "}
-                  <Typography component="span" variant="body2" color="textSecondary">
-                    {layer.job}
-                  </Typography>
+                  <Typography sx={{ fontWeight: "bold" }}>{layer.name}</Typography>
                   <Typography variant="body2">
                     {layer.tech.map((tech) => tech.name).join(" · ")}
                   </Typography>
