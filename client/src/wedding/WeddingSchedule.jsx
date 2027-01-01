@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import { useOutletContext, useSearchParams } from "react-router";
-import { Chip, Typography, createSvgIcon } from "@mui/material";
+import { Chip, Typography } from "@mui/material";
 import {
   AccessTimeOutlined,
   CelebrationOutlined,
@@ -16,6 +16,7 @@ import {
   RoomServiceOutlined,
 } from "@mui/icons-material";
 import { listOf } from "./groups.js";
+import { RingsIcon } from "./icons.jsx";
 import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
@@ -23,15 +24,6 @@ import { StopText } from "./Stops.jsx";
 import SwipeCards from "./SwipeCards.jsx";
 import { countdown, formatDate, openingEvent } from "./schedule.js";
 import WeddingPage from "./WeddingPage.jsx";
-
-const RingsIcon = createSvgIcon(
-  <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <circle cx="8" cy="15" r="5.5" />
-    <circle cx="16" cy="15" r="5.5" />
-    <path d="M6.2 3.5h3.6l1.7 2.3L8 9.3 4.5 5.8z" />
-  </g>,
-  "Rings",
-);
 
 const icons = {
   rings: RingsIcon,

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextTitle, titleFor } from "../src/wedding/roseTitles.js";
+import { badgeFor, nextTitle } from "../src/wedding/roseTitles.js";
 
 test("a title starts at its number of roses and lasts until the next one", () => {
-  assert.equal(titleFor(0), undefined);
-  assert.equal(titleFor(1), "Rosebud");
-  assert.equal(titleFor(11), "Rosebud");
-  assert.equal(titleFor(12), "Hopeless Romantic");
-  assert.equal(titleFor(1000000), "Married to This Button");
+  assert.equal(badgeFor(0), undefined);
+  assert.equal(badgeFor(1).title, "Rosebud");
+  assert.equal(badgeFor(11).title, "Rosebud");
+  assert.equal(badgeFor(12).title, "Hopeless Romantic");
+  assert.equal(badgeFor(1000000).title, "Married to This Button");
 });
 
 test("progress runs from one title to the next, and stays full after the last one", () => {

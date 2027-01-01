@@ -18,6 +18,8 @@ const config = [
 
         rules: {
             "linebreak-style": 1,
+            // Safari's on/off switch, which the plugin doesn't know yet.
+            "react/no-unknown-property": ["error", { ignore: ["switch"] }],
         },
     },
 ];

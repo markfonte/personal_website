@@ -18,15 +18,16 @@ import {
 import { keyframes } from "@emotion/react";
 import { LIMITS, readResponse, weddingLoad, weddingPost } from "./api.js";
 import { Rose } from "./Ornament.jsx";
-import { nextTitle, titleFor } from "./roseTitles.js";
+import { RED_ROSE, growRose } from "./rareRoses.js";
+import RoseBadge from "./RoseBadge.jsx";
+import { badgeFor, nextTitle } from "./roseTitles.js";
 import { bordered, focusRing, tint } from "./styles.js";
 
 const SEND_EVERY_MS = 1000;
 const NEWS_MS = 4000;
-const BLUE_MS = 1500;
-
-const BLUE_ROSE_CHANCE = 1 / 50;
-const BLUE_ROSE_WORTH = 10;
+const VIBRATE_MS = 15;
+// A click this soon after a touch comes from the same tap.
+const SAME_TAP_MS = 500;
 
 const BUTTON_SIZE = 148;
 const RING_SIZE = 170;
@@ -35,6 +36,9 @@ const TITLE_BURST = 14;
 const MAX_FLOATING = 150;
 
 const TOP_LEADERS = 5;
+
+// Pages can't make an iPhone vibrate, but it gives a little tick when a finger flips a switch.
+const NEEDS_SWITCH = !("vibrate" in navigator) && "switch" in HTMLInputElement.prototype;
 
 const SEND_ERRORS = {
   unauthorized: "You've been logged out. Reload the page and log in again.",
@@ -104,12 +108,6 @@ const styles = {
     height: RING_SIZE,
     // Lets most roses fade before they reach the words above.
     marginTop: { xs: "28px", md: 0 },
-    color: "secondary.main",
-    transition: "color 0.3s",
-  },
-  // Everything in the game takes its color from here.
-  blue: {
-    color: ({ palette }) => (palette.mode === "light" ? "#2F6DB5" : "#9CC4F5"),
   },
   ring: {
     position: "absolute",
@@ -120,7 +118,6 @@ const styles = {
     height: BUTTON_SIZE,
     flexDirection: "column",
     borderRadius: "50%",
-    backgroundColor: "currentcolor",
     // Keeps fast taps from zooming the page on phones.
     touchAction: "manipulation",
     transition: "transform 0.12s, filter 0.2s",
@@ -128,7 +125,12 @@ const styles = {
     "&:active": { transform: "scale(0.92)" },
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
     "&.Mui-focusVisible": { ...focusRing, outlineOffset: "3px" },
-    "& > *": { color: "secondary.contrastText" },
+  },
+  switch: {
+    position: "absolute",
+    inset: 0,
+    borderRadius: "50%",
+    "& input": { position: "absolute", visibility: "hidden" },
   },
   buttonLabel: {
     marginBottom: "10px",
@@ -153,22 +155,21 @@ const styles = {
     opacity: 0,
     animation: `${demoRose} ${DEMO}`,
   },
+  sent: {
+    marginBottom: "4px",
+  },
   // Holds two lines, so nothing below moves while someone is tapping.
   status: {
     minHeight: "3em",
+    marginTop: "8px",
     textWrap: "balance",
   },
-  accent: {
-    display: "block",
-    color: "secondary.main",
+  news: {
     fontWeight: 500,
   },
   name: {
     margin: 0,
     textAlign: "left",
-  },
-  line: {
-    display: "block",
   },
   leaderboard: {
     ...bordered,
@@ -189,9 +190,10 @@ const styles = {
     marginBottom: "10px",
   },
   leader: {
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: "auto 1fr auto",
     alignItems: "center",
-    gap: "12px",
+    gap: "2px 12px",
     padding: "10px 12px",
     borderRadius: "8px",
     textAlign: "left",
@@ -200,14 +202,22 @@ const styles = {
     backgroundColor: tint(0.1),
   },
   rank: {
+    gridRow: "span 2",
     minWidth: "1.5em",
     color: "secondary.main",
     textAlign: "center",
   },
   leaderName: {
-    flex: 1,
-    minWidth: 0,
     overflowWrap: "anywhere",
+  },
+  count: {
+    gridRow: "span 2",
+    // Leaves the longest titles the whole row on small phones.
+    "@media (max-width: 389px)": { gridRow: "auto" },
+  },
+  leaderTitle: {
+    gridColumn: 2,
+    "@media (max-width: 389px)": { gridColumn: "2 / -1" },
   },
 };
 
@@ -347,13 +357,9 @@ function Leaderboard({ total, leaders }) {
             <Typography component="span" variant="h6" sx={styles.rank}>{rank}</Typography>
             <Box component="span" sx={styles.leaderName}>
               {name ?? "Anonymous (combined)"}{mine ? " (you)" : ""}
-              {name ? (
-                <Typography component="span" variant="body2" color="text.secondary" sx={styles.line}>
-                  {titleFor(roses)}
-                </Typography>
-              ) : null}
             </Box>
-            <span>{roses.toLocaleString("en")}</span>
+            <Box component="span" sx={styles.count}>{roses.toLocaleString("en")}</Box>
+            {name ? <Box component="span" sx={styles.leaderTitle}><RoseBadge roses={roses} /></Box> : null}
           </Box>
         ))}
       </Box>
@@ -376,30 +382,22 @@ Leaderboard.propTypes = {
 };
 
 // Remembered, so a tap doesn't redraw the ones already in the air.
-const FloatingRose = memo(function FloatingRose({ path }) {
-  return <Box component="span" style={path} sx={styles.floating}><Rose size={36} /></Box>;
+const FloatingRose = memo(function FloatingRose({ path, color }) {
+  return <Box component="span" style={path} sx={[styles.floating, { color }]}><Rose size={36} /></Box>;
 });
 
 FloatingRose.propTypes = {
   path: PropTypes.objectOf(PropTypes.string).isRequired,
+  color: PropTypes.oneOfType([PropTypes.string, PropTypes.func]).isRequired,
 };
 
-function Progress({ roses }) {
+function progressText(roses) {
   if (roses === 0) {
     return "Send your first rose to earn a title.";
   }
   const { left } = nextTitle(roses);
-  return (
-    <>
-      <Box component="span" sx={styles.accent}>{titleFor(roses)}</Box>
-      {left > 0 ? `${left.toLocaleString("en")} more to your next title` : "That's the last title!"}
-    </>
-  );
+  return left > 0 ? `${left.toLocaleString("en")} more to your next title` : "That's the last title!";
 }
-
-Progress.propTypes = {
-  roses: PropTypes.number.isRequired,
-};
 
 // A little game: tap to send Ellie and Mark roses, for no reason at all.
 export default function RoseGame() {
@@ -407,8 +405,9 @@ export default function RoseGame() {
   const { ready, mine, total, leaders, named, error, add, showName } = useRoses();
   const [floating, setFloating] = useState([]);
   const [news, setNews] = useBriefly(NEWS_MS);
-  const [blue, setBlue] = useBriefly(BLUE_MS);
+  const [rose, setRose] = useState(RED_ROSE);
   const nextId = useRef(0);
+  const lastTouch = useRef(-Infinity);
 
   if (!ready) {
     return null;
@@ -416,9 +415,10 @@ export default function RoseGame() {
 
   const isDemo = floating.length === 0;
 
-  const launch = (count, spread, height) => {
+  const launch = (count, color, spread, height) => {
     const roses = Array.from({ length: count }, () => ({
       id: nextId.current++,
+      color,
       path: {
         "--drift": `${between(-spread, spread)}px`,
         "--rise": `${between(110, height)}px`,
@@ -429,24 +429,23 @@ export default function RoseGame() {
   };
 
   const sendRose = () => {
-    // Once one turns up, every tap sends more until the blue fades.
-    const isBlue = blue || Math.random() < BLUE_ROSE_CHANCE;
-    const count = isBlue ? BLUE_ROSE_WORTH : 1;
-    const title = titleFor(mine + count);
-    const isNewTitle = title !== titleFor(mine);
-    add(count);
-    if (isBlue && !blue) {
-      setBlue(true);
-      setNews(`A blue rose! They don't grow in nature, so it counts as ${BLUE_ROSE_WORTH}.`);
+    const { worth, color } = rose;
+    const badge = badgeFor(mine + worth);
+    const isNewTitle = badge !== badgeFor(mine);
+    add(worth);
+    setRose(growRose());
+    navigator.vibrate?.(VIBRATE_MS);
+    if (rose.news) {
+      setNews(rose.news);
     } else if (isNewTitle) {
-      setNews(`New title: ${title}!`);
+      setNews({ text: `New title: ${badge.title}!`, color: "secondary.main" });
     }
-    if (isBlue) {
-      launch(BLUE_ROSE_WORTH, 130, 220);
+    if (worth > 1) {
+      launch(worth, color, 130, 220);
     } else if (isNewTitle) {
-      launch(TITLE_BURST, 130, 220);
+      launch(TITLE_BURST, color, 130, 220);
     } else {
-      launch(1, 50, 160);
+      launch(1, color, 50, 160);
     }
   };
 
@@ -471,7 +470,7 @@ export default function RoseGame() {
       />
       <CardContent sx={styles.root}>
         <Box sx={styles.play}>
-          <Box sx={[styles.game, blue && styles.blue]}>
+          <Box sx={[styles.game, { color: rose.color }]}>
             <CircularProgress
               aria-hidden
               enableTrackSlot
@@ -485,30 +484,54 @@ export default function RoseGame() {
             {isDemo ? (
               <Box component="span" sx={[styles.floating, styles.demoRose]}><Rose size={36} /></Box>
             ) : null}
-            {floating.map(({ id, path }) => <FloatingRose key={id} path={path} />)}
+            {floating.map(({ id, path, color }) => <FloatingRose key={id} path={path} color={color} />)}
             <ButtonBase
               disableRipple
               aria-label="Tap to send a rose"
-              onClick={sendRose}
+              // iPhones skip the click when two thumbs overlap, so a touch counts as it lifts.
+              onPointerUp={(event) => {
+                if (event.pointerType === "touch") {
+                  lastTouch.current = event.timeStamp;
+                  sendRose();
+                }
+              }}
+              onClick={(event) => {
+                if (event.timeStamp - lastTouch.current > SAME_TAP_MS) {
+                  sendRose();
+                }
+              }}
               onKeyDown={(event) => {
                 // Holding Enter would send them nonstop.
                 if (event.repeat && event.key === "Enter") {
                   event.preventDefault();
                 }
               }}
-              sx={[styles.button, isDemo && styles.demoButton]}
+              sx={[
+                styles.button,
+                { backgroundColor: rose.color, color: rose.labelColor },
+                isDemo && styles.demoButton,
+              ]}
             >
               <Rose size={76} />
               <Typography component="span" sx={styles.buttonLabel}>Tap to send</Typography>
+              {NEEDS_SWITCH ? (
+                <Box component="label" aria-hidden sx={styles.switch}>
+                  {/* Its click would count the same tap again. */}
+                  <input type="checkbox" switch="" tabIndex={-1} onClick={(event) => event.stopPropagation()} />
+                </Box>
+              ) : null}
             </ButtonBase>
           </Box>
           <div>
             {mine > 0 ? (
-              <Typography variant="h6" component="p">You&#39;ve sent {countRoses(mine)}</Typography>
+              <>
+                <Typography variant="h6" component="p" sx={styles.sent}>You&#39;ve sent {countRoses(mine)}</Typography>
+                <RoseBadge roses={mine} />
+              </>
             ) : null}
             <Typography variant="body2" component="div" color="text.secondary" sx={styles.status}>
-              <Box component="span" role="status" sx={styles.accent}>{news}</Box>
-              {news ? null : <Progress roses={mine} />}
+              <Box component="span" role="status" sx={[styles.news, { color: news?.color }]}>{news?.text}</Box>
+              {news ? null : progressText(mine)}
             </Typography>
           </div>
           {error ? <Alert severity="warning">{error}</Alert> : null}
