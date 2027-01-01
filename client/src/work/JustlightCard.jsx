@@ -171,7 +171,7 @@ export default function JustlightCard() {
         I learned a ton at JustLight while tackling new coding challenges and
         designing a software team from scratch. What happened to the company next
         is in my{" "}
-        <Link color="secondary" component={RouterLink} to="/home#news_card">
+        <Link color="secondary" component={RouterLink} to="/home#news_eypex">
           Recent News
         </Link>
         .

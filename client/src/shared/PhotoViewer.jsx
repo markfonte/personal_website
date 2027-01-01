@@ -65,6 +65,9 @@ export const photoShape = PropTypes.shape({
   width: PropTypes.number.isRequired,
   height: PropTypes.number.isRequired,
   alt: PropTypes.string.isRequired,
+  // Shown above the photo, instead of the label for all of them.
+  title: PropTypes.string,
+  maxWidth: PropTypes.number,
 });
 
 function Slides({ label, photos, start, onClose }) {
@@ -89,7 +92,7 @@ function Slides({ label, photos, start, onClose }) {
   return (
     <Box sx={{ display: "contents" }} onKeyDown={handleKeyDown}>
       <Box sx={styles.bar}>
-        <DialogTitle sx={styles.title}>{label}</DialogTitle>
+        <DialogTitle noWrap sx={styles.title}>{photos[shown]?.title ?? label}</DialogTitle>
         <IconButton autoFocus color="inherit" aria-label="Close photo" sx={styles.close} onClick={onClose}>
           <Close />
         </IconButton>
@@ -100,7 +103,7 @@ function Slides({ label, photos, start, onClose }) {
         sx={styles.row}
         onScroll={({ currentTarget }) => setShown(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))}
       >
-        {photos.map(({ src, small, width, height, alt }, i) => (
+        {photos.map(({ src, small, width, height, alt, maxWidth }, i) => (
           <Box key={src} sx={styles.slide} aria-hidden={i !== shown}>
             {Math.abs(i - shown) <= 1 ? (
               <Box
@@ -111,6 +114,7 @@ function Slides({ label, photos, start, onClose }) {
                 style={{
                   aspectRatio: width / height,
                   width: `min(100%, calc((100dvh - 2 * ${BAR}) * ${width / height}))`,
+                  maxWidth,
                   backgroundImage: `url("${small}")`,
                 }}
                 sx={styles.photo}

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { useLocation, useNavigate } from "react-router";
 import { Box, ButtonBase, IconButton, Tooltip } from "@mui/material";
 import { FastForward, Pause, PlayArrow } from "@mui/icons-material";
 import { prefersReducedMotion, scrollBehavior } from "./util/scroll.js";
 import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
 import { columnRatio, photoColumns, shuffled } from "./photoColumns.js";
+import { useOpenPhoto } from "./useOpenPhoto.js";
 
 const PX_PER_SECOND = 29;
 const FAST_FORWARD = 15;
@@ -231,15 +231,12 @@ function useReach(wall) {
 
 export default function PhotoWall({ label, photos, height }) {
   const wall = useRef(null);
-  const navigate = useNavigate();
-  // Kept in the browser's history, so going back closes the photo instead of leaving the page.
-  const open = useLocation().state?.photo;
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   const [fast, setFast] = useState(false);
   // A new order each time, so people who come back see different photos first.
   const [columns] = useState(() => photoColumns(shuffled(photos)));
   const ordered = columns.flat();
-  const start = ordered.findIndex((photo) => photo.src === open);
+  const { start, open, close } = useOpenPhoto(ordered);
   const reach = useReach(wall);
   const playLabel = playing ? "Pause photos" : "Play photos";
   let speed = playing && start === -1 ? PX_PER_SECOND : 0;
@@ -247,13 +244,6 @@ export default function PhotoWall({ label, photos, height }) {
     speed = PX_PER_SECOND * FAST_FORWARD;
   }
   useDrift(wall, speed);
-
-  // A second tap while the photo fades out would go back past this page.
-  const close = () => {
-    if (start !== -1) {
-      navigate(-1);
-    }
-  };
 
   const handleKeyDown = (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -278,7 +268,7 @@ export default function PhotoWall({ label, photos, height }) {
                   photo={photo}
                   near={i < reach}
                   first={photo === ordered[0]}
-                  onOpen={() => navigate(".", { state: { photo: photo.src } })}
+                  onOpen={() => open(photo)}
                 />
               ))}
             </Box>

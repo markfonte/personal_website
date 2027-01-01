@@ -21,3 +21,12 @@ test("every link in the Work page's Index goes to a card that exists", () => {
   });
   assert.deepEqual(missing, []);
 });
+
+test("every link from the Work page to the Home page goes to a card or article that exists", () => {
+  const home = readFolder("home");
+  const links = [...readFolder("work").matchAll(/"\/home#(\w+)"/g)].map((match) => match[1]);
+
+  assert.ok(links.length > 0);
+  const missing = links.filter((link) => !home.includes(`id="${link}"`) && !home.includes(`id: "${link.replace("news_", "")}"`));
+  assert.deepEqual(missing, []);
+});
