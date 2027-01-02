@@ -14,6 +14,7 @@ import { alpha } from "@mui/material/styles";
 import reactLogo from "../static/logos/react_logo.svg";
 import materialUILogo from "../static/logos/material_ui_logo.svg";
 import reactRouterLogo from "../static/logos/react_router_logo.svg";
+import threeLogo from "../static/logos/threejs_logo.svg";
 import nodeLogo from "../static/logos/nodejs_logo.svg";
 import expressLogo from "../static/logos/express_logo.svg";
 import sqliteLogo from "../static/logos/sqlite_logo.svg";
@@ -35,6 +36,7 @@ const layers = [
       { name: withVersion("React", "react"), logo: reactLogo },
       { name: withVersion("Material UI", "@mui/material"), logo: materialUILogo },
       { name: withVersion("React Router", "react-router"), logo: reactRouterLogo },
+      { name: "Three.js", logo: threeLogo },
     ],
   },
   {
@@ -74,7 +76,8 @@ const styles = {
   content: {
     display: "grid",
     alignItems: "center",
-    "@container (min-width: 620px)": { gridTemplateColumns: "1fr 1fr" },
+    // Where Recent News gets its second column too, so the two sides of the Home page end close together.
+    "@container (min-width: 596px)": { gridTemplateColumns: "1fr 1fr" },
   },
   hint: {
     display: "block",
@@ -120,7 +123,7 @@ export default function TechStackCard() {
                   onClick={() => pick(i)}
                 >
                   <Typography sx={{ fontWeight: "bold" }}>{layer.name}</Typography>
-                  <Typography variant="body2">
+                  <Typography variant="body2" sx={{ textWrap: "balance" }}>
                     {layer.tech.map((tech) => tech.name).join(" · ")}
                   </Typography>
                 </ListItemButton>

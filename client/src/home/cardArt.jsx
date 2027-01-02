@@ -49,3 +49,20 @@ export function CalendarArt({ date }) {
 CalendarArt.propTypes = {
   date: PropTypes.string.isRequired,
 };
+
+// The game's Cybercab from the side.
+export function RobotaxiArt() {
+  return (
+    <svg viewBox="0 0 48 26" style={{ width: "2.1em", height: "1.14em", verticalAlign: "-0.2em" }} aria-hidden>
+      <path
+        d="M2.5 18C2 14.8 3.6 12.9 7 11.8 12.6 7.6 18 4 24.6 4c7.8 0 14.4 3.2 19.8 7 1.2.9 1.6 2 1.5 3.6l-.4 3.3c-.1.8-.5 1.1-1.2 1.1H3.7c-.7 0-1.1-.3-1.2-1z"
+        fill="#d0b27c"
+      />
+      <path d="M11 11.9C15.4 8.3 19.4 6 24.6 6c6.2 0 11.8 2.2 16.2 5-5.4 1.2-11.6 1.7-17.8 1.7-4.6 0-8.6-.2-12-.8z" fill="#171b20" />
+      <path d="M23.4 6l.8 6.7" stroke="#d0b27c" />
+      {[11.5, 37].map((x) => (
+        <circle key={x} cx={x} cy="18.5" r="4.7" fill="#e2cda3" stroke="#171b20" strokeWidth="1.6" />
+      ))}
+    </svg>
+  );
+}

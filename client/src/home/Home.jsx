@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect } from "react";
 import PageLike from "../shared/PageLike.jsx";
-const TicTacToeCard = lazy(() => import("./TicTacToeCard.jsx"));
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));
+const RobotaxiCard = lazy(() => import("./RobotaxiCard.jsx"));
 const WelcomeCard = lazy(() => import("./WelcomeCard.jsx"));
 const TeslaCard = lazy(() => import("../work/TeslaCard.jsx"));
 import PropTypes from "prop-types";
@@ -18,9 +18,9 @@ const cards = [
   TeslaCard,
   GimbleCard,
   TechStackCard,
-  TicTacToeCard,
+  RobotaxiCard,
 ];
-const rightCards = [NewsCard, GimbleCard, TicTacToeCard];
+const rightCards = [NewsCard, TeslaCard, RobotaxiCard];
 
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";

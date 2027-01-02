@@ -89,10 +89,10 @@ const styles = {
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-// Spreads a layer's logos in a circle, or puts a single one in the middle.
+// Spreads a layer's logos in a circle, with four of them in the corners, or puts a single one in the middle.
 function logoPosition(i, count) {
-  const radius = count > 1 ? 30 : 0;
-  const angle = (i / count) * 2 * Math.PI;
+  const radius = { 1: 0, 4: 35 }[count] ?? 30;
+  const angle = (i / count) * 2 * Math.PI + (count === 4 ? Math.PI / 4 : 0);
   return {
     left: `${50 + radius * Math.cos(angle)}%`,
     top: `${50 + radius * Math.sin(angle)}%`,
@@ -176,7 +176,8 @@ export default function LayerStack({ layers, picked, onPick }) {
 
   const handleMove = (event) => {
     const from = drag.current;
-    if (!from) {
+    // A second finger doesn't count.
+    if (!from || !event.isPrimary) {
       return;
     }
     const x = event.clientX - from.x;
@@ -196,7 +197,7 @@ export default function LayerStack({ layers, picked, onPick }) {
 
   const handleUp = (event) => {
     const from = drag.current;
-    if (!from) {
+    if (!from || !event.isPrimary) {
       return;
     }
     drag.current = null;
