@@ -53,7 +53,7 @@ Before submitting, anyone attending checks a box that promises no gifts. To leav
 
 Anyone with the guest password can look up any party, so the RSVP page only says whether a note or dietary preferences are saved, not what they say. Leaving one blank keeps what's saved. The page only sends the answers a guest changed, so a page left open on one phone doesn't undo a newer RSVP from another.
 
-The first guest found by name in a browser is remembered there for 120 days, in a `wedding_guest` cookie with their guest id. The Home page greets them by name and the RSVP page opens their own invitation, even after they RSVP for someone else. "Not you?" or logging out clears it. It only saves typing and proves nothing, so don't use it to show anything private.
+The first guest found by name in a browser is remembered there for 120 days, in a `wedding_guest` cookie with their guest id. The Home page greets them by name and the RSVP page opens their own invitation, even after they RSVP for someone else. "Not you?" clears it. It only saves typing and proves nothing, so don't use it to show anything private.
 
 The RSVP asks who is coming to the wedding itself, so add `"main": true` to that event's `schedule` entry to show its name, date and place there. To ask for a separate answer to another event, give its entry an id, like `"rsvp": "welcome-drinks"`. Only guests who can see the entry are asked, and the answers show on the admin page and in the report. Guests who already responded are asked about a new event when they come back. Don't change the id once guests have responded.
 
@@ -68,7 +68,7 @@ sqlite3 var/personal_website.sqlite3 < sql/update_dec_30_2026_roses.sql
 
 To see the responses, run `npm run rsvp-report` from `/api` directory. Add `-- --csv` for a spreadsheet.
 
-The responses are also at `/ellie/admin`, behind its own password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. A login there lasts a year. Until then, the wedding pages show an extra button in the top left corner that opens the admin page. Logging out on any wedding page ends both logins.
+The responses are also at `/ellie/admin`, behind its own password. Set `WEDDING_ADMIN_PASSWORD` in `.env` to turn that page on. It stays off while it's unset or the same as `WEDDING_PASSWORD`. Restart the API after changing either password. A login there lasts a year. Until then, the wedding pages show an extra button in the top left corner that opens the admin page. There's no log out button, but changing the password ends every login. The admin page can also copy the link that shows a guest the private entries.
 
 That page can show just the parties that haven't answered, and lists everyone's dietary needs together. It can also add, rename, move and remove guests, edit their nicknames, and set or clear their answer to each event. A guest needs an answer for the wedding itself before the other events, and clearing it clears the rest. Each change rewrites `wedding_guests.json`, so once the site is live, make changes there or start from the server's current copy. A guest who moves to another party keeps their answer. Removing a guest deletes it.
 

@@ -198,6 +198,18 @@ test('only the private password shows private entries', async () => {
   }
 });
 
+test('only the admin page gets the private password, for the link it copies', async () => {
+  const body = { password: 'test-password' };
+  const guest = await call('POST', '/login', { body, ip: '198.51.100.24' });
+  const content = await call('GET', '/content', { cookie: guest.setCookie.split(';')[0] });
+  for (const res of [guest, content]) {
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(JSON.stringify(res.json), /private-?password/i);
+  }
+  const admin = await call('GET', '/admin/rsvps', { cookie: await adminLogin() });
+  assert.equal(admin.json.privatePassword, 'test-private-password');
+});
+
 test('only the private password shows the private version of an entry', async () => {
   const logIn = (password) => call('POST', '/login', { body: { password }, ip: '198.51.100.23' });
   const where = { title: 'Where?', details: 'Here' };
@@ -229,17 +241,6 @@ test('what a guest last looked at is kept for a year, where the page can read it
 test('a malformed cookie counts as logged out', async () => {
   const res = await call('GET', '/content', { cookie: 'wedding_auth=%E0%A4%A' });
   assert.equal(res.status, 401);
-});
-
-test('logging out ends the guest and admin logins and forgets the guest', async () => {
-  const res = await call('POST', '/logout', { cookie: `${await login()}; ${await adminLogin()}` });
-  assert.equal(res.status, 200);
-  const cleared = res.headers.getSetCookie();
-  const names = cleared.map((cookie) => cookie.split('=')[0]);
-  assert.deepEqual(names, ['wedding_auth', 'wedding_guest', 'wedding_roses', 'wedding_admin']);
-  for (const cookie of cleared) {
-    assert.match(cookie, /^\w+=;.*Expires=Thu, 01 Jan 1970/);
-  }
 });
 
 test('the wedding pages know who is logged in as an admin, and a guest login cannot pass as one', async () => {

@@ -2,6 +2,11 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation } from 'react-router';
 import { Box, Button, Typography } from '@mui/material';
+import { keyframes } from '@emotion/react';
+
+const appear = keyframes`
+  from { visibility: hidden; }
+`;
 
 const styles = {
   root: {
@@ -10,6 +15,8 @@ const styles = {
     alignItems: 'center',
     gap: '16px',
     padding: '32px 16px',
+    // Shows up late, because Safari also reports an error for a moment when someone leaves a page early.
+    animation: `${appear} 2s step-end`,
   },
 };
 

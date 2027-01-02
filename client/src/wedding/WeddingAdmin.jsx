@@ -4,9 +4,11 @@ import {
   Box,
   Button,
   Divider,
+  Snackbar,
   TextField,
   Typography,
 } from "@mui/material";
+import { Link as LinkIcon } from "@mui/icons-material";
 import SpotifyLogo, { songPanel } from "../shared/SpotifyLogo.jsx";
 import { LIMITS, weddingLoad } from "./api.js";
 import { dietaryNeeds, guestShape, isWaiting, joinNames, partyShape, splitNames } from "./guests.js";
@@ -46,6 +48,15 @@ const styles = {
   },
   otherEvent: {
     marginTop: "12px",
+  },
+  familyLink: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "8px",
+    margin: "24px auto",
+    maxWidth: "400px",
+    textAlign: "center",
   },
   lists: {
     scrollMarginTop: "8px",
@@ -111,6 +122,38 @@ function Stat({ value, label }) {
 Stat.propTypes = {
   value: PropTypes.number.isRequired,
   label: PropTypes.string.isRequired,
+};
+
+// Guests aren't told that there's a family version, so only this page helps someone who came in as a regular guest.
+function FamilyLink({ password }) {
+  const [copied, setCopied] = useState({ open: false, message: "" });
+
+  const copy = () => {
+    navigator.clipboard.writeText(`${window.location.origin}/wedding#${password}`)
+      .then(() => "Family link copied.", () => "The link couldn't be copied. Try again.")
+      .then((message) => setCopied({ open: true, message }));
+  };
+
+  return (
+    <Box sx={styles.familyLink}>
+      <Button variant="outlined" color="secondary" startIcon={<LinkIcon />} onClick={copy}>
+        Copy family link
+      </Button>
+      <Typography variant="body2" color="textSecondary">
+        Text it to family who logged in with the regular password or QR code. It switches them to the family version.
+      </Typography>
+      <Snackbar
+        open={copied.open}
+        autoHideDuration={4000}
+        onClose={() => setCopied({ ...copied, open: false })}
+        message={copied.message}
+      />
+    </Box>
+  );
+}
+
+FamilyLink.propTypes = {
+  password: PropTypes.string.isRequired,
 };
 
 function MissingName({ guest, onSaved }) {
@@ -255,7 +298,7 @@ PartyNotes.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
 };
 
-function RsvpList({ parties, events, onPartiesChange }) {
+function RsvpList({ parties, events, familyPassword, onPartiesChange }) {
   const [search, setSearch] = useState("");
   const lists = useRef(null);
   const wanted = simplify(search.trim());
@@ -312,6 +355,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
           ))}
         </Box>
       )}
+      {familyPassword ? <FamilyLink password={familyPassword} /> : null}
       <Box ref={lists} sx={[styles.lists, wanted && styles.searching]}>
         <WeddingSearch
           value={search}
@@ -372,6 +416,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
 RsvpList.propTypes = {
   parties: PropTypes.arrayOf(partyShape).isRequired,
   events: PropTypes.arrayOf(eventShape).isRequired,
+  familyPassword: PropTypes.string.isRequired,
   onPartiesChange: PropTypes.func.isRequired,
 };
 
@@ -385,16 +430,20 @@ const loadParties = (signal) => weddingLoad("admin/rsvps", signal);
 export default function WeddingAdmin({ onAuthenticated }) {
   const [parties, setParties] = useState(null);
   const [events, setEvents] = useState([]);
+  const [familyPassword, setFamilyPassword] = useState("");
 
   const enter = useCallback((data) => {
     setParties(data.parties);
     setEvents(mainEventFirst(data.events));
+    setFamilyPassword(data.privatePassword);
     onAuthenticated();
   }, [onAuthenticated]);
   const { loading, form } = useLogin("admin/login", loadParties, enter);
 
   if (parties) {
-    return <RsvpList parties={parties} events={events} onPartiesChange={setParties} />;
+    return (
+      <RsvpList parties={parties} events={events} familyPassword={familyPassword} onPartiesChange={setParties} />
+    );
   }
 
   if (loading) {

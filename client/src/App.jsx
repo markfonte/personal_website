@@ -7,16 +7,15 @@ import WeddingLoading from './wedding/WeddingLoading.jsx';
 const Wedding = lazy(() => import('./wedding/Wedding.jsx'));
 const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
-import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
-import { AdminPanelSettings, ArrowBack, Logout } from '@mui/icons-material';
+import { AdminPanelSettings, ArrowBack } from '@mui/icons-material';
 import {
   Typography,
   CssBaseline,
   Box,
   ButtonBase,
   Tooltip,
-  Snackbar,
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
 import CornerButton from './shared/CornerButton.jsx';
@@ -26,9 +25,8 @@ import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
 import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
-import { isWeddingPath, weddingLoad, weddingPost } from './wedding/api.js';
-import { RingsIcon } from './wedding/icons.jsx';
-import { forgetDraft } from './wedding/rsvpDraft.js';
+import { isWeddingPath, weddingLoad } from './wedding/api.js';
+import { MainSiteButton, WeddingSiteButton } from './wedding/SiteSwitch.jsx';
 import { weddingThemes } from './wedding/theme.js';
 
 function SiteTitle() {
@@ -61,34 +59,15 @@ ProfilePicture.propTypes = {
   onClick: PropTypes.func.isRequired,
 };
 
-function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, isAdmin, onWeddingLogout }) {
+function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, isAdmin }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [logoutFailed, setLogoutFailed] = useState(false);
   const onWedding = isWeddingPath(pathname);
   const onAdmin = pathname.startsWith('/ellie/admin');
-
-  const logOut = () => {
-    weddingPost('logout', {})
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('failed');
-        }
-        onWeddingLogout();
-        navigate('/ellie');
-      })
-      .catch(() => setLogoutFailed(true));
-  };
 
   return (
     <Box sx={styles.topLeftControls}>
       <ThemeToggle isDarkTheme={isDarkTheme} onToggle={onToggleTheme} />
-      {!onWedding && weddingLoggedIn ? (
-        // A full page load, so Google Analytics stays with the main site.
-        <CornerButton component={Link} to="/ellie" reloadDocument tooltip="Wedding website" color="primary.main">
-          <RingsIcon />
-        </CornerButton>
-      ) : null}
+      {!onWedding && weddingLoggedIn ? <WeddingSiteButton /> : null}
       {onAdmin || (onWedding && isAdmin) ? (
         <CornerButton
           component={Link}
@@ -99,17 +78,7 @@ function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, isAdmin,
           {onAdmin ? <ArrowBack /> : <AdminPanelSettings />}
         </CornerButton>
       ) : null}
-      {onWedding && (weddingLoggedIn || isAdmin) ? (
-        <CornerButton tooltip="Log out" color="error.main" onClick={logOut}>
-          <Logout />
-        </CornerButton>
-      ) : null}
-      <Snackbar
-        open={logoutFailed}
-        autoHideDuration={6000}
-        onClose={() => setLogoutFailed(false)}
-        message="Something went wrong, so you might still be logged in. Try again."
-      />
+      {onWedding && !onAdmin && weddingLoggedIn ? <MainSiteButton /> : null}
     </Box>
   );
 }
@@ -119,7 +88,6 @@ TopLeftControls.propTypes = {
   onToggleTheme: PropTypes.func.isRequired,
   weddingLoggedIn: PropTypes.bool.isRequired,
   isAdmin: PropTypes.bool.isRequired,
-  onWeddingLogout: PropTypes.func.isRequired,
 };
 
 // The wedding pages have their own look, in the same light or dark mode as the rest of the site.
@@ -266,7 +234,6 @@ export default function App() {
   const [theme, setTheme] = useState(() => (getCookie('app_theme') === 'dark_theme' ? darkTheme : lightTheme));
   const [showWedding, setShowWedding] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [weddingSession, setWeddingSession] = useState(0);
   const [logoSpinning, setLogoSpinning] = useState(false);
 
   const toggleTheme = () => {
@@ -291,14 +258,6 @@ export default function App() {
   const handleAdminLogin = useCallback(() => {
     setIsAdmin(true);
   }, []);
-
-  // A new key makes the wedding pages start over, forgetting everything the guest loaded.
-  const forgetWeddingLogin = () => {
-    forgetDraft();
-    setShowWedding(false);
-    setIsAdmin(false);
-    setWeddingSession(weddingSession + 1);
-  };
 
   useEffect(() => {
     // The wedding pages find out for themselves when they load.
@@ -329,7 +288,6 @@ export default function App() {
               onToggleTheme={toggleTheme}
               weddingLoggedIn={showWedding}
               isAdmin={isAdmin}
-              onWeddingLogout={forgetWeddingLogin}
             />
             <ProfilePicture spinning={logoSpinning} onClick={profilePictureClicked} />
             <SiteTitle />
@@ -356,7 +314,7 @@ export default function App() {
                   element={
                     <WeddingRoute>
                       <Suspense fallback={<WeddingLoading />}>
-                        <Wedding key={weddingSession} onAuthenticated={handleWeddingLogin} />
+                        <Wedding onAuthenticated={handleWeddingLogin} />
                       </Suspense>
                     </WeddingRoute>
                   }

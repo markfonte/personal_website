@@ -495,7 +495,7 @@ export default function WeddingRsvp() {
         const savedForm = formFor(name, data.party);
         setRemembered((current) => (current?.party.id === data.party.id ? { ...current, party: data.party } : current));
         // Someone who has moved on to another page isn't pulled back, but finds it saved when they return.
-        // Logging out has already forgotten the draft, so it stays forgotten.
+        // If "Not you?" has already forgotten the draft, it stays forgotten.
         if (!onPage.current) {
           if (loadDraft()) {
             saveDraft({ step: walking ? "done" : "summary", form: savedForm });

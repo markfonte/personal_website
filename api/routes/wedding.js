@@ -110,7 +110,12 @@ function eventIds(content) {
 }
 
 function adminResponse() {
-  return { ok: true, parties: rsvp.report(), events: rsvpEvents(readContent()) };
+  return {
+    ok: true,
+    parties: rsvp.report(),
+    events: rsvpEvents(readContent()),
+    privatePassword: getPrivatePassword(),
+  };
 }
 
 function safeEqual(a, b) {
@@ -247,15 +252,6 @@ function checkPassword(req, res, passwords, scope, simplify = (password) => pass
   return match;
 }
 
-function forgetGuest(req, res) {
-  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
-  res.clearCookie(ROSES_COOKIE_NAME, cookieOptions(req));
-}
-
-function adminCookieOptions(req) {
-  return { ...cookieOptions(req), sameSite: 'strict' };
-}
-
 router.post('/login', function (req, res) {
   const password = checkPassword(req, res, guestPasswords(), 'guest', forgiving);
   if (!password) {
@@ -266,13 +262,6 @@ router.post('/login', function (req, res) {
     maxAge: YEAR_MS,
   });
   res.json(contentResponse(req, password === getPrivatePassword()));
-});
-
-router.post('/logout', function (req, res) {
-  res.clearCookie(COOKIE_NAME, cookieOptions(req));
-  forgetGuest(req, res);
-  res.clearCookie(ADMIN_COOKIE_NAME, adminCookieOptions(req));
-  res.json({ ok: true });
 });
 
 // Remembers what a guest last looked at on a page.
@@ -296,7 +285,8 @@ router.post('/admin/login', function (req, res) {
     return;
   }
   res.cookie(ADMIN_COOKIE_NAME, signToken(getAdminPassword(), Date.now() + YEAR_MS), {
-    ...adminCookieOptions(req),
+    ...cookieOptions(req),
+    sameSite: 'strict',
     maxAge: YEAR_MS,
   });
   res.json(adminResponse());
@@ -370,7 +360,8 @@ router.post('/rsvp/find', requireAuth, function (req, res) {
 });
 
 router.post('/rsvp/forget', function (req, res) {
-  forgetGuest(req, res);
+  res.clearCookie(GUEST_COOKIE_NAME, cookieOptions(req));
+  res.clearCookie(ROSES_COOKIE_NAME, cookieOptions(req));
   res.json({ ok: true });
 });
 
