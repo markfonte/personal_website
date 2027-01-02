@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isUpcoming, openingEvent, privateEvents } from "../src/wedding/schedule.js";
+import { countdown, isUpcoming, openingEvent, privateEvents, startText } from "../src/wedding/schedule.js";
 
 const event = { title: "Dinner", date: "2030-06-01", private: true };
 
@@ -11,6 +11,24 @@ test("an event is upcoming until its day is over", (t) => {
   assert.equal(isUpcoming(event), true);
   t.mock.timers.setTime(new Date("2030-06-02T00:00").getTime());
   assert.equal(isUpcoming(event), false);
+});
+
+test("an event counts down only in its last week", (t) => {
+  t.mock.timers.enable({ apis: ["Date"] });
+  const saysOn = (day) => {
+    t.mock.timers.setTime(new Date(`${day}T12:00`).getTime());
+    return countdown(event.date);
+  };
+  assert.equal(saysOn("2030-05-24"), "");
+  assert.equal(saysOn("2030-05-25"), "In 7 days");
+  assert.equal(saysOn("2030-05-31"), "Tomorrow");
+  assert.equal(saysOn("2030-06-01"), "Today");
+  assert.equal(saysOn("2030-06-02"), "");
+});
+
+test("a stop on the timeline says when its event starts, or else its date", () => {
+  assert.equal(startText({ date: "2030-06-01", starts: "5 PM" }), "Sat 5\u00a0PM");
+  assert.equal(startText({ date: "2030-06-01" }), "Sat, Jun 1");
 });
 
 test("the schedule opens on a linked event, or on the next one once the first event's day comes", (t) => {

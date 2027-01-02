@@ -6,17 +6,17 @@ import { weddingPhotoUrl } from "./api.js";
 import { bordered, tint } from "./styles.js";
 
 const styles = {
-  // Reaches past the text around it, so both badges fit side by side on a phone.
   banner: {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: "12px",
-    marginX: "-8px",
     padding: "12px",
     borderRadius: "12px",
     backgroundColor: tint(0.08),
+    // Reaches past the text around it on a small phone, so both badges fit side by side.
+    "@media (max-width: 374px)": { marginX: "-8px" },
   },
   app: {
     display: "flex",

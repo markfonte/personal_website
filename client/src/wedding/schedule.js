@@ -11,9 +11,13 @@ function daysUntil(date) {
   return Math.round((parseDate(date) - new Date().setHours(0, 0, 0, 0)) / DAY_MS);
 }
 
+// Empty until the last week, because it's about the same for every event before that.
 export function countdown(date) {
   const days = daysUntil(date);
-  return { 0: "Today", 1: "Tomorrow" }[days] || (days > 1 ? `In ${days} days` : "");
+  if (days < 0 || days > 7) {
+    return "";
+  }
+  return { 0: "Today", 1: "Tomorrow" }[days] ?? `In ${days} days`;
 }
 
 export function isUpcoming(event) {
@@ -39,4 +43,14 @@ export function privateEvents(content) {
 // A length of "short" gives "Sat, Jun 1", and "long" gives "Saturday, June 1".
 export function formatDate(date, length) {
   return parseDate(date).toLocaleDateString("en-US", { weekday: length, month: length, day: "numeric" });
+}
+
+// "Sat 5 PM" for an event that says when it starts, and "Sat, Jun 1" for one that doesn't.
+export function startText({ date, starts }) {
+  if (!starts) {
+    return formatDate(date, "short");
+  }
+  const day = parseDate(date).toLocaleDateString("en-US", { weekday: "short" });
+  // Keeps the time on one line where a phone has little room.
+  return `${day} ${starts.replaceAll(" ", "\u00a0")}`;
 }

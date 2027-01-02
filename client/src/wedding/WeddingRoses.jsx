@@ -43,9 +43,13 @@ const SEND_ERRORS = {
   unauthorized: "You've been logged out. Reload the page and log in again.",
 };
 
+// Starts at the button's edge, because a rose behind the button looks like a slow tap.
 const floatAway = keyframes`
-  from { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
-  60% { opacity: 1; }
+  from {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drift) * var(--edge)), calc(-50% - var(--rise) * var(--edge))) scale(0.6);
+  }
+  30% { opacity: 1; }
   to {
     opacity: 0;
     transform: translate(calc(-50% + var(--drift)), calc(-50% - var(--rise))) rotate(var(--turn));
@@ -61,7 +65,7 @@ const demoPress = keyframes`
 `;
 
 const demoRose = keyframes`
-  0%, 5% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  0%, 5% { opacity: 0; transform: translate(-50%, calc(-50% - ${BUTTON_SIZE / 2}px)) scale(0.6); }
   6%, 30% { opacity: 1; }
   50%, 100% { opacity: 0; transform: translate(-30%, calc(-50% - 150px)) rotate(14deg); }
 `;
@@ -141,7 +145,7 @@ const styles = {
     left: "50%",
     lineHeight: 0,
     pointerEvents: "none",
-    animation: `${floatAway} 1.3s ease-out forwards`,
+    animation: `${floatAway} 1.1s cubic-bezier(0.1, 0.4, 0.5, 1) forwards`,
     "@media (prefers-reduced-motion: reduce)": { display: "none" },
   },
   demoRose: {
@@ -411,15 +415,21 @@ export default function RoseGame() {
   const isDemo = floating.length === 0;
 
   const launch = (count, color, spread, height) => {
-    const roses = Array.from({ length: count }, () => ({
-      id: nextId.current++,
-      color,
-      path: {
-        "--drift": `${between(-spread, spread)}px`,
-        "--rise": `${between(110, height)}px`,
-        "--turn": `${between(-40, 40)}deg`,
-      },
-    }));
+    const roses = Array.from({ length: count }, () => {
+      const drift = between(-spread, spread);
+      const rise = between(110, height);
+      return {
+        id: nextId.current++,
+        color,
+        path: {
+          "--drift": `${drift}px`,
+          "--rise": `${rise}px`,
+          // How much of the way is behind the button.
+          "--edge": `${BUTTON_SIZE / 2 / Math.hypot(drift, rise)}`,
+          "--turn": `${between(-40, 40)}deg`,
+        },
+      };
+    });
     setFloating((current) => [...current, ...roses].slice(-MAX_FLOATING));
   };
 

@@ -2,69 +2,54 @@ import PropTypes from "prop-types";
 import { Box, Button, Link, Typography } from "@mui/material";
 import { DirectionsOutlined } from "@mui/icons-material";
 import { weddingPhotoUrl } from "./api.js";
-import { Rose } from "./Ornament.jsx";
+import AppListing, { appShape } from "./AppListing.jsx";
 import { PageLink } from "./PageButton.jsx";
-import { bordered, tint } from "./styles.js";
+import { bordered } from "./styles.js";
 
 const styles = {
   card: {
-    display: { xs: "flex", md: "grid" },
+    display: "flex",
     flexDirection: "column",
-    gridTemplate: '"media text" 1fr "buttons text" auto / 56% 1fr',
     height: "100%",
     ...bordered,
     overflow: "hidden",
     textAlign: "left",
   },
-  media: {
-    position: "relative",
-    gridArea: "media",
+  withPhoto: {
+    display: { md: "grid" },
+    gridTemplate: '"text media" auto "text actions" 1fr / 1fr 320px',
   },
   photo: {
+    gridArea: "media",
     display: "block",
     width: "100%",
-    height: { md: "100%" },
-    aspectRatio: "16 / 9",
+    aspectRatio: { xs: "5 / 2", md: "16 / 9" },
+    maxHeight: "180px",
     objectFit: "cover",
   },
+  // Makes room for both an app and buttons below it.
   shortPhoto: {
-    aspectRatio: { xs: "5 / 2", md: "16 / 9" },
-    // Keeps the roses clear of the chips.
-    "& > svg": { transform: { xs: "translateY(14px) scale(0.75)", md: "none" } },
-  },
-  roses: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    color: "secondary.main",
-    background: (theme) => `linear-gradient(135deg, ${tint(0.06)(theme)}, ${tint(0.24)(theme)})`,
-    "& > :not(:nth-of-type(2))": { opacity: 0.45 },
-  },
-  chips: {
-    position: "absolute",
-    top: "12px",
-    left: "12px",
-    display: "flex",
-    gap: "8px",
-    "& > .MuiChip-root": { backgroundColor: "background.paper" },
-  },
-  credit: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    padding: "2px 8px",
-    borderTopLeftRadius: "6px",
-    color: "common.white",
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    textDecorationColor: "inherit",
+    aspectRatio: { md: "5 / 2" },
   },
   text: {
     gridArea: "text",
     display: "flex",
     flexDirection: "column",
-    justifyContent: "center",
     gap: "12px",
-    padding: { xs: "16px", sm: "24px", md: "16px 24px" },
+    maxWidth: { md: "560px" },
+    padding: { xs: "16px", sm: "24px" },
+  },
+  heading: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "8px 12px",
+  },
+  chips: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "8px",
+    "&:empty": { display: "none" },
   },
   title: {
     fontSize: "1.8rem",
@@ -79,7 +64,6 @@ const styles = {
   },
   lines: {
     whiteSpace: "pre-line",
-    textWrap: "pretty",
   },
   address: {
     display: "inline-block",
@@ -90,12 +74,19 @@ const styles = {
   rowLink: {
     display: "inline-block",
   },
-  buttons: {
-    gridArea: "buttons",
+  actions: {
+    gridArea: "actions",
     display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+    padding: { xs: "0 16px 16px", sm: "0 24px 24px", md: "16px" },
+    "img + &": { paddingTop: "16px" },
+  },
+  buttons: {
+    display: "flex",
+    flexWrap: "wrap",
     gap: "8px",
-    padding: { xs: "0 16px 16px", sm: "0 24px 24px", md: "24px" },
-    "& > *": { flex: 1, minHeight: "44px", textAlign: "center" },
+    "& > .MuiButton-root": { flex: 1, minWidth: "auto", minHeight: "44px", paddingX: "8px", whiteSpace: "nowrap" },
   },
 };
 
@@ -135,70 +126,59 @@ AddressLink.propTypes = {
   href: PropTypes.string.isRequired,
 };
 
-export function Credit({ label, url }) {
-  return <Link variant="caption" href={url} sx={styles.credit}>{label}</Link>;
-}
-
-Credit.propTypes = {
-  label: PropTypes.string.isRequired,
-  url: PropTypes.string.isRequired,
-};
-
 export default function PhotoCard({
   title,
   titleComponent,
   titleRef,
   photo,
-  shortPhoto = false,
-  photoCredit,
+  photoPosition,
   chips,
   directions,
   link,
+  app,
   children,
 }) {
+  const hasButtons = Boolean(directions || link);
   return (
-    <Box sx={styles.card}>
-      <Box sx={styles.media}>
-        {photo ? (
-          <Box
-            component="img"
-            src={weddingPhotoUrl(photo)}
-            alt=""
-            sx={[styles.photo, shortPhoto && styles.shortPhoto]}
-          />
-        ) : (
-          <Box sx={[styles.photo, shortPhoto && styles.shortPhoto, styles.roses]}>
-            <Rose size={64} />
-            <Rose size={112} />
-            <Rose size={64} />
-          </Box>
-        )}
-        {chips ? <Box sx={styles.chips}>{chips}</Box> : null}
-        {photoCredit ? (
-          <Credit {...photoCredit} />
-        ) : null}
-      </Box>
+    <Box sx={[styles.card, Boolean(photo) && styles.withPhoto]}>
       <Box sx={styles.text}>
-        <Typography
-          ref={titleRef}
-          tabIndex={titleRef ? -1 : undefined}
-          variant="h4"
-          component={titleComponent}
-          sx={styles.title}
-        >
-          {title}
-        </Typography>
+        <Box sx={styles.heading}>
+          <Typography
+            ref={titleRef}
+            tabIndex={titleRef ? -1 : undefined}
+            variant="h4"
+            component={titleComponent}
+            sx={styles.title}
+          >
+            {title}
+          </Typography>
+          {chips ? <Box sx={styles.chips}>{chips}</Box> : null}
+        </Box>
         {children}
       </Box>
-      {directions || link ? (
-        <Box sx={styles.buttons}>
-          {directions ? (
-            <Button variant="contained" color="secondary" startIcon={<DirectionsOutlined />} href={directions}>
-              Directions
-            </Button>
-          ) : null}
-          {link ? (
-            <Button variant="outlined" color="secondary" href={link.url}>{link.label}</Button>
+      {photo ? (
+        <Box
+          component="img"
+          src={weddingPhotoUrl(photo)}
+          alt=""
+          style={{ objectPosition: photoPosition }}
+          sx={[styles.photo, Boolean(app) && hasButtons && styles.shortPhoto]}
+        />
+      ) : null}
+      {app || hasButtons ? (
+        <Box sx={styles.actions}>
+          {app ? <AppListing app={app} /> : null}
+          {hasButtons ? (
+            <Box sx={styles.buttons}>
+              {directions ? (
+                <Button variant="contained" color="secondary" startIcon={<DirectionsOutlined />} href={directions}>
+                  Directions
+                </Button>
+              ) : null}
+              {link ? (
+                <Button variant="outlined" color="secondary" href={link.url}>{link.label}</Button>
+              ) : null}
+            </Box>
           ) : null}
         </Box>
       ) : null}
@@ -212,11 +192,11 @@ PhotoCard.propTypes = {
   // For moving focus to the title.
   titleRef: PropTypes.shape({ current: PropTypes.object }),
   photo: PropTypes.string,
-  // Leaves room for what's below the card on phones.
-  shortPhoto: PropTypes.bool,
-  photoCredit: linkShape,
+  // The part to keep where the card crops the photo, like "top". It's the middle without one.
+  photoPosition: PropTypes.string,
   chips: PropTypes.node,
   directions: PropTypes.string,
   link: linkShape,
+  app: appShape,
   children: PropTypes.node,
 };

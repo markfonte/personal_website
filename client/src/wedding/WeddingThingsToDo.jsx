@@ -4,7 +4,7 @@ import { Box, Typography } from "@mui/material";
 import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
 import { stopLabel } from "../shared/Stops.jsx";
 import { weddingPhotoUrl } from "./api.js";
-import AppListing, { appShape } from "./AppListing.jsx";
+import { appShape } from "./AppListing.jsx";
 import { groupEntries, linkedIndex, listOf } from "./groups.js";
 import MapBox, { useCityMap } from "./MapBox.jsx";
 import { mapsUrl } from "./mapsUrl.js";
@@ -33,9 +33,9 @@ function PlaceCard({ place }) {
       title={place.title}
       titleComponent="h3"
       photo={place.photo}
-      photoCredit={place.photoCredit}
       directions={directions}
       link={place.link}
+      app={place.app}
     >
       {place.subtitle ? <Typography color="textSecondary">{place.subtitle}</Typography> : null}
       {place.details ? <CardRow Icon={FavoriteBorder}>{place.details}</CardRow> : null}
@@ -44,7 +44,6 @@ function PlaceCard({ place }) {
           <AddressLink address={place.address} href={directions} />
         </CardRow>
       ) : null}
-      {place.app ? <AppListing app={place.app} /> : null}
     </PhotoCard>
   );
 }
@@ -56,7 +55,6 @@ PlaceCard.propTypes = {
     address: PropTypes.string,
     details: PropTypes.string,
     photo: PropTypes.string,
-    photoCredit: linkShape,
     link: linkShape,
     app: appShape,
   }).isRequired,

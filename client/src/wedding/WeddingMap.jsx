@@ -4,7 +4,7 @@ import PropTypes from "prop-types";
 import { Map as CityMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { Box, Button, ButtonBase, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
+import { Box, Button, ButtonBase, IconButton, Link, Tooltip, Typography, useTheme } from "@mui/material";
 import { Close, Favorite, FlightOutlined, Replay } from "@mui/icons-material";
 import FullScreenFrame, { useFullScreen } from "../shared/FullScreenFrame.jsx";
 import { SETTLE_MS } from "../shared/SwipeCards.jsx";
@@ -27,7 +27,6 @@ import {
 import { stayIcons } from "./MapBox.jsx";
 import { mapStyle, selectArea, showRoute } from "./mapStyle.js";
 import { PageLink } from "./PageButton.jsx";
-import { Credit } from "./PhotoCard.jsx";
 import { formatDate } from "./schedule.js";
 import { bordered, focusRing } from "./styles.js";
 import { EventStop } from "./WeddingSchedule.jsx";
@@ -61,8 +60,6 @@ const CREDIT = { width: 160, height: 28 };
 const ROUTE = "route";
 // What covers what, where they meet. A pin on a longer stem goes behind the shorter ones.
 const LAYERS = { favorite: 1, area: 2, event: 200, shown: 201 };
-
-const mapCredit = { label: "Map: © OpenStreetMap", url: "https://www.openstreetmap.org/copyright" };
 
 const halo = ({ palette }) => ({
   textShadow: Array(4).fill(`0 0 4px ${palette.background.paper}`).join(),
@@ -251,6 +248,16 @@ const styles = {
     textAlign: "center",
     "& > svg": { display: { xs: "none", sm: "block" }, fontSize: "15px" },
     "& span": { whiteSpace: "nowrap" },
+  },
+  credit: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    padding: "2px 8px",
+    borderTopLeftRadius: "6px",
+    color: "common.white",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    textDecorationColor: "inherit",
   },
   reset: {
     position: "absolute",
@@ -768,7 +775,9 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
           ) : null}
         </>
       ) : null}
-      <Credit {...mapCredit} />
+      <Link variant="caption" href="https://www.openstreetmap.org/copyright" sx={styles.credit}>
+        Map: © OpenStreetMap
+      </Link>
       {map && moved ? (
         <Button size="small" variant="outlined" color="secondary" startIcon={<Replay />} onClick={reset} sx={styles.reset}>
           Reset

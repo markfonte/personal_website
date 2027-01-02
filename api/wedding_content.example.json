@@ -21,6 +21,7 @@
       "title": "Welcome Drinks",
       "icon": "drinks",
       "date": "2030-05-31",
+      "starts": "7 PM",
       "time": "7:00–10:00 PM",
       "photo": "example-venue.webp",
       "venue": "Example Venue",
@@ -38,6 +39,7 @@
       "title": "Ceremony",
       "icon": "rings",
       "date": "2030-06-01",
+      "starts": "4 PM",
       "time": "4:00 PM",
       "venue": "Another Example Venue",
       "address": "456 Example Avenue, City, State",
@@ -50,6 +52,7 @@
       "date": "2030-06-02",
       "time": "11:00 AM",
       "venue": "Example Venue",
+      "addressNote": "Text us for the address.",
       "details": "Only guests who log in with the private password see this."
     }
   ],
@@ -111,7 +114,6 @@
       "title": "Example Museum",
       "subtitle": "Museum",
       "photo": "example-museum.webp",
-      "photoCredit": { "label": "Photo: Example Photographer, CC BY 4.0", "url": "https://example.com" },
       "details": "Why guests might like it.",
       "link": { "label": "Website", "url": "https://example.com" }
     }
