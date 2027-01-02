@@ -47,8 +47,8 @@ const styles = {
     height: "100%",
     objectFit: "cover",
   },
-  logo: {
-    width: "45%",
+  wideLogo: {
+    width: "88%",
   },
   count: {
     position: "absolute",
@@ -100,8 +100,8 @@ const styles = {
 };
 
 export default function Job({ job, reading, onRead }) {
-  const { id, title, role, dates, logo, logoColor, skills, pictures = [], summary, story } = job;
-  const { cover = pictures[0]?.small, coverPosition } = job;
+  const { id, title, role, dates, skills, pictures = [], summary, story } = job;
+  const { cover = pictures[0]?.small, coverPosition, wideLogo, logoColor } = job;
   const card = useRef(null);
   const photos = useOpenPhoto(pictures, id);
 
@@ -130,7 +130,7 @@ export default function Job({ job, reading, onRead }) {
         </ButtonBase>
       ) : (
         <Box sx={styles.cover} style={{ backgroundColor: logoColor }}>
-          <img src={logo} alt="" style={styles.logo} />
+          <img src={wideLogo} alt="" loading="lazy" style={styles.wideLogo} />
         </Box>
       )}
       <Box sx={styles.text}>
@@ -170,15 +170,15 @@ Job.propTypes = {
     title: PropTypes.string.isRequired,
     role: PropTypes.string.isRequired,
     dates: PropTypes.string.isRequired,
-    logo: PropTypes.string.isRequired,
-    // Behind the logo.
-    logoColor: PropTypes.string,
     skills: PropTypes.arrayOf(PropTypes.string),
     // The cover opens the first one, and shows it too unless it has an image of its own.
-    // Without any, the cover is the logo.
+    // Without any, the cover is the wide logo.
     pictures: PropTypes.arrayOf(photoShape),
     cover: PropTypes.string,
     coverPosition: PropTypes.string,
+    wideLogo: PropTypes.string,
+    // Behind the wide logo.
+    logoColor: PropTypes.string,
     summary: PropTypes.node.isRequired,
     story: PropTypes.node,
   }).isRequired,

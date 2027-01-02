@@ -1,5 +1,6 @@
 import { Link, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
+import wideLogo from "../static/logos/michigan_engineering_logo.webp";
 import logo from "../static/logos/university_of_michigan_logo_small.svg";
 
 const universityOfMichiganLink = `https://umich.edu/`;
@@ -12,9 +13,10 @@ export const michigan = {
   role: "Bachelor's in Computer Science\nMinor in Entrepreneurship",
   logo,
   logoPadding: 0,
+  logoColor: "#00274C",
+  wideLogo,
   years: "2016–20",
   dates: "September 2016 → May 2020",
-  logoColor: "#00274C",
   summary: (
     <Typography>
       I studied computer science in the College of Engineering at the{" "}
