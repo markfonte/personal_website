@@ -17,7 +17,6 @@ const kotlinAdoptionLink = `https://developer.android.com/kotlin`;
 const studentBadgeProjectLink = `https://www.learninga-z.com/site/breakroom/kidsaz-student-badges`;
 const phpLink = `https://www.php.net/`;
 const mySqlLink = `https://www.mysql.com/`;
-const javascriptLink = `https://www.javascript.com/`;
 const htmlLink = `https://developer.mozilla.org/en-US/docs/Web/HTML`;
 const cssLink = `https://developer.mozilla.org/en-US/docs/Web/CSS`;
 
@@ -144,11 +143,7 @@ export const learningAZ = {
         <Link color="secondary" href={mySqlLink}>
           MySQL
         </Link>{" "}
-        and client-side code in{" "}
-        <Link color="secondary" href={javascriptLink}>
-          JavaScript
-        </Link>{" "}
-        /{" "}
+        and client-side code in JavaScript /{" "}
         <Link color="secondary" href={htmlLink}>
           HTML
         </Link>{" "}

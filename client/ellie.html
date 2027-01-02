@@ -4,6 +4,19 @@
 <!-- The start page for every wedding address, so shared links show the wedding. No Google Analytics here. -->
 <head>
   <meta charset="utf-8" />
+  <!-- What this page may load. index.html has the same policy, plus what only the main page uses. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-eval' https://open.spotify.com https://*.spotifycdn.com;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self' data:;
+    img-src 'self' data: https://*.scdn.co https://*.spotifycdn.com;
+    connect-src 'self';
+    frame-src https://*.spotify.com;
+    worker-src 'self' blob:;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'self'" />
   <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no">
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="strict-origin" />

@@ -3,6 +3,20 @@
 
 <head>
   <meta charset="utf-8" />
+  <!-- What this page may load, and from where. Browsers block the rest, so new outside services need to go here, and
+       in ellie.html if the wedding pages use them. Spotify's player script needs 'unsafe-eval'. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-eval' https://www.googletagmanager.com https://open.spotify.com https://*.spotifycdn.com;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self' data:;
+    img-src 'self' data: https://img.shields.io https://*.scdn.co https://*.spotifycdn.com https://www.googletagmanager.com https://*.google-analytics.com;
+    connect-src 'self' https://open.spotify.com https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com;
+    frame-src https://*.spotify.com;
+    worker-src 'self' blob:;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'self'" />
   <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no">
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/media/site_icon.png" />
@@ -10,18 +24,7 @@
   <meta name="theme-color" content="#D7E5F0" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://www.google-analytics.com">
-  <script async defer src="https://www.googletagmanager.com/gtag/js?id=G-PC7YCSEE0J"></script>
-  <script async defer>
-    // Wedding pages are private and start from ellie.html. This covers mistyped ones, which start here.
-    Object.defineProperty(window, 'ga-disable-G-PC7YCSEE0J', {
-      get: () => /^\/(ellie|wedding)(\/|$)/i.test(window.location.pathname),
-    });
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-PC7YCSEE0J');
-  </script>
+  <script async src="/analytics.js"></script>
   <title>Mark Fonte</title>
   <meta name="description" content="Senior software engineering team lead at Tesla. My work, news and ways to get in touch." />
   <meta property="og:type" content="website" />

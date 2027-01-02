@@ -16,8 +16,18 @@ const weddingStartPages = {
     },
 }
 
+// The start pages' content policy is for the live site. The dev server also needs inline scripts and the local API.
+const devContentPolicy = {
+    name: 'dev-content-policy',
+    apply: 'serve',
+    transformIndexHtml: (html) =>
+        html
+            .replace("script-src 'self'", "$& 'unsafe-inline'")
+            .replace(/(img|connect)-src 'self'/g, '$& http://localhost:*'),
+}
+
 export default defineConfig({
-    plugins: [react(), weddingStartPages],
+    plugins: [react(), weddingStartPages, devContentPolicy],
     define: {},
     build: {
         rolldownOptions: {
