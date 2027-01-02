@@ -1,19 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import "../App.css";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";
-import { Typography, Link, Tooltip, Button, Box } from "@mui/material";
+import { Typography, Link, Tooltip, Box } from "@mui/material";
 import { useLocation } from "react-router";
 import { isWeddingPath } from "../wedding/api.js";
 import Ornament from "../wedding/Ornament.jsx";
 import AdsSwitch from "./AdsSwitch.jsx";
 import timestamp from "../CommitTimestamp.js";
-import githubLogoLight from "../static/logos/github_logo_light.svg";
-import githubLogoDark from "../static/logos/github_logo_dark.svg";
-import linkedinLogo from "../static/logos/linkedin_logo.svg";
-import instagramLogo from "../static/logos/instagram_logo.svg";
-import xLogoLight from "../static/logos/x_logo_light.svg";
-import xLogoDark from "../static/logos/x_logo_dark.svg";
-import PropTypes from "prop-types";
 
 const HEARTBEAT_INTERVAL = 30000;
 const relativeTimeFormat = new Intl.RelativeTimeFormat("en", {
@@ -40,38 +33,9 @@ function fromNow(isoTimestamp) {
   return relativeTimeFormat.format(Math.round(duration), "year");
 }
 
-const githubLink = `https://github.com/markfonte`;
-const linkedinLink = `https://linkedin.com/in/mark-fonte/`;
-const instagramLink = `https://www.instagram.com/mark_fonte21/`;
 const websiteGithubLink = `https://github.com/markfonte/personal_website`;
 const suggestEditLink = `https://github.com/markfonte/personal_website/issues/new`;
 const commitHistoryLink = `https://github.com/markfonte/personal_website/commits/main`;
-const xLink = `https://x.com/markfonte`;
-
-const buttons = [
-  {
-    name: "X",
-    logo: xLogoLight,
-    logoDark: xLogoDark,
-    link: xLink,
-  },
-  {
-    name: "LinkedIn",
-    logo: linkedinLogo,
-    link: linkedinLink,
-  },
-  {
-    name: "GitHub",
-    logo: githubLogoLight,
-    logoDark: githubLogoDark,
-    link: githubLink,
-  },
-  {
-    name: "Instagram",
-    logo: instagramLogo,
-    link: instagramLink,
-  },
-];
 
 const badges = [
   {
@@ -93,28 +57,16 @@ const badges = [
 ];
 
 const styles = {
-  iconBar: {
-    display: "flex",
-    flexDirection: "row",
-    listStyle: "none",
-    margin: "8px",
-    flexWrap: "wrap",
-    justifyContent: "center",
-  },
   footerContainer: {
     display: "flex",
     flexDirection: "column",
     textAlign: "center",
-    marginTop: "64px",
+    marginTop: "16px",
     marginBottom: "24px",
     justifyContent: "center",
   },
   logoDefault: {
     margin: "8px",
-  },
-  button: {
-    width: "40px",
-    height: "auto",
   },
   badge: {
     margin: "4px",
@@ -133,7 +85,7 @@ const styles = {
     padding: "32px 0 24px",
   },
 };
-export default function Footer({ isDarkTheme }) {
+export default function Footer() {
   const { pathname } = useLocation();
   const wedding = isWeddingPath(pathname);
   const [apiResponse, setApiResponse] = useState(true);
@@ -192,23 +144,6 @@ export default function Footer({ isDarkTheme }) {
   return (
     <footer>
       <Box sx={styles.footerContainer}>
-        <Box sx={styles.iconBar}>
-          {buttons.map((button) => (
-            <Tooltip key={button.name} title={`see my ${button.name}`} arrow>
-              <Button href={button.link}>
-                <img
-                  src={
-                    !isDarkTheme && button.logoDark
-                      ? button.logoDark
-                      : button.logo
-                  }
-                  style={styles.button}
-                  alt={`${button.name} button`}
-                />
-              </Button>
-            </Tooltip>
-          ))}
-        </Box>
         {apiResponse ? null : (
           <Typography variant="h6">
             Oops! Looks like my server is down. Some features may be degraded.
@@ -269,7 +204,3 @@ export default function Footer({ isDarkTheme }) {
     </footer>
   );
 }
-
-Footer.propTypes = {
-  isDarkTheme: PropTypes.bool.isRequired,
-};

@@ -10,6 +10,7 @@ import {
   LuggageOutlined,
   MailOutlined,
 } from "@mui/icons-material";
+import { stopLabel } from "../shared/Stops.jsx";
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries } from "./groups.js";
 import LinkedText from "./LinkedText.jsx";
@@ -17,9 +18,8 @@ import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import PageButton from "./PageButton.jsx";
 import { linkShape } from "./PhotoCard.jsx";
-import { stopLabel } from "./Stops.jsx";
+import RememberedCards from "./RememberedCards.jsx";
 import { bordered, focusRing } from "./styles.js";
-import SwipeCards from "./SwipeCards.jsx";
 import WeddingPage from "./WeddingPage.jsx";
 
 const icons = {
@@ -142,7 +142,7 @@ export default function WeddingFaqs() {
   return (
     <WeddingPage title="FAQs">
       {topics.length > 0 ? (
-        <SwipeCards
+        <RememberedCards
           id="faqs"
           label="Topics"
           items={topics}

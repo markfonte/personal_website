@@ -19,9 +19,10 @@ const photos = [
   { name: "cybertruck", width: 1536, height: 2048, alt: "Mark next to a Cybertruck at night" },
   { name: "cat-nap", width: 1536, height: 2048, alt: "Mark holding a sleeping calico cat" },
   { name: "selfie-at-home", width: 1536, height: 2048, alt: "Smiling together in a selfie at home" },
+  { name: "spike", width: 375, height: 500, alt: "Mark on a couch, holding Spike, a sleeping puppy" },
 ];
 
-// Each photo is 2048 pixels on its long side, with a "-small" copy about 660 wide for the wall.
+// Each photo is 2048 pixels on its long side (except the small one of Spike), with a "-small" copy about 660 wide for the wall.
 export const homePhotos = photos.map(({ name, ...photo }) => ({
   ...photo,
   src: files[`../static/photos/home/${name}.webp`],

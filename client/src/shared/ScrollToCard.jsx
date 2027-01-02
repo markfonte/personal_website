@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { smoothScrollTo } from './util/scroll.js';
 
 // Goes to the card named after the # in the address. Put it next to the cards, so it runs once they've loaded.
 export default function ScrollToCard() {
   const { hash, key } = useLocation();
+  const [arrival] = useState(key);
   const shown = useRef(null);
 
   useEffect(() => {
@@ -17,12 +18,20 @@ export default function ScrollToCard() {
       const card = document.getElementById(hash.slice(1));
       if (card) {
         shown.current = key;
-        smoothScrollTo(card, 'start');
-        card.querySelector('.MuiAccordionSummary-root, a')?.focus({ preventScroll: true });
+        // Only links on the page scroll there. Opening the page on a card jumps to it, as browsers normally do.
+        if (key === arrival) {
+          card.scrollIntoView();
+        } else {
+          smoothScrollTo(card, 'start');
+        }
+        // Right after the page loads, browsers would draw the keyboard's ring around it even for a mouse or a finger.
+        const focusVisible = document.activeElement === document.body ? false : undefined;
+        const control = card.querySelector('[role=tab][aria-selected=true], .MuiAccordionSummary-root, a');
+        control?.focus({ preventScroll: true, focusVisible });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, key]);
+  }, [hash, key, arrival]);
 
   return null;
 }

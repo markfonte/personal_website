@@ -4,7 +4,8 @@ const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));
 const RobotaxiCard = lazy(() => import("./RobotaxiCard.jsx"));
 const WelcomeCard = lazy(() => import("./WelcomeCard.jsx"));
-const TeslaCard = lazy(() => import("../work/TeslaCard.jsx"));
+const WorkCard = lazy(() => import("../work/WorkCard.jsx"));
+const ContactCard = lazy(() => import("./ContactCard.jsx"));
 import PropTypes from "prop-types";
 import { Typography, Link, Box } from "@mui/material";
 import CardColumns from "../shared/CardColumns.jsx";
@@ -15,12 +16,13 @@ import NewsCard from "./NewsCard.jsx";
 const cards = [
   WelcomeCard,
   NewsCard,
-  TeslaCard,
+  WorkCard,
   GimbleCard,
   TechStackCard,
   RobotaxiCard,
+  ContactCard,
 ];
-const rightCards = [NewsCard, TeslaCard, RobotaxiCard];
+const rightCards = [NewsCard, GimbleCard, RobotaxiCard];
 
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";
@@ -37,11 +39,17 @@ const styles = {
     textAlign: "center",
     justifyContent: "center",
   },
+  // Wide screens start a new line here, instead of leaving the dot at the end of this one.
+  lineEnd: {
+    display: { lg: "block" },
+    height: { lg: 0 },
+    visibility: { lg: "hidden" },
+  },
 };
 
 export default function Home({ isDarkTheme }) {
   useEffect(() => {
-    document.title = "Home | Mark Fonte";
+    document.title = "Mark Fonte";
 
     const link = document.createElement("link");
     link.rel = "canonical";
@@ -78,7 +86,8 @@ export default function Home({ isDarkTheme }) {
         <Link href={awsLink} className={amazonColor} underline="hover">
           AWS
         </Link>{" "}
-        software engineer ·{" "}
+        software engineer
+        <Box component="span" sx={styles.lineEnd}>{" · "}</Box>
         <Link href={umichLink} className={michiganColor} underline="hover">
           University of Michigan
         </Link>{" "}

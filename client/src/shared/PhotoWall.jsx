@@ -237,7 +237,7 @@ export default function PhotoWall({ label, photos, height }) {
   // A new order each time, so people who come back see different photos first.
   const [columns] = useState(() => photoColumns(shuffled(photos)));
   const ordered = columns.flat();
-  const { start, open, close } = useOpenPhoto(ordered);
+  const { start, open, close } = useOpenPhoto(ordered, label);
   const reach = useReach(wall);
   const playLabel = playing ? "Pause photos" : "Play photos";
   let speed = playing && start === -1 ? PX_PER_SECOND : 0;

@@ -16,7 +16,6 @@ import {
   Box,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import LikeButton from "../shared/LikeButton";
 
 const spotifyLink = `https://open.spotify.com/artist/0CgETTTImSmkeCBkoUJiMg?autoplay=true&v=A`;
 const appleMusicLink = `https://itunes.apple.com/us/artist/gimble-a-cappella/1221861150?ign-gact=3&ls=1`;
@@ -170,7 +169,7 @@ export default function GimbleCard() {
           </CardContent>
         </AccordionDetails>
       </Accordion>
-      <CardActions sx={{ justifyContent: "flex-end", overflowX: "auto" }}>
+      <CardActions sx={{ justifyContent: "center" }}>
         {links.map((link) => (
           <Tooltip title={"go to " + link.name} key={link.name} arrow>
             <IconButton aria-label={link.name} href={link.link} size="medium">
@@ -182,7 +181,6 @@ export default function GimbleCard() {
             </IconButton>
           </Tooltip>
         ))}
-        <LikeButton likeType="card" likeName="gimble_card" />
       </CardActions>
     </Card>
   );

@@ -1,12 +1,4 @@
 /* Global */
-.small-card {
-  margin-bottom: 24px;
-  margin-left: 12px;
-  margin-right: 12px;
-  max-width: 300px;
-  align-self: center;
-}
-
 .large-card {
   max-width: 900px;
   align-self: center;
@@ -57,23 +49,23 @@
   text-align: center;
 }
 
-:is(.large-card, .small-card) .MuiAccordionSummary-root {
+.large-card .MuiAccordionSummary-root {
   position: relative;
 }
 
-:is(.large-card, .small-card) .MuiAccordionSummary-content {
+.large-card .MuiAccordionSummary-content {
   margin: 0 !important;
   flex-grow: 1;
   justify-content: center;
   text-align: center;
 }
 
-:is(.large-card, .small-card) .MuiAccordionSummary-content > .MuiBox-root {
+.large-card .MuiAccordionSummary-content > .MuiBox-root {
   width: 100%;
   padding: 12px 0;
 }
 
-:is(.large-card, .small-card) .MuiAccordionSummary-expandIconWrapper {
+.large-card .MuiAccordionSummary-expandIconWrapper {
   position: absolute;
   right: 8px;
   top: 8px;

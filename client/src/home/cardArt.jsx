@@ -3,6 +3,19 @@ import { useTheme } from "@mui/material/styles";
 
 const size = { width: "1.3em", height: "1.3em", verticalAlign: "-0.3em" };
 
+// A toolbox, for the Toolbox team.
+export function WorkArt() {
+  const { info, secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 32 32" style={size} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+      <path d="M11 10.5V8a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 1 21 8v2.5" />
+      <path d="M3 17.5V13a2.5 2.5 0 0 1 2.5-2.5h21A2.5 2.5 0 0 1 29 13v4.5z" fill={info.main} fillOpacity="0.25" />
+      <path d="M4 17.5h24V25a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <rect x="13.2" y="15" width="5.6" height="5" rx="1" fill={secondary.main} stroke="none" />
+    </svg>
+  );
+}
+
 // Looks like the card's 3D stack with a layer picked.
 export function TechStackArt() {
   const { info, secondary } = useTheme().palette;
@@ -28,6 +41,18 @@ export function NewsArt() {
         <circle cx="16.8" cy="19.5" r="1.2" />
       </g>
       <path d="M6.8 23.7h12.4" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+    </svg>
+  );
+}
+
+// An open envelope, for an inbox that's always open.
+export function ContactArt() {
+  const { info, secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 32 32" style={size} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
+      <path d="M3 15l13 7.4L29 15v10.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill={info.main} fillOpacity="0.25" />
+      <path d="M3 15l5-3.5M29 15l-5-3.5M8 17.8V5.5A1.5 1.5 0 0 1 9.5 4h13A1.5 1.5 0 0 1 24 5.5v12.3" />
+      <path d="M12 9h8M12 13h5" stroke={secondary.main} strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

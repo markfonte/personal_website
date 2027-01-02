@@ -15,13 +15,13 @@ import {
   RestaurantOutlined,
   RoomServiceOutlined,
 } from "@mui/icons-material";
+import { StopText } from "../shared/Stops.jsx";
 import { listOf } from "./groups.js";
 import { RingsIcon } from "./icons.jsx";
 import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
-import { StopText } from "./Stops.jsx";
-import SwipeCards from "./SwipeCards.jsx";
+import RememberedCards from "./RememberedCards.jsx";
 import { countdown, formatDate, openingEvent } from "./schedule.js";
 import WeddingPage from "./WeddingPage.jsx";
 
@@ -133,7 +133,7 @@ export default function WeddingSchedule() {
   return (
     <WeddingPage title="Schedule">
       {events.length > 0 ? (
-        <SwipeCards
+        <RememberedCards
           id="schedule"
           label="Events"
           items={events}

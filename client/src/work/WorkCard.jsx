@@ -1,121 +1,73 @@
-import PropTypes from "prop-types";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Box,
-  Card,
-  CardContent,
-  CardHeader,
-  CardMedia,
-  Chip,
-  Tooltip,
-  useTheme,
-} from "@mui/material";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import whiteInDarkMode from "../shared/whiteInDarkMode.js";
+import { useState } from "react";
+import { Box, Card, CardHeader, Typography } from "@mui/material";
+import { WorkArt } from "../home/cardArt.jsx";
+import SwipeCards from "../shared/SwipeCards.jsx";
+import Job from "./Job.jsx";
+import { jobs } from "./jobs.js";
 
 const styles = {
-  centered: {
-    display: "flex",
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "column",
+  card: {
+    // The stops and the jobs fit themselves to its width.
+    containerType: "inline-size",
+  },
+  jobs: {
+    padding: "16px",
+    // On phones the next job's edge runs off the side of the card. The last job keeps its margin.
+    "& > :last-child": { marginRight: { xs: "-16px", sm: 0 } },
+    "& [role=tabpanel]:last-child": { marginRight: { xs: "8px", sm: 0 } },
+    // Keeps a swipe from leaving a story partway through.
+    "& :has(> [role=tabpanel]:not([inert]) [aria-expanded=true])": { overflowX: "hidden" },
   },
   logo: {
+    boxSizing: "border-box",
     width: "100%",
-    margin: "16px 0",
+    height: "100%",
+    objectFit: "contain",
   },
-  tag: {
-    margin: "4px",
+  label: {
+    fontSize: "clamp(9.5px, 3.35cqi, 0.9rem)",
+    lineHeight: 1.25,
+  },
+  // Phones leave them out, because some of the names need two lines. The open job has its dates.
+  years: {
+    display: "none",
+    "@container (min-width: 560px)": { display: "block" },
+    color: "text.secondary",
+    fontSize: "0.9em",
+    whiteSpace: "nowrap",
   },
 };
 
-// The frame every card on the Work page shares.
-export default function WorkCard({
-  id,
-  title,
-  subheader,
-  logo,
-  darkModeLogo,
-  whiteLogoInDarkMode,
-  logoAlt,
-  logoSx,
-  dates,
-  types = [],
-  skills = [],
-  children,
-}) {
-  const isDarkTheme = useTheme().palette.mode === "dark";
-
+export default function WorkCard() {
+  const [open, setOpen] = useState(null);
   return (
-    <Card raised id={id} className="large-card">
-      <Accordion slotProps={{ transition: { unmountOnExit: true } }}>
-        <AccordionSummary
-          aria-label={title}
-          aria-controls={`${id}-content`}
-          id={`${id}-header`}
-          expandIcon={
-            <Tooltip title="expand / collapse card" arrow>
-              <ExpandMoreIcon />
-            </Tooltip>
-          }
-        >
-          <Box sx={styles.centered}>
-            <CardHeader
-              className="card-header"
-              title={title}
-              subheader={subheader}
-            />
-            <CardMedia
-              sx={[
-                styles.logo,
-                logoSx,
-                whiteLogoInDarkMode && whiteInDarkMode,
-              ]}
-              image={isDarkTheme && darkModeLogo ? darkModeLogo : logo}
-              title={logoAlt}
-              alt={logoAlt}
-              component="img"
-            />
-            <Box>
-              <Chip sx={styles.tag} icon={<DateRangeIcon />} label={dates} />
-              {types.map((type) => (
-                <Chip sx={styles.tag} key={type} label={type} color="primary" />
-              ))}
-              {skills.map((skill) => (
-                <Chip
-                  sx={styles.tag}
-                  key={skill}
-                  label={skill}
-                  variant="outlined"
-                  color="secondary"
-                />
-              ))}
-            </Box>
-          </Box>
-        </AccordionSummary>
-        <AccordionDetails>
-          <CardContent>{children}</CardContent>
-        </AccordionDetails>
-      </Accordion>
+    <Card raised id="work_card" className="large-card" sx={styles.card}>
+      <CardHeader className="card-header" title={<>Experience <WorkArt /></>} sx={{ marginTop: "16px" }} />
+      <Box sx={styles.jobs}>
+        <SwipeCards
+          id="jobs"
+          label="Experience"
+          items={jobs}
+          stopSize="min(52px, 16.6cqi - 14px)"
+          line
+          fill={false}
+          // An open story would stretch the other jobs to its height.
+          level={!open}
+          // White in dark mode too, because some of the logos are black.
+          renderStop={({ logo, logoPadding = "14%", logoColor = "#FFF" }) => (
+            <img src={logo} alt="" style={{ ...styles.logo, padding: logoPadding, backgroundColor: logoColor }} />
+          )}
+          renderLabel={({ title, shortTitle = title, years }) => (
+            <Typography component="span" sx={styles.label}>
+              {shortTitle}{" "}
+              <Box component="span" sx={styles.years}>{years}</Box>
+            </Typography>
+          )}
+          renderCard={(job) => (
+            <Job job={job} reading={job.id === open} onRead={(reading) => setOpen(reading ? job.id : null)} />
+          )}
+        />
+      </Box>
     </Card>
   );
 }
-
-WorkCard.propTypes = {
-  id: PropTypes.string.isRequired,
-  title: PropTypes.string.isRequired,
-  subheader: PropTypes.string.isRequired,
-  logo: PropTypes.string.isRequired,
-  darkModeLogo: PropTypes.string,
-  whiteLogoInDarkMode: PropTypes.bool,
-  logoAlt: PropTypes.string.isRequired,
-  logoSx: PropTypes.object.isRequired,
-  dates: PropTypes.string.isRequired,
-  types: PropTypes.arrayOf(PropTypes.string),
-  skills: PropTypes.arrayOf(PropTypes.string),
-  children: PropTypes.node.isRequired,
-};

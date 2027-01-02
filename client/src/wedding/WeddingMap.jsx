@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Box, Button, ButtonBase, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
 import { Close, Favorite, FlightOutlined, Replay } from "@mui/icons-material";
+import { SETTLE_MS } from "../shared/SwipeCards.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import { airportRoute, framed, nearby, surroundings } from "./cityMap.js";
 import {
@@ -26,7 +27,6 @@ import { PageLink } from "./PageButton.jsx";
 import { Credit } from "./PhotoCard.jsx";
 import { formatDate } from "./schedule.js";
 import { bordered, focusRing } from "./styles.js";
-import { SETTLE_MS } from "./SwipeCards.jsx";
 import { EventStop } from "./WeddingSchedule.jsx";
 
 setWorkerUrl(workerUrl);

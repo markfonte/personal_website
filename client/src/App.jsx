@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import './App.css';
 import profilePicture from './static/photos/mark_circle.webp';
 import weddingProfile from './static/photos/wedding_profile.webp';
-import WorkPage from './work/Work.jsx';
-import ContactPage from './contact/Contact.jsx';
 import HomePage from './home/Home.jsx';
 import WeddingLoading from './wedding/WeddingLoading.jsx';
 const Wedding = lazy(() => import('./wedding/Wedding.jsx'));
@@ -11,11 +9,9 @@ const WeddingAdmin = lazy(() => import('./wedding/WeddingAdmin.jsx'));
 import Footer from './footer/Footer.jsx';
 import { BrowserRouter as Router, Route, Routes, Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { createTheme, StyledEngineProvider, ThemeProvider } from '@mui/material/styles';
-import { AdminPanelSettings, ArrowBack, Home, Computer, Call, Wc, Logout } from '@mui/icons-material';
+import { AdminPanelSettings, ArrowBack, Logout } from '@mui/icons-material';
 import {
   Typography,
-  Tabs,
-  Tab,
   CssBaseline,
   Box,
   ButtonBase,
@@ -31,63 +27,9 @@ import PropTypes from 'prop-types';
 
 import { setCookie, getCookie } from './shared/util/Cookies.js';
 import { isWeddingPath, weddingLoad, weddingPost } from './wedding/api.js';
+import { RingsIcon } from './wedding/icons.jsx';
 import { forgetDraft } from './wedding/rsvpDraft.js';
 import { weddingThemes } from './wedding/theme.js';
-
-const baseRoutes = [
-  { name: 'Home', path: '/', icon: <Home /> },
-  { name: 'Work', path: '/work', icon: <Computer /> },
-  { name: 'Contact', path: '/contact', icon: <Call /> },
-];
-
-// Opening the wedding pages is a full page load, so Google Analytics stays with the main site.
-const weddingRoute = { name: 'Wedding', path: '/ellie', icon: <Wc /> };
-
-function navIndex(pathname, routes) {
-  return routes.findIndex((route) => {
-    if (route.path === '/') {
-      return pathname === '/' || pathname === '/home';
-    }
-    return pathname === route.path;
-  });
-}
-
-function PrimaryNav({ showWedding, theme }) {
-  const location = useLocation();
-  if (isWeddingPath(location.pathname)) {
-    return null;
-  }
-  const routes = showWedding ? [...baseRoutes, weddingRoute] : baseRoutes;
-  const currentlySelected = navIndex(location.pathname, routes);
-
-  return (
-    <nav style={styles.primaryNav}>
-      <Tabs
-        value={currentlySelected === -1 ? false : currentlySelected}
-        onChange={() => {}}
-        indicatorColor="secondary"
-      >
-        {routes.map((route) => (
-          <Tooltip key={route.name} title={'Navigate to ' + route.name} arrow>
-            <Tab
-              component={Link}
-              to={route.path}
-              reloadDocument={isWeddingPath(route.path)}
-              label={route.name}
-              sx={{
-                '&.Mui-selected': {
-                  color: theme.palette.secondary.main,
-                  fontWeight: 'bold',
-                },
-              }}
-              icon={route.icon}
-            />
-          </Tooltip>
-        ))}
-      </Tabs>
-    </nav>
-  );
-}
 
 function SiteTitle() {
   const { pathname } = useLocation();
@@ -141,6 +83,12 @@ function TopLeftControls({ isDarkTheme, onToggleTheme, weddingLoggedIn, isAdmin,
   return (
     <Box sx={styles.topLeftControls}>
       <ThemeToggle isDarkTheme={isDarkTheme} onToggle={onToggleTheme} />
+      {!onWedding && weddingLoggedIn ? (
+        // A full page load, so Google Analytics stays with the main site.
+        <CornerButton component={Link} to="/ellie" reloadDocument tooltip="Wedding website" color="primary.main">
+          <RingsIcon />
+        </CornerButton>
+      ) : null}
       {onAdmin || (onWedding && isAdmin) ? (
         <CornerButton
           component={Link}
@@ -174,11 +122,6 @@ TopLeftControls.propTypes = {
   onWeddingLogout: PropTypes.func.isRequired,
 };
 
-PrimaryNav.propTypes = {
-  showWedding: PropTypes.bool.isRequired,
-  theme: PropTypes.object.isRequired,
-};
-
 // The wedding pages have their own look, in the same light or dark mode as the rest of the site.
 function PageTheme({ siteTheme, isDarkTheme, children }) {
   const wedding = isWeddingPath(useLocation().pathname);
@@ -201,6 +144,8 @@ PageTheme.propTypes = {
 const darkTheme = createTheme({
   palette: {
     mode: 'dark',
+    // Solid, because a see-through one drawn over the paper color blends into raised cards.
+    divider: '#6B6B6B',
     secondary: {
       main: '#FFCb05',    // maize
     },
@@ -279,12 +224,6 @@ const styles = {
     ...profileLogo,
     animation: `react-logo-spin infinite 1s ease-in-out`,
   },
-  primaryNav: {
-    textAlign: 'center',
-    display: 'flex',
-    justifyContent: 'center',
-    marginBottom: '12px',
-  },
   mainTitle: {
     margin: '4px',
   },
@@ -299,6 +238,16 @@ const styles = {
     // On phones a third button goes below the others, clear of the picture.
     maxWidth: { xs: '132px', sm: 'none' },
   },
+};
+
+// Work and Contact used to be pages of their own, so links to them go to their part of the page.
+function OldPage({ section = '' }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/', search, hash: hash || section }} replace />;
+}
+
+OldPage.propTypes = {
+  section: PropTypes.string,
 };
 
 // Sends /wedding, and addresses typed with capitals, to the page they mean. Keeps the part after the #,
@@ -384,14 +333,13 @@ export default function App() {
             />
             <ProfilePicture spinning={logoSpinning} onClick={profilePictureClicked} />
             <SiteTitle />
-            <PrimaryNav showWedding={showWedding} theme={theme} />
 
             <PageErrorBoundary>
               <Routes>
                 <Route path="/" element={<HomePage isDarkTheme={theme === darkTheme} />} />
-                <Route path="home" element={<HomePage isDarkTheme={theme === darkTheme} />} />
-                <Route path="work" element={<WorkPage />} />
-                <Route path="contact" element={<ContactPage />} />
+                <Route path="home" element={<OldPage />} />
+                <Route path="work" element={<OldPage section="#work_card" />} />
+                <Route path="contact" element={<OldPage section="#contact_card" />} />
                 <Route path="wedding/*" element={<WeddingRoute />} />
                 <Route
                   path="ellie/admin"
@@ -417,7 +365,7 @@ export default function App() {
               </Routes>
             </PageErrorBoundary>
             <ScrollToTop />
-            <Footer isDarkTheme={theme === darkTheme} />
+            <Footer />
           </Box>
         </PageTheme>
       </Router>

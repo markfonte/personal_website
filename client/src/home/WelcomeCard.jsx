@@ -1,13 +1,11 @@
 import {
   Card,
-  CardActions,
   CardContent,
   CardHeader,
   Link,
   Typography,
 } from "@mui/material";
 import PropTypes from "prop-types";
-import LikeButton from "../shared/LikeButton";
 import PhotoWall from "../shared/PhotoWall.jsx";
 import { homePhotos } from "./homePhotos.js";
 
@@ -22,11 +20,6 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: "8px",
-    paddingBottom: 0,
-  },
-  actions: {
-    justifyContent: "flex-end",
-    padding: "0 4px",
   },
 };
 
@@ -71,9 +64,6 @@ export default function WelcomeCard({ isDarkTheme }) {
           basketball.
         </Typography>
       </CardContent>
-      <CardActions sx={styles.actions}>
-        <LikeButton likeType="card" likeName="welcome_card" />
-      </CardActions>
     </Card>
   );
 }

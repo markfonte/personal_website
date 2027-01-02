@@ -2,10 +2,11 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 // Keeps the open photo in the browser's history, so going back closes it instead of leaving the page.
-export function useOpenPhoto(photos) {
+// The album's name tells apart two parts of a page that show the same photo.
+export function useOpenPhoto(photos, album) {
   const navigate = useNavigate();
-  const src = useLocation().state?.photo;
-  const start = photos.findIndex((photo) => photo.src === src);
+  const { state } = useLocation();
+  const start = state?.album === album ? photos.findIndex((photo) => photo.src === state.photo) : -1;
 
   useEffect(() => {
     if (start !== -1) {
@@ -23,7 +24,7 @@ export function useOpenPhoto(photos) {
     open: (photo) => {
       // Otherwise closing the photo can jump to the card named after the # in the address.
       window.history.scrollRestoration = "manual";
-      navigate(".", { state: { photo: photo.src } });
+      navigate(".", { state: { album, photo: photo.src } });
     },
     // A second tap while the photo fades out would go back past this page.
     close: () => {

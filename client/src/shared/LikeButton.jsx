@@ -43,7 +43,7 @@ function logError(error) {
   }
 }
 
-export default function LikeButton({ likeType, likeName }) {
+export default function LikeButton({ likeName }) {
   const [liked, setLiked] = useState(() => getCookie(likeName) === 'liked');
   const [numLikes, setNumLikes] = useState(0);
 
@@ -77,7 +77,7 @@ export default function LikeButton({ likeType, likeName }) {
   return (
     <Box sx={styles.root}>
       <Card sx={styles.likeButtonWrapper}>
-        <Tooltip title={liked ? 'Click to unlike ' + likeType : 'Click to like ' + likeType} arrow onClick={toggleLike}>
+        <Tooltip title={liked ? 'Click to unlike page' : 'Click to like page'} arrow onClick={toggleLike}>
           <IconButton size="medium">
             <Icon color={liked ? 'error' : 'inherit'} fontSize="inherit" />
           </IconButton>
@@ -93,6 +93,5 @@ export default function LikeButton({ likeType, likeName }) {
 };
 
 LikeButton.propTypes = {
-  likeType: PropTypes.oneOf(['page', 'card']).isRequired,
   likeName: PropTypes.string.isRequired,
 };

@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useOutletContext, useSearchParams } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { FavoriteBorder, PlaceOutlined } from "@mui/icons-material";
+import { stopLabel } from "../shared/Stops.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import AppListing, { appShape } from "./AppListing.jsx";
 import { groupEntries, linkedIndex, listOf } from "./groups.js";
@@ -10,8 +11,7 @@ import { mapsUrl } from "./mapsUrl.js";
 import { Rose } from "./Ornament.jsx";
 import { PageLink } from "./PageButton.jsx";
 import PhotoCard, { AddressLink, CardRow, linkShape } from "./PhotoCard.jsx";
-import { stopLabel } from "./Stops.jsx";
-import SwipeCards from "./SwipeCards.jsx";
+import RememberedCards from "./RememberedCards.jsx";
 import WeddingPage from "./WeddingPage.jsx";
 
 const styles = {
@@ -72,7 +72,7 @@ export default function WeddingThingsToDo() {
   return (
     <WeddingPage title="Things To Do">
       {places.length > 0 ? (
-        <SwipeCards
+        <RememberedCards
           id="places"
           label="Places"
           items={places}

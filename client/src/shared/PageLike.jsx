@@ -14,7 +14,7 @@ export default function PageLike({ likeName }) {
   return (
     <Box sx={styles.root}>
       <Typography variant="body2">Like this page</Typography>
-      <LikeButton likeType="page" likeName={likeName} />
+      <LikeButton likeName={likeName} />
     </Box>
   );
 }

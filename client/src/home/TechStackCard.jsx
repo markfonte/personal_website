@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   Box,
   Card,
-  CardActions,
   CardContent,
   CardHeader,
   List,
@@ -24,7 +23,6 @@ import digitalOceanLogo from "../static/logos/digital_ocean_logo.svg";
 import viteLogo from "../static/logos/vite_logo.svg";
 import githubLogo from "../static/logos/github_logo_dark.svg";
 import trelloLogo from "../static/logos/trello_logo.svg";
-import LikeButton from "../shared/LikeButton.jsx";
 import LayerStack from "./LayerStack.jsx";
 import { TechStackArt } from "./cardArt.jsx";
 import { withVersion } from "./packageVersions.js";
@@ -132,10 +130,6 @@ export default function TechStackCard() {
           </List>
         </Box>
       </CardContent>
-      <hr />
-      <CardActions sx={{ justifyContent: "flex-end" }}>
-        <LikeButton likeType="card" likeName="tech_stack_card" />
-      </CardActions>
     </Card>
   );
 }

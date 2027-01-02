@@ -10,14 +10,14 @@ import {
   HotelOutlined,
   InfoOutlined,
 } from "@mui/icons-material";
+import { StopText } from "../shared/Stops.jsx";
 import { nearby } from "./cityMap.js";
 import { linkedIndex, listOf } from "./groups.js";
 import MapBox, { stayIcons, useCityMap } from "./MapBox.jsx";
 import { toTop } from "./PageButton.jsx";
 import { CardRow, linkShape } from "./PhotoCard.jsx";
-import { StopText } from "./Stops.jsx";
+import RememberedCards from "./RememberedCards.jsx";
 import { bordered, focusRing } from "./styles.js";
-import SwipeCards from "./SwipeCards.jsx";
 import WeddingPage from "./WeddingPage.jsx";
 
 const styles = {
@@ -218,7 +218,7 @@ export default function WeddingLodging() {
   return (
     <WeddingPage title="Lodging">
       {stays.length > 0 ? (
-        <SwipeCards
+        <RememberedCards
           id="lodging"
           label="Areas to stay in"
           items={stays}

@@ -1,8 +1,8 @@
 import PropTypes from "prop-types";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import { MailOutlined, RestaurantOutlined } from "@mui/icons-material";
+import { Stop, StopRow, stopButton, stopLabel } from "../shared/Stops.jsx";
 import { askedEventShape } from "./rsvpEvents.js";
-import { Stop, StopRow, stopButton, stopLabel } from "./Stops.jsx";
 import { EventStop } from "./WeddingSchedule.jsx";
 
 const STOP_SIZE = 48;
