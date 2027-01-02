@@ -1,22 +1,12 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
-import { useLocation, useNavigate } from "react-router";
 import { Map as CityMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import {
-  Box,
-  Button,
-  ButtonBase,
-  GlobalStyles,
-  IconButton,
-  Tooltip,
-  Typography,
-  Unstable_TrapFocus as FocusTrap,
-  useTheme,
-} from "@mui/material";
-import { Close, Favorite, FlightOutlined, Fullscreen, Replay } from "@mui/icons-material";
+import { Box, Button, ButtonBase, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
+import { Close, Favorite, FlightOutlined, Replay } from "@mui/icons-material";
+import FullScreenFrame, { useFullScreen } from "../shared/FullScreenFrame.jsx";
 import { SETTLE_MS } from "../shared/SwipeCards.jsx";
 import TapVibration from "../shared/TapVibration.jsx";
 import { tick } from "../shared/util/vibrate.js";
@@ -83,18 +73,6 @@ const focusOutline = {
 };
 
 const styles = {
-  frame: {
-    position: "absolute",
-    inset: 0,
-    outline: "none",
-  },
-  fullScreen: {
-    position: "fixed",
-    zIndex: "modal",
-    backgroundColor: "background.paper",
-    // Fingers don't scroll or zoom the page behind it.
-    touchAction: "none",
-  },
   map: {
     height: "100%",
     // Keeps the signs' layers below everything outside the map.
@@ -281,9 +259,6 @@ const styles = {
     "&, &:hover": { backgroundColor: "background.paper" },
   },
   fullScreenButton: {
-    position: "absolute",
-    top: "6px",
-    right: "6px",
     "&, &:hover": { backgroundColor: "background.paper" },
   },
   peek: {
@@ -331,38 +306,6 @@ function cameraFor(element, city, places) {
     : [Object.values(city.areas).flatMap(({ outline }) => outline), views.city];
   return framed(points, view, element.clientWidth, element.clientHeight);
 }
-
-// Otherwise a mouse wheel over the buttons or the preview scrolls the page behind a full-screen map.
-const pageStaysStill = { body: { overflow: "hidden" } };
-
-// Fills its space on the page or, in full screen, the whole screen.
-function Frame({ fullScreen, onToggle, children }) {
-  const label = fullScreen ? "Close full screen" : "Full screen";
-  return (
-    <FocusTrap open={fullScreen} disableRestoreFocus>
-      <Box
-        {...(fullScreen && { role: "dialog", "aria-modal": true, "aria-label": "Map" })}
-        tabIndex={-1}
-        onKeyDown={({ key }) => fullScreen && key === "Escape" && onToggle()}
-        sx={[styles.frame, fullScreen && styles.fullScreen]}
-      >
-        {fullScreen ? <GlobalStyles styles={pageStaysStill} /> : null}
-        {children}
-        <Tooltip title={label} placement="left" disableTouchListener>
-          <IconButton color="secondary" aria-label={label} onClick={onToggle} sx={styles.fullScreenButton}>
-            {fullScreen ? <Close /> : <Fullscreen />}
-          </IconButton>
-        </Tooltip>
-      </Box>
-    </FocusTrap>
-  );
-}
-
-Frame.propTypes = {
-  fullScreen: PropTypes.bool.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  children: PropTypes.node.isRequired,
-};
 
 function Stem({ height }) {
   return (
@@ -453,10 +396,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
   const [map, setMap] = useState(null);
   const [peek, setPeek] = useState(null);
   const [moved, setMoved] = useState(false);
-  const navigate = useNavigate();
-  // Kept in the browser's history, so that going back closes the full screen instead of leaving the page.
-  const fullScreen = Boolean(useLocation().state?.fullScreenMap);
-  const toggleFullScreen = () => (fullScreen ? navigate(-1) : navigate(".", { state: { fullScreenMap: true } }));
+  const { fullScreen, onToggle } = useFullScreen();
   // For a button that goes away, so that a keyboard goes on from the map.
   const focusMap = () => map.getCanvas().focus({ preventScroll: true });
   // Goes to its card, or previews it if that's on another page.
@@ -685,7 +625,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
   }, [map, areaStays, cards]);
 
   return (
-    <Frame fullScreen={fullScreen} onToggle={toggleFullScreen}>
+    <FullScreenFrame label="Map" fullScreen={fullScreen} onToggle={onToggle} buttonSx={styles.fullScreenButton}>
       <Box ref={box} onFocus={markFocus} sx={styles.map} />
       {map ? (
         <>
@@ -835,7 +775,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
         </Button>
       ) : null}
       {peek?.selected === selected ? <Peek entry={peek.entry} page={peek.page} onClose={closePeek} /> : null}
-    </Frame>
+    </FullScreenFrame>
   );
 }
 

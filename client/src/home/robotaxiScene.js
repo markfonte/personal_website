@@ -44,13 +44,17 @@ const SHOT_SECONDS = 2.4;
 const SEAT = 0.13;
 const PERSON = 1.2;
 const IN_CAR = 0.56;
-const TILT = 0.7;
 // Just above the grass and the paths.
 const GROUND = SIDEWALK + 0.06;
 // The road to the next stop, like in a Tesla. Its colors start over after `length`, and run ahead of the car.
 const RAINBOW = { pieces: 200, width: 0.75, length: 6, speed: 1.5, fade: 1.2 };
-// Half of the room the city needs at any angle.
-const ROOM = { width: 9.9, height: 7.8 };
+// Half of the room the city needs at any angle. It gets taller when the camera looks from higher up. `middle` is the
+// height it looks at.
+const LOW = { tilt: 0.7, height: 7.6, middle: -0.2 };
+const HIGH = { tilt: 1.05, height: 8.8, middle: -1.4 };
+const CITY_WIDTH = 9.9;
+// Cuts off the corners of the lawn, but never the car or a rider.
+const GAME_WIDTH = 8.9;
 const ARRIVAL_SECONDS = 1.4;
 
 const shirts = ["#e4572e", "#2a9d8f", "#7b5ea7", "#3a7bd5", "#f28fb1", "#f4f1ea"];
@@ -59,6 +63,22 @@ const hairs = ["#2b2118", "#5a3a22", "#b5803a", "#8f9499"];
 
 const day = { sky: new Color("#ffffff"), skyPower: 1.9, sun: new Color("#fff1d6"), sunPower: 2.5 };
 const night = { sky: new Color("#b4c1f0"), skyPower: 1.4, sun: new Color("#d3dbff"), sunPower: 1.2 };
+
+export const makeCamera = () => new PerspectiveCamera(18, 1, 10, 200);
+
+// Fills the camera's frame with the city, seen from an angle. In a tall frame it looks from higher up, and in an even
+// taller one it also comes closer.
+export function aimCamera(camera, angle, zoomOut = 1) {
+  const { clamp, degToRad, inverseLerp, lerp } = MathUtils;
+  const part = clamp(inverseLerp(LOW.height, HIGH.height, CITY_WIDTH / camera.aspect), 0, 1);
+  const [tilt, height, middle] = ["tilt", "height", "middle"].map((key) => lerp(LOW[key], HIGH[key], part));
+  const distance = Math.max(height, GAME_WIDTH / camera.aspect) / Math.tan(degToRad(camera.fov / 2));
+  camera.position
+    .set(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt))
+    .multiplyScalar(distance * zoomOut);
+  camera.position.y += middle;
+  camera.lookAt(0, middle, 0);
+}
 
 // All of its colors are about as bright, and it starts over at every whole number.
 const rainbowColor = (part) => [0, 1, 2].map((i) => 0.55 + 0.45 * Math.cos((part - i / 3) * 4 * QUARTER));
@@ -106,7 +126,7 @@ export function buildCity(parent, calm) {
   renderer.shadowMap.enabled = true;
   renderer.localClippingEnabled = true;
   const scene = new Scene();
-  const camera = new PerspectiveCamera(18, 1, 10, 200);
+  const camera = makeCamera();
 
   const sky = new HemisphereLight("#ffffff", "#c5cdb8");
   const sun = new DirectionalLight();
@@ -197,7 +217,7 @@ export function buildCity(parent, calm) {
   const family = ["#fbf7ee", "#ffd23f", "#ffd23f", "#ffd23f"].map((color) => join(duckShapes(color), painted));
   scene.add(...family);
 
-  const { smoothstep, lerp, damp, degToRad } = MathUtils;
+  const { smoothstep, lerp, damp } = MathUtils;
   const size = {};
   const spot = new Vector3();
   const tint = new Color();
@@ -298,13 +318,7 @@ export function buildCity(parent, calm) {
   function placeCamera(spin) {
     const left = (1 - arrival) ** 3;
     const angle = spin - left * 1.2 + Math.sin(time * 0.4) * 0.06;
-    const tall = Math.tan(degToRad(camera.fov / 2));
-    const distance = Math.max(ROOM.height / tall, ROOM.width / (tall * camera.aspect)) * (1 + left * 0.6);
-    camera.position
-      .set(Math.sin(angle) * Math.cos(TILT), Math.sin(TILT), Math.cos(angle) * Math.cos(TILT))
-      .multiplyScalar(distance);
-    camera.position.y -= 0.2;
-    camera.lookAt(0, -0.2, 0);
+    aimCamera(camera, angle, 1 + left * 0.6);
     return angle;
   }
 

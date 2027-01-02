@@ -5,6 +5,7 @@ import appleMusicLogo from "../static/logos/apple_music_logo.svg";
 import youtubeLogo from "../static/logos/youtube_logo.svg";
 import { MicArt } from "./cardArt.jsx";
 import { gimblePhotos } from "./gimblePhotos.js";
+import { muteHorn } from "./horn.js";
 import RecordPlayer from "./RecordPlayer.jsx";
 
 const spotifyLink = `https://open.spotify.com/artist/0CgETTTImSmkeCBkoUJiMg?autoplay=true&v=A`;
@@ -61,6 +62,9 @@ export default function GimbleCard() {
     const timer = setTimeout(() => setStill(playing), playing ? 0 : PHOTO_REST_MS);
     return () => clearTimeout(timer);
   }, [playing]);
+
+  // Nor does it allow other sounds on top of its music, such as the robotaxi's horn.
+  useEffect(() => muteHorn(playing), [playing]);
 
   return (
     <Card raised id="gimble_card" className="large-card" sx={styles.card}>

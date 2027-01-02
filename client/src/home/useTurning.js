@@ -4,10 +4,16 @@ const MIN_PX = 5;
 // Resting a finger this long means taking hold, like in iPhone apps.
 const HOLD_MS = 150;
 const STILL_MOVING_MS = 80;
+const EDGE_PX = 16;
 
 // Whether a finger wants to scroll the page, although it started on something that turns.
 export function isPageScroll(x, y, ms) {
   return Math.abs(y) > Math.abs(x) && ms < HOLD_MS;
+}
+
+// Swiping from the edge of an iPhone's screen goes back.
+export function isSwipeBack({ pointerType, clientX }) {
+  return pointerType === "touch" && clientX <= EDGE_PX;
 }
 
 export const turnable = {
@@ -43,8 +49,11 @@ export function useTurning(stage, { onGrab, onTurn, onLetGo, onTap }) {
   return {
     onPointerDown: (event) => {
       if (event.isPrimary && event.button === 0) {
-        drag.current = { held: true, x: event.clientX, y: event.clientY, time: event.timeStamp };
-        onGrab(event);
+        const held = !isSwipeBack(event);
+        drag.current = { held, x: event.clientX, y: event.clientY, time: event.timeStamp };
+        if (held) {
+          onGrab(event);
+        }
       }
     },
     onPointerMove: (event) => {

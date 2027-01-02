@@ -10,6 +10,7 @@ import SportsBasketball from "@mui/icons-material/SportsBasketball";
 import TapVibration from "../shared/TapVibration.jsx";
 import { isOnScreen, prefersReducedMotion } from "../shared/util/scroll.js";
 import { tickAtNotches, vibrate } from "../shared/util/vibrate.js";
+import { honk } from "./horn.js";
 import { callCar, hurryDucks, isRated, newGame, pickUps, play, RATING_SECONDS, starsFor } from "./robotaxiGame.js";
 import { turnable, useTurning } from "./useTurning.js";
 
@@ -33,9 +34,12 @@ const SPIN_PER_PIXEL = 0.008;
 // Half a turn after letting go, at most.
 const MAX_COASTING = 12;
 const NOTCH = Math.PI / 12;
+// Milliseconds on, off and on again.
 const HONK = [100, 80, 140];
 const STAR = [40, 90];
 const GAVE_UP = [500];
+// Just in front of the game in full screen.
+const STARS_LAYER = 1301;
 
 const bob = keyframes`
   to { translate: 0 -4px; }
@@ -45,11 +49,16 @@ const fadeOut = keyframes`
   to { opacity: 0; }
 `;
 
+// Grows with the city.
+const bubbleSize = { "--size": "clamp(34px, 8cqmin, 60px)" };
+
 const styles = {
   stage: {
     position: "relative",
-    // Also fits on a phone held sideways.
-    height: "clamp(270px, min(72cqw, 80svh), 600px)",
+    containerType: "size",
+    flex: 1,
+    // The city doesn't get any bigger in a taller one.
+    maxHeight: "100cqw",
     display: "grid",
     placeItems: "center",
   },
@@ -62,7 +71,7 @@ const styles = {
     position: "absolute",
     top: 0,
     left: 0,
-    "--size": "clamp(34px, 6cqw, 42px)",
+    ...bubbleSize,
     width: "48px",
     height: "calc(var(--size) + 34px)",
     marginLeft: "-24px",
@@ -136,9 +145,10 @@ const styles = {
     position: "absolute",
     top: 0,
     left: 0,
-    width: "44px",
-    height: "44px",
-    margin: "-22px 0 0 -22px",
+    ...bubbleSize,
+    width: "calc(1.3 * var(--size))",
+    aspectRatio: "1",
+    margin: "calc(-0.65 * var(--size)) 0 0 calc(-0.65 * var(--size))",
     cursor: "pointer",
   },
   // In front of the riders' bubbles, but only for a moment so those stay easy to tap.
@@ -165,8 +175,9 @@ function spinBy(view, angle) {
   view.spin += angle;
 }
 
-function throwStars({ left, top, width }) {
+function throwStars({ left, top, width }, zIndex) {
   confetti({
+    zIndex,
     origin: { x: (left + width / 2) / window.innerWidth, y: top / window.innerHeight },
     particleCount: 5,
     shapes: ["star"],
@@ -199,7 +210,7 @@ function describe(riders, ducks, rides, streak) {
   return rides ? tips[rides % tips.length] : "Pick a rider to send the car.";
 }
 
-export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
+export default function RobotaxiCity({ isDarkTheme, fullScreen, rides, streak, onRated }) {
   const stage = useRef(null);
   const cityBox = useRef(null);
   const markers = useRef([]);
@@ -213,8 +224,8 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    view.current.isDark = isDarkTheme;
-  }, [isDarkTheme]);
+    Object.assign(view.current, { isDark: isDarkTheme, fullScreen });
+  }, [isDarkTheme, fullScreen]);
 
   useEffect(() => {
     const calm = prefersReducedMotion();
@@ -287,7 +298,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
               vibrate(rider.state === "left" ? GAVE_UP : Array(rider.stars).fill(STAR).flat());
             }
             if (rider.stars === 5) {
-              throwStars(marker.getBoundingClientRect());
+              throwStars(marker.getBoundingClientRect(), view.current.fullScreen ? STARS_LAYER : undefined);
             }
           }
         },
@@ -346,6 +357,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
             sx={[styles.car, beeps > 0 && styles.beeping]}
             onClick={() => {
               setBeeps(beeps + 1);
+              honk(HONK);
               hurryDucks(game.current);
             }}
           >
@@ -415,6 +427,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
 
 RobotaxiCity.propTypes = {
   isDarkTheme: PropTypes.bool.isRequired,
+  fullScreen: PropTypes.bool.isRequired,
   rides: PropTypes.number.isRequired,
   streak: PropTypes.number.isRequired,
   onRated: PropTypes.func.isRequired,
