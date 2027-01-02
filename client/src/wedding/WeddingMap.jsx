@@ -18,6 +18,8 @@ import {
 } from "@mui/material";
 import { Close, Favorite, FlightOutlined, Fullscreen, Replay } from "@mui/icons-material";
 import { SETTLE_MS } from "../shared/SwipeCards.jsx";
+import TapVibration from "../shared/TapVibration.jsx";
+import { tick } from "../shared/util/vibrate.js";
 import { weddingPhotoUrl } from "./api.js";
 import { airportRoute, framed, nearby, surroundings } from "./cityMap.js";
 import {
@@ -556,6 +558,19 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
     return () => listener?.unsubscribe();
   }, [map]);
 
+  // Clicks once when a pinch can't zoom any further.
+  useEffect(() => {
+    let atLimit = false;
+    const listener = map?.on("zoom", ({ originalEvent }) => {
+      const wasAtLimit = atLimit;
+      atLimit = map.getZoom() <= map.getMinZoom() || map.getZoom() >= map.getMaxZoom();
+      if (originalEvent && atLimit && !wasAtLimit) {
+        tick();
+      }
+    });
+    return () => listener?.unsubscribe();
+  }, [map]);
+
   // Fits the same places into the map's new size.
   useEffect(() => {
     const listener = moved ? null : map?.on("resize", flyToShown);
@@ -640,6 +655,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
         .filter(({ distance }) => distance < HEART_REACH)
         .sort((a, b) => a.distance - b.distance);
       if (nearest) {
+        tick();
         signs.current[nearest.title].click();
         return;
       }
@@ -647,6 +663,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
       const [feature] = map.queryRenderedFeatures(point, { layers: ["area"] });
       const index = cards.findIndex((entry) => feature && entry.area === feature.properties.id);
       if (index >= 0) {
+        tick();
         onSelect(index);
       }
     });
@@ -702,6 +719,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
                   >
                     {Icon ? <Icon /> : null}
                     {entry.title}
+                    <TapVibration />
                   </ButtonBase>
                 </OnMap>
                 {houseEvents.length > 0 ? (
@@ -722,6 +740,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
                         >
                           <Box sx={[styles.head, styles.smallHead]}><EventStop icon={event.icon} /></Box>
                           <Box component="span" sx={[styles.sign, halo]}>{event.title}</Box>
+                          <TapVibration />
                         </ButtonBase>
                       ))}
                       {chosen && entry.areaNote ? <Box sx={[styles.note, halo]}>{entry.areaNote}</Box> : null}
@@ -741,6 +760,8 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
                 sx={[styles.sign, styles.pinSign, styles[side], entry === shown ? styles.shownSign : halo]}
               >
                 {entry.title}
+                {/* The sign sticks out of its button. */}
+                {entry === shown ? null : <TapVibration />}
               </Box>
             );
             return (
@@ -765,6 +786,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
                   ) : (
                     <ButtonBase disableRipple onClick={open(entry, "schedule")} sx={styles.pinButton}>
                       <Box sx={styles.head}><EventStop icon={entry.icon} /></Box>
+                      <TapVibration />
                       {name}
                     </ButtonBase>
                   )}
@@ -785,6 +807,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
                   <Box sx={[styles.head, styles.favorite, mainHearts.includes(entry) ? styles.smallHead : styles.tinyHead]}>
                     <Favorite fontSize="inherit" />
                   </Box>
+                  <TapVibration />
                 </ButtonBase>
               </Tooltip>
             </OnMap>

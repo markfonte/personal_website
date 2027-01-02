@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box, Dialog, DialogTitle, IconButton, Typography } from "@mui/material";
 import { ChevronLeft, ChevronRight, Close } from "@mui/icons-material";
 import { usePhotoTouch } from "./usePhotoTouch.js";
+import { tick } from "./util/vibrate.js";
 
 const BACKGROUND = "#160D0F";
 const BAR = "56px";
@@ -103,7 +104,11 @@ function Slides({ label, photos, start, onClose }) {
 
   // Where a browser bounces at the ends, it can go past the first or last photo.
   const handleScroll = ({ currentTarget: { scrollLeft, clientWidth } }) => {
-    setShown(Math.min(Math.max(Math.round(scrollLeft / clientWidth), 0), photos.length - 1));
+    const index = Math.min(Math.max(Math.round(scrollLeft / clientWidth), 0), photos.length - 1);
+    if (index !== shown) {
+      tick();
+    }
+    setShown(index);
   };
 
   const handleKeyDown = (event) => {

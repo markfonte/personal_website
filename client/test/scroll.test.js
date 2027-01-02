@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distanceToShow, followScroll } from "../src/shared/util/scroll.js";
+import { distanceToShow, followScroll, isOnScreen } from "../src/shared/util/scroll.js";
 
 const SCREEN = 700;
 const END = 2000;
@@ -22,6 +22,15 @@ test("slow moves add up, but a finger's jitter doesn't count", () => {
 test("bouncing back from past the end of the page doesn't count", () => {
   assert.equal(movesUp(1900, 2080, 2060, 2040, 2020, END), 0);
   assert.equal(movesUp(1900, 2080, END, 1950, 1900), 2);
+});
+
+test("something is on the screen as long as a part of it shows", () => {
+  globalThis.window = { innerHeight: SCREEN };
+  const isShown = (top, bottom) => isOnScreen({ getBoundingClientRect: () => ({ top, bottom }) });
+  assert.equal(isShown(-50, 1), true);
+  assert.equal(isShown(699, 900), true);
+  assert.equal(isShown(-50, 0), false);
+  assert.equal(isShown(700, 900), false);
 });
 
 test("something already in view doesn't scroll", () => {

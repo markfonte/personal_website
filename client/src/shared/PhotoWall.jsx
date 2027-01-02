@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box, ButtonBase, IconButton, Tooltip } from "@mui/material";
 import { FastForward, Pause, PlayArrow } from "@mui/icons-material";
 import { prefersReducedMotion, scrollBehavior } from "./util/scroll.js";
+import { tick } from "./util/vibrate.js";
 import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
 import { columnRatio, photoColumns, shuffled } from "./photoColumns.js";
 import { useOpenPhoto } from "./useOpenPhoto.js";
@@ -212,6 +213,9 @@ function wallPosition(view) {
   return view.getBoundingClientRect().left - view.firstElementChild.getBoundingClientRect().left;
 }
 
+const countColumns = (view, before) =>
+  [...view.firstElementChild.children].filter((column) => column.offsetLeft < before).length;
+
 // Counts the columns that are on screen or coming up soon. The rest wait to load.
 function useReach(wall) {
   const [reach, setReach] = useState(0);
@@ -222,8 +226,7 @@ function useReach(wall) {
       if (view.getBoundingClientRect().top > window.innerHeight * 2) {
         return;
       }
-      const edge = wallPosition(view) + view.clientWidth * 2.5;
-      const near = [...view.firstElementChild.children].filter((column) => column.offsetLeft < edge).length;
+      const near = countColumns(view, wallPosition(view) + view.clientWidth * 2.5);
       setReach((columns) => Math.max(columns, near));
     };
     update();
@@ -236,6 +239,25 @@ function useReach(wall) {
     };
   }, [wall]);
   return reach;
+}
+
+// Clicks for every column of photos that goes by.
+function useClicks(wall, fast) {
+  useEffect(() => {
+    if (!fast) {
+      return undefined;
+    }
+    const countPassed = () => countColumns(wall.current, wallPosition(wall.current));
+    let passed = countPassed();
+    const timer = setInterval(() => {
+      const now = countPassed();
+      if (now !== passed) {
+        tick();
+      }
+      passed = now;
+    }, 50);
+    return () => clearInterval(timer);
+  }, [wall, fast]);
 }
 
 // `oneRow` suits a few wide photos, because in two rows nearly all of them would be in view at once.
@@ -257,6 +279,7 @@ export default function PhotoWall({ label, photos, height, oneRow = false, still
     speed = PX_PER_SECOND * FAST_FORWARD;
   }
   useDrift(wall, still ? 0 : speed);
+  useClicks(wall, Boolean(fast));
 
   useEffect(() => {
     if (fast !== "tapped") {

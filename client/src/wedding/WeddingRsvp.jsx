@@ -15,7 +15,9 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import TapVibration from "../shared/TapVibration.jsx";
 import { smoothScrollTo } from "../shared/util/scroll.js";
+import { vibrate } from "../shared/util/vibrate.js";
 import { LIMITS, readResponse, weddingPost } from "./api.js";
 import ChangeLater from "./ChangeLater.jsx";
 import { throwConfetti, throwRoses } from "./confetti.js";
@@ -43,10 +45,13 @@ const FIND_ERRORS = {
   unauthorized: "You've been logged out. Reload the page and log in again.",
 };
 
+const CHEER = [30, 60, 30, 60, 30, 60, 150];
+
 // Keeps the stops in view above an opened step.
 const ABOVE_STEP = "120px";
 
 const option = {
+  position: "relative",
   margin: 0,
   border: 1,
   borderColor: "divider",
@@ -214,7 +219,12 @@ function GuestChoice({ guest, attending, onChange }) {
         }}
         sx={styles.choices}
       >
-        <FormControlLabel value="yes" control={<Radio color="secondary" />} label="Attending" sx={styles.choice} />
+        <FormControlLabel
+          value="yes"
+          control={<Radio color="secondary" />}
+          label={<>Attending<TapVibration /></>}
+          sx={styles.choice}
+        />
         <FormControlLabel value="no" control={<Radio color="secondary" />} label="Not attending" sx={styles.choice} />
       </RadioGroup>
     </Box>
@@ -514,6 +524,7 @@ export default function WeddingRsvp() {
         goTo("done");
         if (isAnyoneComing(events, Object.values(answers))) {
           throwRoses(palette.secondary.main);
+          vibrate(CHEER);
         }
       })
       .catch((err) => {
@@ -634,9 +645,14 @@ export default function WeddingRsvp() {
                 slotProps={{ input: { "aria-required": true } }}
               />
             }
-            label={attending.length > 1
-              ? "We will NOT bring any gift of monetary value. Ellie and Mark are honored that we would attend at all!"
-              : "I will NOT bring any gift of monetary value. Ellie and Mark are honored that I would attend at all!"}
+            label={
+              <>
+                {attending.length > 1
+                  ? "We will NOT bring any gift of monetary value. Ellie and Mark are honored that we would attend at all!"
+                  : "I will NOT bring any gift of monetary value. Ellie and Mark are honored that I would attend at all!"}
+                <TapVibration />
+              </>
+            }
             sx={styles.noGifts}
           />
         ) : null}

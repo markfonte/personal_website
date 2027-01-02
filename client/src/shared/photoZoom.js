@@ -1,4 +1,4 @@
-const MAX_ZOOM = 4;
+export const MAX_ZOOM = 4;
 
 const clamp = (value, lowest, highest) => Math.min(Math.max(value, lowest), highest);
 

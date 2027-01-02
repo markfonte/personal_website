@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box, Tab, Tabs, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { Stop, StopRow, stopButton } from "./Stops.jsx";
 import { focusRing } from "./styles.js";
+import { tick } from "./util/vibrate.js";
 
 // Long enough to slide past a card without stopping on it.
 export const SETTLE_MS = 300;
@@ -125,7 +126,11 @@ export default function SwipeCards({
   const handleScroll = ({ currentTarget: { scrollLeft, scrollWidth, clientWidth } }) => {
     // Turning a phone also scrolls the row, often to another card. The open one comes back once it fits the new width.
     if (clientWidth === width.current) {
-      setSelected(Math.round((scrollLeft / (scrollWidth - clientWidth)) * last) || 0);
+      const index = Math.round((scrollLeft / (scrollWidth - clientWidth)) * last) || 0;
+      if (index !== selected) {
+        tick();
+      }
+      setSelected(index);
     }
   };
 

@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { prefersReducedMotion } from "../shared/util/scroll.js";
+import { tick, tickAtNotches } from "../shared/util/vibrate.js";
 import { turnable, useTurning } from "./useTurning.js";
 
 const SIZE = 180;
@@ -14,6 +15,7 @@ const SPIN = 210;
 const OTHER_SPIN = 330;
 const COAST_MS = 450;
 const OPENING_SPEED = 0.4;
+const NOTCH = 15;
 
 const styles = {
   stage: {
@@ -108,6 +110,10 @@ export default function LayerStack({ layers, picked, onPick }) {
   const [unfolded, setUnfolded] = useState(false);
 
   const turn = (spin, tilt) => {
+    // Not while it unfolds by itself.
+    if (view.current.turned) {
+      tickAtNotches(view.current.spin, spin, NOTCH);
+    }
     Object.assign(view.current, { spin, tilt: clamp(tilt, 40, 78) });
     stage.current.style.setProperty("--spin", `${view.current.spin}deg`);
     stage.current.style.setProperty("--tilt", `${view.current.tilt}deg`);
@@ -157,10 +163,14 @@ export default function LayerStack({ layers, picked, onPick }) {
       const logo = document.elementsFromPoint(clientX, clientY).find((element) => element.matches("[data-logo]"));
       touched.current = (logo ?? target).closest("[data-layer]");
     },
-    onTurn: (x, y) => turn(view.current.spin - x * 0.5, view.current.tilt - y * 0.3),
+    onTurn: (x, y) => {
+      view.current.turned = true;
+      turn(view.current.spin - x * 0.5, view.current.tilt - y * 0.3);
+    },
     onLetGo: (speed) => settle(clamp(speed * -0.5, -1.5, 1.5)),
     onTap: () => {
       if (touched.current) {
+        tick();
         onPick(Number(touched.current.dataset.layer));
       }
     },

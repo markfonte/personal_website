@@ -25,6 +25,7 @@ import digitalOceanLogo from "../static/logos/digital_ocean_logo.svg";
 import viteLogo from "../static/logos/vite_logo.svg";
 import githubLogo from "../static/logos/github_logo_dark.svg";
 import trelloLogo from "../static/logos/trello_logo.svg";
+import TapVibration from "../shared/TapVibration.jsx";
 import { smoothScrollTo } from "../shared/util/scroll.js";
 import LayerStack from "./LayerStack.jsx";
 import { TechStackArt } from "./cardArt.jsx";
@@ -162,6 +163,7 @@ export default function TechStackCard() {
                 <ListItemButton sx={styles.button} aria-expanded={picked === i} onClick={() => pick(i)}>
                   <Typography sx={{ flex: 1, fontWeight: "bold" }}>{layer.name}</Typography>
                   <ExpandMoreIcon sx={styles.arrow} />
+                  <TapVibration />
                 </ListItemButton>
                 <Collapse in={picked === i} sx={styles.details} onEntered={showDetails}>
                   <Box component="ul" sx={styles.tools}>

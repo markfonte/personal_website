@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import ScrollToTop from './shared/ScrollToTop.jsx';
 import CornerButton from './shared/CornerButton.jsx';
+import TapVibration from './shared/TapVibration.jsx';
 import ThemeToggle from './shared/ThemeToggle.jsx';
 import NotFound from './shared/NotFound.jsx';
 import PageErrorBoundary from './shared/PageErrorBoundary.jsx';
@@ -38,6 +39,8 @@ function SiteTitle() {
   );
 }
 
+const WHEE = [15, 90, 15, 70, 15, 50, 15, 35, 15, 25, 15, 20, 15];
+
 function ProfilePicture({ spinning, onClick }) {
   const { pathname } = useLocation();
   const wedding = isWeddingPath(pathname);
@@ -49,6 +52,7 @@ function ProfilePicture({ spinning, onClick }) {
           style={spinning ? styles.profileLogoSpinning : styles.profileLogo}
           alt={wedding ? 'Ellie and Mark' : 'Mark Fonte'}
         />
+        <TapVibration pattern={spinning ? undefined : WHEE} />
       </ButtonBase>
     </Tooltip>
   );

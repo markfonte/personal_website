@@ -9,6 +9,7 @@ const RARE_ROSES = [
     news: { text: "A gold rose! It counts as 50.", color: "gold.main" },
     color: ({ palette }) => (palette.mode === "light" ? "#DDA41C" : "#FFD257"),
     labelColor: "#3F282D",
+    vibration: [40, 40, 40, 40, 40, 40, 40, 40, 300],
   },
   {
     chance: 1 / 50,
@@ -16,6 +17,7 @@ const RARE_ROSES = [
     news: { text: "A blue rose! They don't grow in nature, so it counts as 10.", color: blue },
     color: blue,
     labelColor: "secondary.contrastText",
+    vibration: [40, 40, 40, 40, 120],
   },
 ];
 

@@ -44,7 +44,17 @@ function look({ color, solid }) {
 export default function RoseBadge({ roses }) {
   const badge = badgeFor(roses);
   const Icon = icons[badge.icon];
-  return <Chip component="span" size="small" icon={<Icon />} label={badge.name} sx={look(badge)} />;
+  return (
+    <Chip
+      component="span"
+      size="small"
+      icon={<Icon />}
+      label={badge.name}
+      // Chips always listen for clicks, and iPhones drop the click of a tap that makes something clickable appear.
+      slotProps={{ root: { onClick: undefined } }}
+      sx={look(badge)}
+    />
+  );
 }
 
 RoseBadge.propTypes = {

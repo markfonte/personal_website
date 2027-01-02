@@ -6,6 +6,11 @@ export function scrollBehavior() {
   return prefersReducedMotion() ? "auto" : "smooth";
 }
 
+export function isOnScreen(element) {
+  const { top, bottom } = element.getBoundingClientRect();
+  return bottom > 0 && top < window.innerHeight;
+}
+
 const JITTER_PX = 10;
 
 // Counts the moves up in a row. Safari goes past the end of the page, and bouncing back from there doesn't count.

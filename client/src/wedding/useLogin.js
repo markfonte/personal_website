@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { vibrate } from "../shared/util/vibrate.js";
 import { weddingLogin } from "./api.js";
+
+const WRONG = [40, 80, 40];
 
 const TOO_MANY = "Too many attempts. Try again later.";
 
@@ -37,6 +40,7 @@ export function useLogin(path, load, onEnter) {
     weddingLogin(path, password)
       .then(onEnter)
       .catch((err) => {
+        vibrate(WRONG);
         setError(LOGIN_ERRORS[err.message] ?? "Something went wrong. Try again.");
         setStatus("login");
       });

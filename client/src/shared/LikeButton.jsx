@@ -3,7 +3,10 @@ import PropTypes from 'prop-types';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { Typography, Card, Tooltip, IconButton, Box } from '@mui/material';
+import TapVibration from './TapVibration.jsx';
 import { deleteCookie, setCookie, getCookie } from './util/Cookies.js';
+
+const HEARTBEAT = [25, 90, 45];
 
 const styles = {
   root: {
@@ -80,6 +83,7 @@ export default function LikeButton({ likeName }) {
         <Tooltip title={liked ? 'Click to unlike page' : 'Click to like page'} arrow onClick={toggleLike}>
           <IconButton size="medium">
             <Icon color={liked ? 'error' : 'inherit'} fontSize="inherit" />
+            <TapVibration pattern={liked ? undefined : HEARTBEAT} />
           </IconButton>
         </Tooltip>
         <Box sx={styles.captionRoot}>

@@ -7,7 +7,9 @@ import FitnessCenter from "@mui/icons-material/FitnessCenter";
 import MenuBook from "@mui/icons-material/MenuBook";
 import School from "@mui/icons-material/School";
 import SportsBasketball from "@mui/icons-material/SportsBasketball";
-import { prefersReducedMotion } from "../shared/util/scroll.js";
+import TapVibration from "../shared/TapVibration.jsx";
+import { isOnScreen, prefersReducedMotion } from "../shared/util/scroll.js";
+import { tickAtNotches, vibrate } from "../shared/util/vibrate.js";
 import { callCar, hurryDucks, isRated, newGame, pickUps, play, RATING_SECONDS, starsFor } from "./robotaxiGame.js";
 import { turnable, useTurning } from "./useTurning.js";
 
@@ -30,6 +32,10 @@ const FIRST_SPIN = 0.72;
 const SPIN_PER_PIXEL = 0.008;
 // Half a turn after letting go, at most.
 const MAX_COASTING = 12;
+const NOTCH = Math.PI / 12;
+const HONK = [100, 80, 140];
+const STAR = [40, 90];
+const GAVE_UP = [500];
 
 const bob = keyframes`
   to { translate: 0 -4px; }
@@ -62,8 +68,9 @@ const styles = {
     marginLeft: "-24px",
     marginTop: "calc(-8px - var(--size))",
     alignItems: "flex-start",
-    // Their stars are in front of everything, and never in the way of a tap.
-    "&.arrived, &.left": { zIndex: 1, pointerEvents: "none" },
+    // Their stars are in front of everything.
+    "&.arrived, &.left": { zIndex: 1 },
+    "&[aria-disabled=true]": { pointerEvents: "none" },
   },
   bubble: (theme) => ({
     position: "relative",
@@ -153,6 +160,11 @@ const styles = {
   },
 };
 
+function spinBy(view, angle) {
+  tickAtNotches(view.spin, view.spin + angle, NOTCH);
+  view.spin += angle;
+}
+
 function throwStars({ left, top, width }) {
   confetti({
     origin: { x: (left + width / 2) / window.innerWidth, y: top / window.innerHeight },
@@ -224,7 +236,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
       const seconds = Math.min((now - last) / 1000, 0.1);
       last = now;
       const { current } = view;
-      current.spin += current.speed * seconds;
+      spinBy(current, current.speed * seconds);
       current.speed *= Math.exp(-4 * seconds);
       current.seen ||= stage.current.getBoundingClientRect().top < window.innerHeight * 0.7;
       play(game.current, seconds);
@@ -270,8 +282,12 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
           copyGame();
           if (rider && isRated(rider)) {
             onRated(rider.stars);
+            const marker = markers.current[game.current.riders.indexOf(rider)];
+            if (isOnScreen(marker)) {
+              vibrate(rider.state === "left" ? GAVE_UP : Array(rider.stars).fill(STAR).flat());
+            }
             if (rider.stars === 5) {
-              throwStars(markers.current[game.current.riders.indexOf(rider)].getBoundingClientRect());
+              throwStars(marker.getBoundingClientRect());
             }
           }
         },
@@ -305,7 +321,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
       view.current.speed = 0;
     },
     onTurn: (x) => {
-      view.current.spin -= x * SPIN_PER_PIXEL;
+      spinBy(view.current, -x * SPIN_PER_PIXEL);
     },
     onLetGo: (speed) => {
       const perSecond = -speed * SPIN_PER_PIXEL * 1000;
@@ -338,6 +354,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
                 beep beep!
               </Typography>
             ) : null}
+            <TapVibration pattern={HONK} />
           </ButtonBase>
         ) : null}
         {riders.map((rider, i) => {
@@ -369,6 +386,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
                   </Typography>
                 ) : null}
               </Box>
+              <TapVibration />
             </ButtonBase>
           );
         })}
@@ -384,6 +402,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
             <Box sx={[styles.bubble, ducks && !ducks.hurried && styles.bob]}>
               <DuckIcon />
             </Box>
+            <TapVibration />
           </ButtonBase>
         ) : null}
       </Box>

@@ -16,6 +16,8 @@ import {
   Typography,
 } from "@mui/material";
 import { keyframes } from "@emotion/react";
+import TapVibration, { SwitchTick } from "../shared/TapVibration.jsx";
+import { tick, vibrate } from "../shared/util/vibrate.js";
 import { LIMITS, readResponse, weddingLoad, weddingPost } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import { RED_ROSE, growRose } from "./rareRoses.js";
@@ -25,7 +27,7 @@ import { bordered, focusRing, tint } from "./styles.js";
 
 const SEND_EVERY_MS = 1000;
 const NEWS_MS = 4000;
-const VIBRATE_MS = 15;
+const NEW_RANK_VIBRATION = [40, 60, 40, 60, 120];
 // A click this soon after a touch comes from the same tap.
 const SAME_TAP_MS = 500;
 
@@ -36,9 +38,6 @@ const RANK_BURST = 14;
 const MAX_FLOATING = 150;
 
 const TOP_LEADERS = 5;
-
-// Pages can't make an iPhone vibrate, but it gives a little tick when a finger flips a switch.
-const NEEDS_SWITCH = !("vibrate" in navigator) && "switch" in HTMLInputElement.prototype;
 
 const SEND_ERRORS = {
   unauthorized: "You've been logged out. Reload the page and log in again.",
@@ -126,12 +125,6 @@ const styles = {
     "@media (prefers-reduced-motion: reduce)": { transition: "none" },
     "&.Mui-focusVisible": { ...focusRing, outlineOffset: "3px" },
   },
-  switch: {
-    position: "absolute",
-    inset: 0,
-    borderRadius: "50%",
-    "& input": { position: "absolute", visibility: "hidden" },
-  },
   buttonLabel: {
     marginBottom: "10px",
     fontSize: "1.05rem",
@@ -168,6 +161,7 @@ const styles = {
     fontWeight: 500,
   },
   name: {
+    position: "relative",
     margin: 0,
     textAlign: "left",
   },
@@ -330,6 +324,7 @@ function useRoses() {
 
   return {
     ready: saved !== null,
+    isSaved: saved?.mine > 0,
     mine: (saved?.mine ?? 0) + unsaved,
     total: (saved?.total ?? 0) + unsaved,
     leaders: saved?.leaders ?? [],
@@ -402,7 +397,7 @@ function progressText(roses) {
 // A little game: tap to send Ellie and Mark roses, for no reason at all.
 export default function RoseGame() {
   const { guest } = useOutletContext();
-  const { ready, mine, total, leaders, named, error, add, showName } = useRoses();
+  const { ready, isSaved, mine, total, leaders, named, error, add, showName } = useRoses();
   const [floating, setFloating] = useState([]);
   const [news, setNews] = useBriefly(NEWS_MS);
   const [rose, setRose] = useState(RED_ROSE);
@@ -434,7 +429,6 @@ export default function RoseGame() {
     const isNewRank = badge !== badgeFor(mine);
     add(worth);
     setRose(growRose());
-    navigator.vibrate?.(VIBRATE_MS);
     if (rose.news) {
       setNews(rose.news);
     } else if (isNewRank) {
@@ -442,10 +436,13 @@ export default function RoseGame() {
     }
     if (worth > 1) {
       launch(worth, color, 130, 220);
+      vibrate(rose.vibration);
     } else if (isNewRank) {
       launch(RANK_BURST, color, 130, 220);
+      vibrate(NEW_RANK_VIBRATION);
     } else {
       launch(1, color, 50, 160);
+      tick();
     }
   };
 
@@ -514,12 +511,7 @@ export default function RoseGame() {
             >
               <Rose size={76} />
               <Typography component="span" sx={styles.buttonLabel}>Tap to send</Typography>
-              {NEEDS_SWITCH ? (
-                <Box component="label" aria-hidden sx={styles.switch}>
-                  {/* Its click would count the same tap again. */}
-                  <input type="checkbox" switch="" tabIndex={-1} onClick={(event) => event.stopPropagation()} />
-                </Box>
-              ) : null}
+              <SwitchTick />
             </ButtonBase>
           </Box>
           <div>
@@ -535,12 +527,13 @@ export default function RoseGame() {
             </Typography>
           </div>
           {error ? <Alert severity="warning">{error}</Alert> : null}
-          {guest && mine > 0 ? (
+          {/* Waits for the first rose to be saved, because iPhones drop a tap's tick when something clickable appears. */}
+          {guest && isSaved ? (
             <FormControlLabel
               control={
                 <Checkbox color="secondary" checked={named} onChange={(event) => showName(event.target.checked)} />
               }
-              label="Show my name on the leaderboard"
+              label={<>Show my name on the leaderboard<TapVibration /></>}
               slotProps={{ typography: { variant: "body2" } }}
               sx={styles.name}
             />

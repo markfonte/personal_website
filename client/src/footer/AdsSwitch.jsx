@@ -7,8 +7,10 @@ import {
   Snackbar,
   Switch,
 } from "@mui/material";
+import TapVibration from "../shared/TapVibration.jsx";
 import { getCookie, setCookie } from "../shared/util/Cookies.js";
-import { prefersReducedMotion } from "../shared/util/scroll.js";
+import { isOnScreen, prefersReducedMotion } from "../shared/util/scroll.js";
+import { vibrate } from "../shared/util/vibrate.js";
 
 const loadPoof = () => import("./poof.js");
 
@@ -20,8 +22,12 @@ const swell = keyframes`
   100% { transform: scale(1.6); }
 `;
 
+// Grows with every wobble, and then the boom.
+const EXPLOSION = [20, 100, 40, 80, 60, 60, 80, 40, 90, 30, 400];
+
 const styles = {
   label: {
+    position: "relative",
     margin: "4px",
     color: "text.secondary",
   },
@@ -48,8 +54,14 @@ export default function AdsSwitch() {
     }
   };
 
+  // The switch has animations of its own.
+  const handleAnimationStart = ({ target, currentTarget }) => {
+    if (target === currentTarget && isOnScreen(currentTarget)) {
+      vibrate(EXPLOSION);
+    }
+  };
+
   const handleAnimationEnd = ({ target, currentTarget }) => {
-    // The switch has animations of its own.
     if (target !== currentTarget) {
       return;
     }
@@ -63,6 +75,7 @@ export default function AdsSwitch() {
       <Collapse in={step !== "gone"} unmountOnExit>
         <FormControlLabel
           sx={[styles.label, styles[step]]}
+          onAnimationStart={handleAnimationStart}
           onAnimationEnd={handleAnimationEnd}
           control={
             <Switch
@@ -72,7 +85,7 @@ export default function AdsSwitch() {
               color="secondary"
             />
           }
-          label="show advertisements"
+          label={<>show advertisements<TapVibration /></>}
           slotProps={{ typography: { variant: "caption" } }}
         />
       </Collapse>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Fade, Typography } from "@mui/material";
 import { CardGiftcard } from "@mui/icons-material";
+import TapVibration from "../shared/TapVibration.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import { lastSeen, saveSeen } from "./seen.js";
 import WeddingPage from "./WeddingPage.jsx";
@@ -9,6 +10,7 @@ import WeddingPage from "./WeddingPage.jsx";
 const noGiftsPhoto = weddingPhotoUrl("no-gifts.webp");
 
 const FADE_MS = 1500;
+const BA_DUM_TSS = [40, 80, 80, 180, 250];
 
 const styles = {
   page: {
@@ -86,6 +88,7 @@ export default function WeddingRegistry() {
             onClick={reveal}
           >
             View our registry
+            <TapVibration pattern={BA_DUM_TSS} />
           </Button>
         )}
       </Box>

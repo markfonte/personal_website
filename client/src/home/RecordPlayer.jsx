@@ -7,6 +7,7 @@ import SitePrivacy from "../shared/SitePrivacy.jsx";
 import SpotifyLogo, { songPanel } from "../shared/SpotifyLogo.jsx";
 import SpotifyPlayer from "../shared/SpotifyPlayer.jsx";
 import SpotifyTerms from "../shared/SpotifyTerms.jsx";
+import TapVibration from "../shared/TapVibration.jsx";
 import { focusRing } from "../shared/styles.js";
 import { scrollBehavior, smoothScrollTo } from "../shared/util/scroll.js";
 import { hasEnded, isPlaying } from "./playback.js";
@@ -117,6 +118,8 @@ const styles = {
     borderRadius: "4px",
     color: "grey.700",
     backgroundColor: "grey.400",
+    // Nothing may be on top of it, so a tap goes through to the vibration behind it.
+    pointerEvents: "none",
   },
   title: {
     paddingTop: "6px",
@@ -158,6 +161,7 @@ function Cover({ title, link, isAlbum, load, picked, playing, onPick }) {
         sx={styles.sleeve}
       >
         <Box sx={[styles.disc, picked ? styles.out : styles.peeking, playing && styles.spinning]} />
+        <TapVibration />
         {image ? (
           <Box component="img" src={image} alt="" sx={styles.cover} />
         ) : (

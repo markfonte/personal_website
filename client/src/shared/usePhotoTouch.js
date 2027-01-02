@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
-import { WHOLE, follow, withinEdges } from "./photoZoom.js";
+import { MAX_ZOOM, WHOLE, follow, withinEdges } from "./photoZoom.js";
 import { prefersReducedMotion } from "./util/scroll.js";
+import { tick } from "./util/vibrate.js";
 
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -69,9 +70,18 @@ export function usePhotoTouch(row, shown, onClose) {
         grip.closing = view.zoom === 1 && down > Math.abs(across);
       }
       if (grip.closing) {
+        // Letting go now closes it, or doesn't anymore.
+        if ((down > CLOSE_PX) !== (view.y > CLOSE_PX)) {
+          tick();
+        }
         place({ ...WHOLE, y: Math.max(down, 0) });
       } else {
-        placeWithinEdges(follow(grip.view, grip, fingers));
+        const next = follow(grip.view, grip, fingers);
+        // The photo doesn't get any bigger or smaller than this.
+        if (next.zoom !== view.zoom && [WHOLE.zoom, MAX_ZOOM].includes(next.zoom)) {
+          tick();
+        }
+        placeWithinEdges(next);
       }
     };
 
