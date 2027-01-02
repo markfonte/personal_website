@@ -86,18 +86,22 @@ CalendarArt.propTypes = {
   date: PropTypes.string.isRequired,
 };
 
-// The game's Cybercab from the side.
+// The game's Cybercab from the side. Without the visible overflow, browsers cut off the bottom of the wheels.
 export function RobotaxiArt() {
   return (
-    <svg viewBox="0 0 48 26" style={{ width: "2.1em", height: "1.14em", verticalAlign: "-0.2em" }} aria-hidden>
+    <svg
+      viewBox="0 0 48 16.5"
+      style={{ width: "2.4em", height: "0.825em", verticalAlign: "-0.06em", overflow: "visible" }}
+      aria-hidden
+    >
+      <path d="M0 11.7v1.4c0 1 1.2 1.6 2.6 1.6h32.7l11.5-1.3c.4 0 .6-.3.7-.7l.5-2.5z" fill="#171b20" />
       <path
-        d="M2.5 18C2 14.8 3.6 12.9 7 11.8 12.6 7.6 18 4 24.6 4c7.8 0 14.4 3.2 19.8 7 1.2.9 1.6 2 1.5 3.6l-.4 3.3c-.1.8-.5 1.1-1.2 1.1H3.7c-.7 0-1.1-.3-1.2-1z"
+        d="M0 12.4v-2.1C0 8.9.6 8.4 2.3 7.7 4.6 6.6 7 5.3 12 5.2 15.6 2.7 18.4.2 24 .2c7.6 0 14.9 3.1 19.8 4.5 1.3.4 2.5.6 3.7.8v4.8z"
         fill="#d0b27c"
       />
-      <path d="M11 11.9C15.4 8.3 19.4 6 24.6 6c6.2 0 11.8 2.2 16.2 5-5.4 1.2-11.6 1.7-17.8 1.7-4.6 0-8.6-.2-12-.8z" fill="#171b20" />
-      <path d="M23.4 6l.8 6.7" stroke="#d0b27c" />
-      {[11.5, 37].map((x) => (
-        <circle key={x} cx={x} cy="18.5" r="4.7" fill="#e2cda3" stroke="#171b20" strokeWidth="1.6" />
+      <path d="M13.6 5.4C16.8 3.1 19.4 1.2 24 1.2c4.6 0 8.6 1 12.4 2.1-3.8 1.4-14.8 1.8-22.8 2.1z" fill="#171b20" />
+      {[6.9, 39.9].map((x) => (
+        <circle key={x} cx={x} cy="12" r="3.9" fill="#e2cda3" stroke="#171b20" strokeWidth="1.2" />
       ))}
     </svg>
   );

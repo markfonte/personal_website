@@ -6,11 +6,9 @@ import {
   Typography,
 } from "@mui/material";
 import PropTypes from "prop-types";
+import { Link as RouterLink } from "react-router";
 import PhotoWall from "../shared/PhotoWall.jsx";
 import { homePhotos } from "./homePhotos.js";
-
-const awsLink = `https://aws.amazon.com/`;
-const teslaLink = `https://tesla.com`;
 
 // Leaves room for the card's title on a laptop's first screen.
 const wallHeight = { xs: "340px", sm: "clamp(300px, 100svh - 450px, 520px)" };
@@ -38,8 +36,8 @@ export default function WelcomeCard({ isDarkTheme }) {
         <Typography variant="body1">
           I lead the Toolbox team at{" "}
           <Link
-            color="secondary"
-            href={teslaLink}
+            component={RouterLink}
+            to="/#tesla_card"
             className={teslaColor}
             underline="hover"
           >
@@ -47,11 +45,18 @@ export default function WelcomeCard({ isDarkTheme }) {
           </Link>
           . We build the software technicians use to diagnose and repair Tesla
           vehicles, Robotaxis and Optimus robots. Before that I worked at{" "}
-          <span className={justlightColor}>JustLight</span>{" "}
+          <Link
+            component={RouterLink}
+            to="/#justlight_card"
+            className={justlightColor}
+            underline="hover"
+          >
+            JustLight
+          </Link>{" "}
           and{" "}
           <Link
-            color="secondary"
-            href={awsLink}
+            component={RouterLink}
+            to="/#amazon_card"
             className={amazonColor}
             underline="hover"
           >

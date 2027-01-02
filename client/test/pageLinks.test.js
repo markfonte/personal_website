@@ -13,7 +13,7 @@ test("every link to a part of the main page goes to something that exists", () =
   const source = [".", "home", "work", "footer"].map(read).join("\n");
   const links = [...source.matchAll(/["']\/#(\w+)["']|section="#(\w+)"/g)].map(([, link, section]) => link ?? section);
 
-  for (const name of ["work_card", "contact_card"]) {
+  for (const name of ["work_card", "contact_card", "tesla_card", "justlight_card", "amazon_card", "michigan_card"]) {
     assert.ok(links.includes(name), name);
   }
   const missing = links.filter((link) => !source.includes(`id="${link}"`) && !source.includes(`id: "${link.replace("news_", "")}"`));

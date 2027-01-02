@@ -15,8 +15,8 @@ const styles = {
     // On phones the next job's edge runs off the side of the card. The last job keeps its margin.
     "& > :last-child": { marginRight: { xs: "-16px", sm: 0 } },
     "& [role=tabpanel]:last-child": { marginRight: { xs: "8px", sm: 0 } },
-    // Keeps a swipe from leaving a story partway through.
-    "& :has(> [role=tabpanel]:not([inert]) [aria-expanded=true])": { overflowX: "hidden" },
+    // Keeps a swipe from leaving a story partway through. Hiding the overflow would cut Safari's own scrolls short.
+    "& :has(> [role=tabpanel]:not([inert]) [aria-expanded=true])": { touchAction: "pan-y pinch-zoom" },
   },
   logo: {
     boxSizing: "border-box",

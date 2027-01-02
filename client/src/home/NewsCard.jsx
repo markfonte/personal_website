@@ -30,10 +30,16 @@ const MAX_LINES = 8;
 
 const pictures = newsArticles.map(({ picture }) => picture);
 
+const centered = {
+  justifySelf: "center",
+  width: "100%",
+  maxWidth: "374px",
+};
+
 const styles = {
   articles: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
+    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 290px), 1fr))",
     columnGap: "16px",
     maxWidth: "764px",
     margin: "0 auto",
@@ -44,9 +50,7 @@ const styles = {
     display: "grid",
     gridRow: "span 4",
     gridTemplateRows: "subgrid",
-    justifySelf: "center",
-    width: "100%",
-    maxWidth: "374px",
+    ...centered,
     marginBottom: "16px",
     textAlign: "center",
     scrollMarginTop: "12px",
@@ -89,11 +93,38 @@ const styles = {
       margin: "8px 0 !important",
     },
   },
+  // The next headlines fade out behind the button.
+  next: {
+    rowGap: "10px",
+    maxHeight: "140px",
+    padding: "0 12px 48px",
+    overflow: "hidden",
+    maskImage: "linear-gradient(#000 50px, transparent 105px)",
+  },
+  headline: {
+    ...centered,
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    textAlign: "left",
+    cursor: "pointer",
+  },
+  thumbnail: {
+    flexShrink: 0,
+    width: "80px",
+    height: "50px",
+    objectFit: "cover",
+    borderRadius: "4px",
+  },
   more: {
+    position: "relative",
     display: "flex",
     justifyContent: "center",
     gap: "8px",
-    paddingBottom: "12px",
+    paddingBottom: "16px",
+  },
+  overNext: {
+    marginTop: "-32px",
   },
 };
 
@@ -200,6 +231,7 @@ export default function NewsCard() {
   const [chosen, setChosen] = useState(START_COUNT);
   const [visit, setVisit] = useState({ key: null, linked: 0 });
   const count = Math.max(chosen, visit.linked);
+  const next = newsArticles.slice(count, count + MORE_COUNT);
   const card = useRef(null);
   const list = useRef(null);
   const moreButton = useRef(null);
@@ -227,6 +259,11 @@ export default function NewsCard() {
     smoothScrollTo(card.current, "start");
   };
 
+  const openHeadline = (index) => {
+    flushSync(() => setChosen(count + MORE_COUNT));
+    smoothScrollTo(list.current.children[index], "nearest");
+  };
+
   return (
     <Card raised id="news_card" className="large-card" ref={card}>
       <CardHeader className="card-header" title={<>Recent News <NewsArt /></>} sx={{ marginTop: "16px" }} />
@@ -235,9 +272,27 @@ export default function NewsCard() {
           <Article key={article.id} article={article} onOpenPicture={() => open(article.picture)} />
         ))}
       </Box>
-      <Box sx={styles.more}>
-        {count < newsArticles.length ? (
-          <Button ref={moreButton} variant="outlined" onClick={showMore}>
+      {next.length ? (
+        <Box aria-hidden sx={[styles.articles, styles.next]}>
+          {next.map(({ id, title, date, picture }, i) => (
+            <Box key={id} onClick={() => openHeadline(count + i)} sx={styles.headline}>
+              <img
+                src={picture.src}
+                alt=""
+                style={{ ...styles.thumbnail, objectPosition: picture.position }}
+                loading="lazy"
+              />
+              <div>
+                <Typography color="primary" sx={{ lineHeight: 1.25 }}>{title}</Typography>
+                <Typography variant="body2" color="textSecondary">{date}</Typography>
+              </div>
+            </Box>
+          ))}
+        </Box>
+      ) : null}
+      <Box sx={[styles.more, next.length > 0 && styles.overNext]}>
+        {next.length ? (
+          <Button ref={moreButton} variant="contained" size="large" endIcon={<ExpandMoreIcon />} onClick={showMore}>
             Show more news
           </Button>
         ) : null}

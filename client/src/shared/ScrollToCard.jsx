@@ -26,7 +26,8 @@ export default function ScrollToCard() {
         }
         // Right after the page loads, browsers would draw the keyboard's ring around it even for a mouse or a finger.
         const focusVisible = document.activeElement === document.body ? false : undefined;
-        const control = card.querySelector('[role=tab][aria-selected=true], [aria-current=true], a');
+        const tab = document.querySelector(`[role=tab][aria-controls="${card.parentElement.id}"]`);
+        const control = tab ?? card.querySelector('[role=tab][aria-selected=true], [aria-current=true], a');
         control?.focus({ preventScroll: true, focusVisible });
       }
     });

@@ -39,7 +39,7 @@ export default function RobotaxiCard({ isDarkTheme }) {
     <Card raised id="robotaxi_card" className="large-card">
       <CardHeader
         className="card-header"
-        title={<>Tiny Robotaxi <RobotaxiArt /></>}
+        title={<>Tiny Robotaxi Game <RobotaxiArt /></>}
         subheader={
           rides ? `your rating: ★ ${rating.toFixed(1)} · ${rides} ${rides === 1 ? "ride" : "rides"}` : "no rides yet"
         }

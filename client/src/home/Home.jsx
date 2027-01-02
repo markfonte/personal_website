@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Fragment, lazy, Suspense, useEffect } from "react";
 import PageLike from "../shared/PageLike.jsx";
 const GimbleCard = lazy(() => import("./GimbleCard.jsx"));
 const TechStackCard = lazy(() => import("./TechStackCard.jsx"));
@@ -7,6 +7,7 @@ const WelcomeCard = lazy(() => import("./WelcomeCard.jsx"));
 const WorkCard = lazy(() => import("../work/WorkCard.jsx"));
 const ContactCard = lazy(() => import("./ContactCard.jsx"));
 import PropTypes from "prop-types";
+import { Link as RouterLink } from "react-router";
 import { Typography, Link, Box } from "@mui/material";
 import CardColumns from "../shared/CardColumns.jsx";
 import CardLoader from "../shared/CardLoader.jsx";
@@ -24,9 +25,16 @@ const cards = [
 ];
 const rightCards = [NewsCard, WorkCard, RobotaxiCard, ContactCard];
 
-const teslaLink = "https://www.tesla.com/";
-const umichLink = "https://umich.edu/";
-const awsLink = `https://aws.amazon.com/`;
+// Each color is a pair of classes in App.css, one per theme.
+const bio = [
+  { name: "Tesla", text: "senior developer + team lead", link: "/#tesla_card", color: "tesla-color" },
+  { before: "ex-", name: "JustLight", text: "software team lead", link: "/#justlight_card", color: "justlight-color" },
+  { before: "ex-", name: "AWS", text: "developer", link: "/#amazon_card", color: "amazon-color" },
+  { name: "University of Michigan", text: "computer science", link: "/#michigan_card", color: "michigan-color" },
+  { name: "Full stack", text: "developer", color: "full-stack-color" },
+];
+// Wide screens show this many on the first line.
+const FIRST_LINE_COUNT = 3;
 
 const styles = {
   root: {
@@ -39,11 +47,19 @@ const styles = {
     textAlign: "center",
     justifyContent: "center",
   },
+  // Phones show one part per line.
+  part: {
+    display: { xs: "block", sm: "inline-block" },
+    textWrap: "balance",
+  },
+  dot: {
+    display: { xs: "none", sm: "inline" },
+  },
   // Wide screens start a new line here, instead of leaving the dot at the end of this one.
   lineEnd: {
-    display: { lg: "block" },
-    height: { lg: 0 },
-    visibility: { lg: "hidden" },
+    display: { xs: "none", sm: "inline", md: "block" },
+    height: { md: 0 },
+    visibility: { md: "hidden" },
   },
 };
 
@@ -61,39 +77,28 @@ export default function Home({ isDarkTheme }) {
     };
   }, []);
 
-  const justlightColor = isDarkTheme
-    ? "justlight-color-light"
-    : "justlight-color-dark";
-  const teslaColor = isDarkTheme ? "tesla-color-light" : "tesla-color-dark";
-  const amazonColor = isDarkTheme ? "amazon-color-light" : "amazon-color-dark";
-  const michiganColor = isDarkTheme
-    ? "michigan-color-light"
-    : "michigan-color-dark";
-  const fullStackColor = isDarkTheme
-    ? "full-stack-color-light"
-    : "full-stack-color-dark";
-
   return (
     <Box sx={styles.root}>
       <Typography sx={styles.title} variant="h6">
-        {" "}
-        <Link href={teslaLink} className={teslaColor} underline="hover">
-          Tesla
-        </Link>{" "}
-        senior software engineering team lead · ex-
-        <span className={justlightColor}>JustLight</span>{" "}
-        software engineering team lead · ex-
-        <Link href={awsLink} className={amazonColor} underline="hover">
-          AWS
-        </Link>{" "}
-        software engineer
-        <Box component="span" sx={styles.lineEnd}>{" · "}</Box>
-        <Link href={umichLink} className={michiganColor} underline="hover">
-          University of Michigan
-        </Link>{" "}
-        computer science in engineering ·{" "}
-        <span className={fullStackColor}>Full stack</span>{" "}
-        developer
+        {bio.map(({ before, name, text, link, color }, i) => {
+          const className = `${color}-${isDarkTheme ? "light" : "dark"}`;
+          return (
+            <Fragment key={name}>
+              {i > 0 ? (
+                <Box component="span" sx={i === FIRST_LINE_COUNT ? styles.lineEnd : styles.dot}>{" · "}</Box>
+              ) : null}
+              <Box component="span" sx={styles.part}>
+                {before}
+                {link ? (
+                  <Link component={RouterLink} to={link} className={className} underline="hover">{name}</Link>
+                ) : (
+                  <span className={className}>{name}</span>
+                )}{" "}
+                {text}
+              </Box>
+            </Fragment>
+          );
+        })}
       </Typography>
       <Suspense fallback={<CardLoader />}>
         <CardColumns
