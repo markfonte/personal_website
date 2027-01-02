@@ -1,4 +1,5 @@
 import react from "eslint-plugin-react";
+import globals from "globals";
 import { version as reactVersion } from "react";
 
 const config = [
@@ -7,6 +8,8 @@ const config = [
     react.configs.flat["jsx-runtime"],
     {
         files: ["**/*.js", "**/*.jsx"],
+
+        languageOptions: { globals: globals.browser },
 
         settings: {
             react: {
@@ -18,6 +21,8 @@ const config = [
 
         rules: {
             "linebreak-style": 1,
+            // Catches a lost import, which the tests and the build miss.
+            "no-undef": "error",
             // Safari's on/off switch, which the plugin doesn't know yet.
             "react/no-unknown-property": ["error", { ignore: ["switch"] }],
         },
