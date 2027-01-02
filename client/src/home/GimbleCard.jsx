@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card, CardActions, CardContent, CardHeader, Typography } from "@mui/material";
-import PhotoSlideshow from "../shared/PhotoSlideshow.jsx";
+import PhotoWall from "../shared/PhotoWall.jsx";
 import appleMusicLogo from "../static/logos/apple_music_logo.svg";
 import youtubeLogo from "../static/logos/youtube_logo.svg";
 import { MicArt } from "./cardArt.jsx";
@@ -28,6 +28,11 @@ const records = [
   { title: "715 - CR∑∑KS", link: "https://open.spotify.com/track/69Wf0jtGtFujPkddCZMdCl" },
 ];
 
+const wallHeight = { xs: "220px", sm: "300px" };
+
+// Longer than the silence between two records.
+const PHOTO_REST_MS = 3000;
+
 const styles = {
   // Spotify allows nothing on top of its covers, so on phones the back to top button goes behind this card.
   card: {
@@ -49,11 +54,17 @@ const styles = {
 
 export default function GimbleCard() {
   const [playing, setPlaying] = useState(false);
+  const [still, setStill] = useState(false);
+
+  // Spotify doesn't allow its music with a slideshow, so the photos hold still until the music stops.
+  useEffect(() => {
+    const timer = setTimeout(() => setStill(playing), playing ? 0 : PHOTO_REST_MS);
+    return () => clearTimeout(timer);
+  }, [playing]);
 
   return (
     <Card raised id="gimble_card" className="large-card" sx={styles.card}>
-      {/* Spotify doesn't allow its music with a slideshow, so the photos hold still while a song plays. */}
-      <PhotoSlideshow label="Photos of Gimble" photos={gimblePhotos} held={playing} />
+      <PhotoWall label="Photos of Gimble" photos={gimblePhotos} height={wallHeight} oneRow still={still} />
       <CardContent sx={styles.content}>
         <div>
           <CardHeader

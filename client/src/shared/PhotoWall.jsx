@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, ButtonBase, IconButton, Tooltip } from "@mui/material";
-import { FastForward } from "@mui/icons-material";
+import { FastForward, Pause, PlayArrow } from "@mui/icons-material";
 import { prefersReducedMotion, scrollBehavior } from "./util/scroll.js";
-import PhotoControls from "./PhotoControls.jsx";
 import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
 import { columnRatio, photoColumns, shuffled } from "./photoColumns.js";
 import { useOpenPhoto } from "./useOpenPhoto.js";
@@ -60,6 +59,15 @@ const styles = {
   },
   loaded: {
     opacity: 1,
+  },
+  controls: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    display: "flex",
+    borderTopLeftRadius: "6px",
+    color: "common.white",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
   },
   // Keeps phones from selecting something or scrolling during a long press.
   hold: {
@@ -207,6 +215,10 @@ function useReach(wall) {
   useEffect(() => {
     const view = wall.current;
     const update = () => {
+      // A wall further down the page loads nothing until someone gets close to it.
+      if (view.getBoundingClientRect().top > window.innerHeight * 2) {
+        return;
+      }
       const edge = wallPosition(view) + view.clientWidth * 2.5;
       const near = [...view.firstElementChild.children].filter((column) => column.offsetLeft < edge).length;
       setReach((columns) => Math.max(columns, near));
@@ -223,20 +235,23 @@ function useReach(wall) {
   return reach;
 }
 
-export default function PhotoWall({ label, photos, height }) {
+// `oneRow` suits a few wide photos, because in two rows nearly all of them would be in view at once.
+// `still` stops the wall and hides its buttons.
+export default function PhotoWall({ label, photos, height, oneRow = false, still = false }) {
   const wall = useRef(null);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   const [fast, setFast] = useState(false);
   // A new order each time, so people who come back see different photos first.
-  const [columns] = useState(() => photoColumns(shuffled(photos)));
+  const [columns] = useState(() => photoColumns(shuffled(photos), oneRow));
   const ordered = columns.flat();
   const { start, open, close } = useOpenPhoto(ordered, label);
   const reach = useReach(wall);
+  const playLabel = playing ? "Pause photos" : "Play photos";
   let speed = playing && start === -1 ? PX_PER_SECOND : 0;
   if (fast) {
     speed = PX_PER_SECOND * FAST_FORWARD;
   }
-  useDrift(wall, speed);
+  useDrift(wall, still ? 0 : speed);
 
   const handleKeyDown = (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -269,7 +284,7 @@ export default function PhotoWall({ label, photos, height }) {
           ))}
         </Box>
       </Box>
-      <PhotoControls playing={playing} onToggle={() => setPlaying(!playing)}>
+      <Box sx={styles.controls} style={{ visibility: still ? "hidden" : undefined }}>
         <Tooltip title="Hold to fast forward" arrow disableTouchListener>
           <IconButton
             color="inherit"
@@ -290,7 +305,12 @@ export default function PhotoWall({ label, photos, height }) {
             <FastForward />
           </IconButton>
         </Tooltip>
-      </PhotoControls>
+        <Tooltip title={playLabel} arrow disableTouchListener>
+          <IconButton color="inherit" aria-label={playLabel} onClick={() => setPlaying(!playing)}>
+            {playing ? <Pause /> : <PlayArrow />}
+          </IconButton>
+        </Tooltip>
+      </Box>
       <PhotoViewer label={label} photos={ordered} start={start} onClose={close} />
     </Box>
   );
@@ -300,4 +320,6 @@ PhotoWall.propTypes = {
   label: PropTypes.string.isRequired,
   photos: PropTypes.arrayOf(photoShape).isRequired,
   height: PropTypes.object.isRequired,
+  oneRow: PropTypes.bool,
+  still: PropTypes.bool,
 };

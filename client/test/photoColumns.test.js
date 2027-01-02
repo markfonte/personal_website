@@ -11,6 +11,10 @@ test("wide photos share a column in pairs, and tall ones stand alone", () => {
   assert.deepEqual(photoColumns([]), []);
 });
 
+test("in one row, every photo stands alone", () => {
+  assert.deepEqual(photoColumns([wide, wide, tall], true), [[wide], [wide], [tall]]);
+});
+
 test("shuffling keeps every photo and leaves the original list alone", (t) => {
   const list = [1, 2, 3, 4];
   t.mock.method(Math, "random", () => 0);

@@ -9,8 +9,8 @@ export function shuffled(list) {
 
 const isWide = ({ width, height }) => width > height;
 
-// Tall photos get a column each, and each wide one shares a column with the next wide one.
-export function photoColumns(photos) {
+// Tall photos get a column each, and each wide one shares a column with the next wide one, unless they go in one row.
+export function photoColumns(photos, oneRow) {
   const columns = [];
   let waiting = null;
   for (const photo of photos) {
@@ -20,7 +20,7 @@ export function photoColumns(photos) {
     } else {
       const column = [photo];
       columns.push(column);
-      if (isWide(photo)) {
+      if (isWide(photo) && !oneRow) {
         waiting = column;
       }
     }
