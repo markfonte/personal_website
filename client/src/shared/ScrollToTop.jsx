@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Box, Fab, Tooltip, Zoom } from '@mui/material';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
-import { scrollBehavior } from './util/scroll.js';
+import { followScroll, scrollBehavior } from './util/scroll.js';
 
 const SHOW_AFTER_PX = 240;
 
@@ -13,28 +13,35 @@ const styles = {
     right: 24,
     zIndex: 1200,
   },
+  // The wedding admin page has its search button in the corner.
+  aboveSearch: {
+    bottom: 88,
+  },
 };
 
-export function useScrolledDown() {
-  const [scrolledDown, setScrolledDown] = useState(false);
+function useScrolledBackUp() {
+  const [scrolledBackUp, setScrolledBackUp] = useState(false);
 
   useEffect(() => {
+    let last = { y: 0, movesUp: 0 };
+
     const onScroll = () => {
-      setScrolledDown(window.scrollY > SHOW_AFTER_PX);
+      last = followScroll(last, window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+      // A single move can be the page jumping by itself, such as to what a search found.
+      setScrolledBackUp(last.movesUp > 1 && last.y > SHOW_AFTER_PX);
     };
 
-    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  return scrolledDown;
+  return scrolledBackUp;
 }
 
 export default function ScrollToTop() {
   const { pathname } = useLocation();
   // On phones it would cover the fields of the RSVP.
-  const visible = useScrolledDown() && !pathname.startsWith('/ellie/rsvp');
+  const visible = useScrolledBackUp() && !pathname.startsWith('/ellie/rsvp');
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -42,7 +49,7 @@ export default function ScrollToTop() {
 
   return (
     <Zoom in={visible} unmountOnExit>
-      <Box sx={styles.fab}>
+      <Box sx={[styles.fab, pathname.startsWith('/ellie/admin') && styles.aboveSearch]}>
         <Tooltip title="back to top" arrow placement="left">
           <Fab
             color="secondary"

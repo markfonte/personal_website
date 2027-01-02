@@ -6,6 +6,16 @@ export function scrollBehavior() {
   return prefersReducedMotion() ? "auto" : "smooth";
 }
 
+const JITTER_PX = 10;
+
+// Counts the moves up in a row. Safari goes past the end of the page, and bouncing back from there doesn't count.
+export function followScroll(last, y, end) {
+  if (Math.abs(y - last.y) <= JITTER_PX) {
+    return last;
+  }
+  return { y, movesUp: y < last.y && y < end ? last.movesUp + 1 : 0 };
+}
+
 // How far to scroll to just show something: not at all if it's in view or covers the whole screen.
 export function distanceToShow(top, bottom, screenHeight) {
   return [0, top, bottom - screenHeight].sort((a, b) => a - b)[1];

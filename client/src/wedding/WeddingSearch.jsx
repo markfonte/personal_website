@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import PropTypes from "prop-types";
 import { IconButton, InputBase, Paper, Tooltip, Typography } from "@mui/material";
 import { Close, Search } from "@mui/icons-material";
-import { useScrolledDown } from "../shared/ScrollToTop.jsx";
 
 const styles = {
   root: {
@@ -14,11 +13,6 @@ const styles = {
     border: 1,
     borderColor: "divider",
     borderRadius: "999px",
-    transition: "bottom 0.2s",
-    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-  },
-  aboveBackToTop: {
-    bottom: 88,
   },
   // With the border, the same size as the back to top button.
   button: {
@@ -53,7 +47,6 @@ export default function WeddingSearch({ value, onChange, onOpen, count }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const input = useRef(null);
-  const scrolledDown = useScrolledDown();
 
   // Scrolling puts the keyboard away, because phones only keep the box in place while it's closed.
   useEffect(() => {
@@ -91,7 +84,7 @@ export default function WeddingSearch({ value, onChange, onOpen, count }) {
     <Paper
       role="search"
       elevation={6}
-      sx={[styles.root, scrolledDown && styles.aboveBackToTop, open && styles.box]}
+      sx={[styles.root, open && styles.box]}
       onKeyDown={handleKeyDown}
     >
       {open ? (
