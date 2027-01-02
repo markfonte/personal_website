@@ -26,7 +26,7 @@ export default function ScrollToCard() {
         }
         // Right after the page loads, browsers would draw the keyboard's ring around it even for a mouse or a finger.
         const focusVisible = document.activeElement === document.body ? false : undefined;
-        const control = card.querySelector('[role=tab][aria-selected=true], .MuiAccordionSummary-root, a');
+        const control = card.querySelector('[role=tab][aria-selected=true], [aria-current=true], a');
         control?.focus({ preventScroll: true, focusVisible });
       }
     });

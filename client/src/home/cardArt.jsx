@@ -57,6 +57,17 @@ export function ContactArt() {
   );
 }
 
+export function MicArt() {
+  const { info, secondary } = useTheme().palette;
+  return (
+    <svg viewBox="0 0 32 32" style={size} fill="none" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+      <rect x="11" y="3" width="10" height="16" rx="5" fill={info.main} fillOpacity="0.25" stroke={info.main} />
+      <path d="M11.5 9h9M11.5 13h9" stroke={info.main} />
+      <path d="M7 15a9 9 0 0 0 18 0M16 24v5M11 29h10" stroke={secondary.main} />
+    </svg>
+  );
+}
+
 export function CalendarArt({ date }) {
   const { secondary } = useTheme().palette;
   return (

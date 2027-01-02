@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Link, Typography } from "@mui/material";
-import { smoothScrollTo } from "../shared/util/scroll.js";
+import { smoothScrollTo } from "./util/scroll.js";
 
 const PLAYER_SCRIPT = "https://open.spotify.com/embed/iframe-api/v1";
-// The smallest size Spotify recommends.
-const PLAYER_HEIGHT = 152;
+const GIVE_UP_MS = 15000;
 
 const styles = {
   player: {
     width: "100%",
-    height: PLAYER_HEIGHT + "px",
     // Keeps the back to top button from covering the player, which Spotify doesn't allow.
     position: "relative",
     zIndex: 1201,
@@ -21,7 +19,7 @@ const styles = {
 
 let playerApi;
 
-// Waits for the first song someone plays, so nobody else's browser contacts the player.
+// Waits until there's a player to show, so nobody else's browser contacts Spotify.
 function loadPlayerApi() {
   playerApi ??= new Promise((resolve, reject) => {
     window.onSpotifyIframeApiReady = resolve;
@@ -37,7 +35,9 @@ function loadPlayerApi() {
   return playerApi;
 }
 
-export default function SongPlayer({ link }) {
+// Scrolls into view and starts the song, unless those are turned off. The normal height is the smallest one
+// Spotify recommends. `onCreated` gets Spotify's controls for the player.
+export default function SpotifyPlayer({ link, height = "152px", bringIntoView = true, autoPlay = true, onCreated }) {
   const playerRef = useRef(null);
   const [failed, setFailed] = useState(false);
 
@@ -45,9 +45,13 @@ export default function SongPlayer({ link }) {
     let current = true;
     let controller;
     const player = playerRef.current;
-    smoothScrollTo(player, "nearest");
+    if (bringIntoView) {
+      smoothScrollTo(player, "nearest");
+    }
 
-    loadPlayerApi()
+    // Spotify's script loads another one, and doesn't tell when that fails.
+    const tooLong = new Promise((_, reject) => setTimeout(reject, GIVE_UP_MS));
+    Promise.race([loadPlayerApi(), tooLong])
       .then((api) => {
         if (!current) {
           return;
@@ -55,12 +59,17 @@ export default function SongPlayer({ link }) {
         // Spotify swaps this element for its player, so React can't be the one to make it.
         const target = document.createElement("div");
         player.append(target);
-        const options = { uri: "spotify:track:" + link.split("/").pop(), width: "100%", height: PLAYER_HEIGHT };
-        api.createController(target, options, (created) => {
+        api.createController(target, { url: link, width: "100%", height: "100%" }, (created) => {
           controller = created;
-          player.querySelector("iframe").title = "Spotify player";
-          // Safari doesn't let this start the song, so guests there press play in the player.
-          controller.addListener("ready", () => controller.play());
+          const frame = player.querySelector("iframe");
+          frame.title = "Spotify player";
+          // Otherwise a player that's far off the screen waits for someone to scroll to it.
+          frame.loading = "eager";
+          // Safari doesn't let this start the song, so people there press play in the player.
+          if (autoPlay) {
+            controller.addListener("ready", () => controller.play());
+          }
+          onCreated?.(controller);
         });
       })
       .catch(() => {
@@ -76,17 +85,22 @@ export default function SongPlayer({ link }) {
   }, [link]);
 
   return failed ? (
-    <Typography variant="body2" role="alert" sx={{ width: "100%" }}>
+    // Only interrupts a screen reader when someone pressed play.
+    <Typography variant="body2" role={autoPlay ? "alert" : undefined} sx={{ width: "100%" }}>
       The player didn&#39;t load.{" "}
       <Link color="inherit" href={link} target="_blank" rel="noopener">
         Listen on Spotify
       </Link>
     </Typography>
   ) : (
-    <Box ref={playerRef} sx={styles.player} />
+    <Box ref={playerRef} sx={styles.player} style={{ height }} />
   );
 }
 
-SongPlayer.propTypes = {
+SpotifyPlayer.propTypes = {
   link: PropTypes.string.isRequired,
+  height: PropTypes.string,
+  bringIntoView: PropTypes.bool,
+  autoPlay: PropTypes.bool,
+  onCreated: PropTypes.func,
 };

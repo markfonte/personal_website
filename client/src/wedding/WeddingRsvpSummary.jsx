@@ -2,9 +2,10 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Button, Divider, Typography } from "@mui/material";
 import { CheckCircleOutlined } from "@mui/icons-material";
+import SpotifyLogo, { songPanel } from "../shared/SpotifyLogo.jsx";
 import { joinNames } from "./guests.js";
 import { answerTo, askedEventShape } from "./rsvpEvents.js";
-import { SongList, songPanel, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
+import { SongList, useSongDetails } from "./WeddingSongs.jsx";
 import SongTerms from "./WeddingSongTerms.jsx";
 
 const styles = {

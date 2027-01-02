@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import "../App.css";
 import universityOfMichiganLogoSmall from "../static/logos/university_of_michigan_logo_small.svg";
-import { Typography, Link, Tooltip, Box } from "@mui/material";
+import { Typography, Link, Tooltip, Box, Collapse } from "@mui/material";
 import { useLocation } from "react-router";
+import SitePrivacy from "../shared/SitePrivacy.jsx";
+import { smoothScrollTo } from "../shared/util/scroll.js";
 import { isWeddingPath } from "../wedding/api.js";
 import Ornament from "../wedding/Ornament.jsx";
 import AdsSwitch from "./AdsSwitch.jsx";
@@ -78,6 +80,15 @@ const styles = {
     gap: "8px 20px",
     margin: "8px",
   },
+  privacy: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+    maxWidth: "640px",
+    margin: "0 auto",
+    padding: "8px 16px",
+    textAlign: "left",
+  },
   weddingFooter: {
     display: "flex",
     flexDirection: "column",
@@ -89,6 +100,7 @@ export default function Footer() {
   const { pathname } = useLocation();
   const wedding = isWeddingPath(pathname);
   const [apiResponse, setApiResponse] = useState(true);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const serverCrashed = useRef(false);
 
   const checkForAPIHeartbeat = () => {
@@ -163,13 +175,13 @@ export default function Footer() {
         <Box sx={styles.links}>
           <Typography variant="caption" color="textSecondary">
             last updated{" "}
-            <Tooltip arrow title="see most recent commit on GitHub">
+            <Tooltip arrow describeChild title="see most recent commit on GitHub">
               <Link color="secondary" href={commitHistoryLink}>
                 {fromNow(timestamp)}
               </Link>
             </Tooltip>
           </Typography>
-          <Tooltip arrow title="view source code on GitHub">
+          <Tooltip arrow describeChild title="view source code on GitHub">
             <Link
               variant="caption"
               color="textSecondary"
@@ -178,7 +190,7 @@ export default function Footer() {
               view source code
             </Link>
           </Tooltip>
-          <Tooltip arrow title="suggest an edit on GitHub">
+          <Tooltip arrow describeChild title="suggest an edit on GitHub">
             <Link
               variant="caption"
               color="textSecondary"
@@ -187,7 +199,25 @@ export default function Footer() {
               report issue
             </Link>
           </Tooltip>
+          <Tooltip arrow describeChild title="see how this site uses your information">
+            <Link
+              component="button"
+              type="button"
+              variant="caption"
+              color="textSecondary"
+              aria-expanded={showPrivacy}
+              aria-controls="site-privacy"
+              onClick={() => setShowPrivacy(!showPrivacy)}
+            >
+              privacy
+            </Link>
+          </Tooltip>
         </Box>
+        <Collapse in={showPrivacy} id="site-privacy" onEntered={(notes) => smoothScrollTo(notes, "nearest")}>
+          <Typography variant="caption" component="div" color="textSecondary" sx={styles.privacy}>
+            <SitePrivacy />
+          </Typography>
+        </Collapse>
         <AdsSwitch />
         <Box>
           <Tooltip arrow placement="right" title="go blue 🫡">

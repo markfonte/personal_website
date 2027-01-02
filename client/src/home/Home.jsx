@@ -22,7 +22,7 @@ const cards = [
   RobotaxiCard,
   ContactCard,
 ];
-const rightCards = [NewsCard, GimbleCard, RobotaxiCard];
+const rightCards = [NewsCard, WorkCard, RobotaxiCard, ContactCard];
 
 const teslaLink = "https://www.tesla.com/";
 const umichLink = "https://umich.edu/";

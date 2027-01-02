@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, ButtonBase, IconButton, Tooltip } from "@mui/material";
-import { FastForward, Pause, PlayArrow } from "@mui/icons-material";
+import { FastForward } from "@mui/icons-material";
 import { prefersReducedMotion, scrollBehavior } from "./util/scroll.js";
+import PhotoControls from "./PhotoControls.jsx";
 import PhotoViewer, { photoShape } from "./PhotoViewer.jsx";
 import { columnRatio, photoColumns, shuffled } from "./photoColumns.js";
 import { useOpenPhoto } from "./useOpenPhoto.js";
@@ -59,15 +60,6 @@ const styles = {
   },
   loaded: {
     opacity: 1,
-  },
-  controls: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    display: "flex",
-    borderTopLeftRadius: "6px",
-    color: "common.white",
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
   },
   // Keeps phones from selecting something or scrolling during a long press.
   hold: {
@@ -240,7 +232,6 @@ export default function PhotoWall({ label, photos, height }) {
   const ordered = columns.flat();
   const { start, open, close } = useOpenPhoto(ordered, label);
   const reach = useReach(wall);
-  const playLabel = playing ? "Pause photos" : "Play photos";
   let speed = playing && start === -1 ? PX_PER_SECOND : 0;
   if (fast) {
     speed = PX_PER_SECOND * FAST_FORWARD;
@@ -278,7 +269,7 @@ export default function PhotoWall({ label, photos, height }) {
           ))}
         </Box>
       </Box>
-      <Box sx={styles.controls}>
+      <PhotoControls playing={playing} onToggle={() => setPlaying(!playing)}>
         <Tooltip title="Hold to fast forward" arrow disableTouchListener>
           <IconButton
             color="inherit"
@@ -299,12 +290,7 @@ export default function PhotoWall({ label, photos, height }) {
             <FastForward />
           </IconButton>
         </Tooltip>
-        <Tooltip title={playLabel} arrow disableTouchListener>
-          <IconButton color="inherit" aria-label={playLabel} onClick={() => setPlaying(!playing)}>
-            {playing ? <Pause /> : <PlayArrow />}
-          </IconButton>
-        </Tooltip>
-      </Box>
+      </PhotoControls>
       <PhotoViewer label={label} photos={ordered} start={start} onClose={close} />
     </Box>
   );

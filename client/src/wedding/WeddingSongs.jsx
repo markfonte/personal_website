@@ -12,27 +12,17 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { Add, Close, ExpandLess, MusicNote, OpenInNew, PlayArrow, Search } from "@mui/icons-material";
-import spotifyLogoLight from "../static/logos/spotify_logo_light.svg";
-import spotifyLogoDark from "../static/logos/spotify_logo_dark.svg";
+import SpotifyLogo from "../shared/SpotifyLogo.jsx";
+import SpotifyPlayer from "../shared/SpotifyPlayer.jsx";
 import { smoothScrollTo } from "../shared/util/scroll.js";
 import { LIMITS, readResponse, weddingPost } from "./api.js";
 import { isSpotifySong, plainSong } from "./songLinks.js";
-import SongPlayer from "./WeddingSongPlayer.jsx";
 import SongTerms from "./WeddingSongTerms.jsx";
 
 const SEARCH_DELAY_MS = 300;
 // Room for the heading, the field and a full list of suggestions.
 const PICKER_HEIGHT = 580;
-
-// White in light mode, because Spotify only allows its green logo on pure white.
-export const songPanel = {
-  border: 1,
-  borderColor: "divider",
-  borderRadius: "4px",
-  backgroundColor: (theme) => (theme.palette.mode === "light" ? "common.white" : "transparent"),
-};
 
 const styles = {
   picker: {
@@ -114,16 +104,6 @@ const styles = {
   suggestions: {
     maxHeight: "none",
   },
-  // Spotify's rules: at least 70px wide, with clear space around it of half the icon's height.
-  logo: {
-    display: "block",
-    width: "76px",
-    height: "21px",
-  },
-  greenLogo: {
-    backgroundColor: "common.white",
-    boxShadow: (theme) => `0 0 0 11px ${theme.palette.common.white}`,
-  },
 };
 
 const songShape = PropTypes.shape({
@@ -201,20 +181,6 @@ function useSongSearch(text) {
     failed: related && search.failed,
     searching: Boolean(query) && query !== search.query,
   };
-}
-
-// Spotify only allows its green logo on pure black or white, so light mode puts white
-// behind it, out to the clear space the logo needs, and dark mode gets the white logo.
-export function SpotifyLogo() {
-  const isDark = useTheme().palette.mode === "dark";
-  return (
-    <Box
-      component="img"
-      src={isDark ? spotifyLogoDark : spotifyLogoLight}
-      alt="Spotify"
-      sx={[styles.logo, !isDark && styles.greenLogo]}
-    />
-  );
 }
 
 function SongWords({ title, artists, link }) {
@@ -308,7 +274,7 @@ export function SongList({ songs, details, requestedBy, playing, onPlay, onRemov
                 </IconButton>
               ) : null}
             </Box>
-            {song === playing ? <SongPlayer link={song} /> : null}
+            {song === playing ? <SpotifyPlayer link={song} /> : null}
           </Box>
         );
       })}
@@ -478,7 +444,7 @@ export default function SongPicker({ withHeading, songs, text, onSongsChange, on
                 </Box>
                 {option.link && option.link === playing ? (
                   <Box component="li" role="none" sx={styles.suggestionPlayer}>
-                    <SongPlayer link={option.link} />
+                    <SpotifyPlayer link={option.link} />
                   </Box>
                 ) : null}
               </Fragment>

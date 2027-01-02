@@ -7,6 +7,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import SpotifyLogo, { songPanel } from "../shared/SpotifyLogo.jsx";
 import { LIMITS, weddingLoad } from "./api.js";
 import { dietaryNeeds, guestShape, isWaiting, joinNames, partyShape, splitNames } from "./guests.js";
 import PasswordForm from "./PasswordForm.jsx";
@@ -17,7 +18,7 @@ import WeddingGuestList from "./WeddingGuestList.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
 import WeddingPage from "./WeddingPage.jsx";
 import WeddingSearch from "./WeddingSearch.jsx";
-import { SongList, songPanel, SpotifyLogo, useSongDetails } from "./WeddingSongs.jsx";
+import { SongList, useSongDetails } from "./WeddingSongs.jsx";
 
 const listItem = {
   width: "100%",
