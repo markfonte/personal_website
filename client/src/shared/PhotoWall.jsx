@@ -17,6 +17,7 @@ const styles = {
     position: "relative",
   },
   wall: {
+    containerType: "size",
     overflowX: "auto",
     overflowY: "hidden",
     overscrollBehaviorX: "contain",
@@ -262,7 +263,8 @@ export default function PhotoWall({ label, photos, height }) {
       <Box ref={wall} role="group" aria-label={label} sx={[styles.wall, { height }]} onKeyDown={handleKeyDown}>
         <Box sx={styles.track}>
           {columns.map((column, i) => (
-            <Box key={column[0].src} sx={styles.column} style={{ aspectRatio: columnRatio(column) }}>
+            // With an aspect-ratio, Safari 27 adds up the photo files' own widths and leaves a long blank at the end.
+            <Box key={column[0].src} sx={styles.column} style={{ width: `${100 * columnRatio(column)}cqh` }}>
               {column.map((photo) => (
                 <PhotoTile
                   key={photo.src}

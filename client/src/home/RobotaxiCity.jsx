@@ -9,6 +9,7 @@ import School from "@mui/icons-material/School";
 import SportsBasketball from "@mui/icons-material/SportsBasketball";
 import { prefersReducedMotion } from "../shared/util/scroll.js";
 import { callCar, hurryDucks, isRated, newGame, pickUps, play, RATING_SECONDS, starsFor } from "./robotaxiGame.js";
+import { turnable, useTurning } from "./useTurning.js";
 
 const icons = { gym: FitnessCenter, court: SportsBasketball, library: MenuBook, campus: School };
 const DuckIcon = createSvgIcon(
@@ -30,9 +31,8 @@ const SPIN_PER_PIXEL = 0.008;
 // Half a turn after letting go, at most.
 const MAX_COASTING = 12;
 
-const ping = keyframes`
-  from { opacity: 0.8; box-shadow: 0 0 0 0 currentColor; }
-  to { opacity: 0; box-shadow: 0 0 0 14px currentColor; }
+const bob = keyframes`
+  to { translate: 0 -4px; }
 `;
 const fadeOut = keyframes`
   0%, 70% { opacity: 1; }
@@ -46,12 +46,6 @@ const styles = {
     height: "clamp(270px, min(72cqw, 80svh), 600px)",
     display: "grid",
     placeItems: "center",
-    cursor: "grab",
-    "&:active": { cursor: "grabbing" },
-    userSelect: "none",
-    WebkitTouchCallout: "none",
-    // Swiping up or down still scrolls the page.
-    touchAction: "pan-y pinch-zoom",
   },
   city: {
     position: "absolute",
@@ -126,16 +120,10 @@ const styles = {
   noDucks: {
     visibility: "hidden",
   },
-  ping: {
-    "&::before": {
-      content: '""',
-      position: "absolute",
-      inset: 0,
-      borderRadius: "50%",
-      color: "secondary.main",
-      animation: `${ping} 1.6s ease-out infinite`,
-      "@media (prefers-reduced-motion: reduce)": { display: "none" },
-    },
+  // Asks for a tap.
+  bob: {
+    animation: `${bob} 0.7s ease-in-out infinite alternate`,
+    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
   },
   car: {
     position: "absolute",
@@ -207,7 +195,6 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
   const duckMarker = useRef(null);
   const game = useRef(null);
   const view = useRef({ spin: FIRST_SPIN, speed: 0 });
-  const drag = useRef({});
   const [riders, setRiders] = useState([]);
   const [ducks, setDucks] = useState(null);
   const [beeps, setBeeps] = useState(0);
@@ -237,10 +224,8 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
       const seconds = Math.min((now - last) / 1000, 0.1);
       last = now;
       const { current } = view;
-      if (!drag.current.held) {
-        current.spin += current.speed * seconds;
-        current.speed *= Math.exp(-4 * seconds);
-      }
+      current.spin += current.speed * seconds;
+      current.speed *= Math.exp(-4 * seconds);
       current.seen ||= stage.current.getBoundingClientRect().top < window.innerHeight * 0.7;
       play(game.current, seconds);
       city.draw(game.current, current, seconds);
@@ -315,59 +300,24 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
     };
   }, []);
 
-  const handleDown = (event) => {
-    if (event.isPrimary && event.button === 0) {
-      drag.current = { held: true, x: event.clientX, time: event.timeStamp };
+  const handlers = useTurning(stage, {
+    onGrab: () => {
       view.current.speed = 0;
-    }
-  };
-
-  const handleMove = (event) => {
-    const from = drag.current;
-    const x = event.clientX - from.x;
-    // A second finger doesn't count, or a mouse that let go outside the city.
-    if (!from.held || !event.isPrimary || !event.buttons || (!from.moved && Math.abs(x) < 5)) {
-      return;
-    }
-    if (!from.moved) {
-      stage.current.setPointerCapture(event.pointerId);
-    }
-    const turn = -x * SPIN_PER_PIXEL;
-    view.current.spin += turn;
-    view.current.speed = (turn * 1000) / Math.max(event.timeStamp - from.time, 8);
-    Object.assign(from, { moved: true, x: event.clientX, time: event.timeStamp });
-  };
-
-  const handleUp = (event) => {
-    if (!event.isPrimary) {
-      return;
-    }
-    const { speed } = view.current;
-    const coasts = event.timeStamp - drag.current.time < 80 && !prefersReducedMotion();
-    view.current.speed = coasts ? Math.max(-MAX_COASTING, Math.min(MAX_COASTING, speed)) : 0;
-    drag.current.held = false;
-  };
-
-  // Letting go after a drag isn't a tap on whatever is under the pointer. Clicks from a keyboard have no detail.
-  const handleClick = (event) => {
-    if (drag.current.moved && event.detail) {
-      event.stopPropagation();
-    }
-  };
+    },
+    onTurn: (x) => {
+      view.current.spin -= x * SPIN_PER_PIXEL;
+    },
+    onLetGo: (speed) => {
+      const perSecond = -speed * SPIN_PER_PIXEL * 1000;
+      view.current.speed = prefersReducedMotion() ? 0 : Math.max(-MAX_COASTING, Math.min(MAX_COASTING, perSecond));
+    },
+  });
 
   const nobodyCalled = riders.every(({ state }) => state === "waiting");
 
   return (
     <>
-      <Box
-        ref={stage}
-        sx={styles.stage}
-        onPointerDown={handleDown}
-        onPointerMove={handleMove}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
-        onClickCapture={handleClick}
-      >
+      <Box ref={stage} sx={[turnable, styles.stage]} {...handlers}>
         <Box ref={cityBox} aria-hidden sx={styles.city} />
         {failed ? <Typography>The game couldn&apos;t load.</Typography> : null}
         {failed || riders.length ? null : <CircularProgress color="secondary" />}
@@ -406,7 +356,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
               sx={styles.rider}
               onClick={() => callCar(game.current, game.current.riders[i])}
             >
-              <Box sx={[styles.bubble, !rides && nobodyCalled && styles.ping]}>
+              <Box sx={[styles.bubble, !rides && nobodyCalled && styles.bob]}>
                 <Box sx={styles.patience} />
                 {isRated(rider) ? (
                   <Typography component="span">{"★".repeat(stars).padEnd(5, "☆")}</Typography>
@@ -431,7 +381,7 @@ export default function RobotaxiCity({ isDarkTheme, rides, streak, onRated }) {
             sx={[styles.rider, !ducks && styles.noDucks]}
             onClick={() => hurryDucks(game.current)}
           >
-            <Box sx={[styles.bubble, ducks && !ducks.hurried && styles.ping]}>
+            <Box sx={[styles.bubble, ducks && !ducks.hurried && styles.bob]}>
               <DuckIcon />
             </Box>
           </ButtonBase>

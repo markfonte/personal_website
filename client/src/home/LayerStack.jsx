@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { prefersReducedMotion } from "../shared/util/scroll.js";
+import { turnable, useTurning } from "./useTurning.js";
 
 const SIZE = 180;
 const GAP = 58;
@@ -20,11 +21,6 @@ const styles = {
     display: "grid",
     placeItems: "center",
     perspective: "1200px",
-    cursor: "grab",
-    "&:active": { cursor: "grabbing" },
-    userSelect: "none",
-    // Swiping up or down still scrolls the page.
-    touchAction: "pan-y pinch-zoom",
   },
   stack: {
     position: "relative",
@@ -108,7 +104,7 @@ export default function LayerStack({ layers, picked, onPick }) {
   const stage = useRef(null);
   const [firstSpin] = useState(() => (prefersReducedMotion() ? SPIN : SPIN - OPENING_SPEED * COAST_MS));
   const view = useRef({ spin: firstSpin, tilt: TILT, frame: 0 });
-  const drag = useRef(null);
+  const touched = useRef(null);
   const [unfolded, setUnfolded] = useState(false);
 
   const turn = (spin, tilt) => {
@@ -138,8 +134,8 @@ export default function LayerStack({ layers, picked, onPick }) {
   useEffect(() => {
     const { current } = view;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      (entries) => {
+        if (entries.at(-1).isIntersecting) {
           observer.disconnect();
           setUnfolded(true);
           settle(OPENING_SPEED);
@@ -154,65 +150,21 @@ export default function LayerStack({ layers, picked, onPick }) {
     };
   }, []);
 
-  const handleDown = (event) => {
-    if (!event.isPrimary || event.button !== 0) {
-      return;
-    }
-    cancelAnimationFrame(view.current.frame);
-    stage.current.setPointerCapture(event.pointerId);
-    // A logo can be seen through the layers above it, so it wins over them.
-    const logo = document
-      .elementsFromPoint(event.clientX, event.clientY)
-      .find((element) => element.matches("[data-logo]"));
-    drag.current = {
-      x: event.clientX,
-      y: event.clientY,
-      time: event.timeStamp,
-      speed: 0,
-      moved: false,
-      layer: (logo ?? event.target).closest("[data-layer]")?.dataset.layer,
-    };
-  };
-
-  const handleMove = (event) => {
-    const from = drag.current;
-    // A second finger doesn't count.
-    if (!from || !event.isPrimary) {
-      return;
-    }
-    const x = event.clientX - from.x;
-    const y = event.clientY - from.y;
-    if (!from.moved && Math.hypot(x, y) < 5) {
-      return;
-    }
-    turn(view.current.spin - x * 0.5, view.current.tilt - y * 0.3);
-    Object.assign(from, {
-      x: event.clientX,
-      y: event.clientY,
-      time: event.timeStamp,
-      speed: (-x * 0.5) / Math.max(event.timeStamp - from.time, 8),
-      moved: true,
-    });
-  };
-
-  const handleUp = (event) => {
-    const from = drag.current;
-    if (!from || !event.isPrimary) {
-      return;
-    }
-    drag.current = null;
-    const stillMoving = event.timeStamp - from.time < 80;
-    settle(stillMoving ? clamp(from.speed, -1.5, 1.5) : 0);
-    if (!from.moved && from.layer) {
-      onPick(Number(from.layer));
-    }
-  };
-
-  // The browser takes over when a touch turns out to be a page scroll.
-  const handleCancel = () => {
-    drag.current = null;
-    settle(0);
-  };
+  const handlers = useTurning(stage, {
+    onGrab: ({ clientX, clientY, target }) => {
+      cancelAnimationFrame(view.current.frame);
+      // A logo can be seen through the layers above it, so it wins over them.
+      const logo = document.elementsFromPoint(clientX, clientY).find((element) => element.matches("[data-logo]"));
+      touched.current = (logo ?? target).closest("[data-layer]");
+    },
+    onTurn: (x, y) => turn(view.current.spin - x * 0.5, view.current.tilt - y * 0.3),
+    onLetGo: (speed) => settle(clamp(speed * -0.5, -1.5, 1.5)),
+    onTap: () => {
+      if (touched.current) {
+        onPick(Number(touched.current.dataset.layer));
+      }
+    },
+  });
 
   const layerHeight = (i) => {
     const height = ((layers.length - 1) / 2 - i) * GAP * (unfolded ? 1 : 0.2);
@@ -227,12 +179,9 @@ export default function LayerStack({ layers, picked, onPick }) {
     <Box
       ref={stage}
       aria-hidden
-      sx={styles.stage}
+      sx={[turnable, styles.stage]}
       style={{ "--spin": `${firstSpin}deg`, "--tilt": `${TILT}deg` }}
-      onPointerDown={handleDown}
-      onPointerMove={handleMove}
-      onPointerUp={handleUp}
-      onPointerCancel={handleCancel}
+      {...handlers}
     >
       <Box sx={styles.stack}>
         {layers.map((layer, i) => (
