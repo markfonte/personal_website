@@ -1,11 +1,22 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
+import { useLocation, useNavigate } from "react-router";
 import { Map as CityMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { Box, Button, ButtonBase, IconButton, Tooltip, Typography, useTheme } from "@mui/material";
-import { Close, Favorite, FlightOutlined, Replay } from "@mui/icons-material";
+import {
+  Box,
+  Button,
+  ButtonBase,
+  GlobalStyles,
+  IconButton,
+  Tooltip,
+  Typography,
+  Unstable_TrapFocus as FocusTrap,
+  useTheme,
+} from "@mui/material";
+import { Close, Favorite, FlightOutlined, Fullscreen, Replay } from "@mui/icons-material";
 import { SETTLE_MS } from "../shared/SwipeCards.jsx";
 import { weddingPhotoUrl } from "./api.js";
 import { airportRoute, framed, nearby, surroundings } from "./cityMap.js";
@@ -47,8 +58,12 @@ const PHOTO_HEAD = 48;
 const SMALL_HEAD = 26;
 const TINY_HEAD = 18;
 const TINY_HEART = 12;
-// The corners taken by the zoom buttons, the reset button and the map's credit.
-const ZOOM = { width: 45, height: 80 };
+// How close to the middle of a heart a tap has to be.
+const HEART_REACH = 24;
+// The corners taken by the full screen button, which has zoom buttons below it on a wide map, the reset button
+// and the map's credit.
+const FULL_SCREEN = { width: 52, height: 52 };
+const ZOOM = { width: 52, height: 124 };
 const RESET = { width: 100, height: 48 };
 const CREDIT = { width: 160, height: 28 };
 const ROUTE = "route";
@@ -66,6 +81,18 @@ const focusOutline = {
 };
 
 const styles = {
+  frame: {
+    position: "absolute",
+    inset: 0,
+    outline: "none",
+  },
+  fullScreen: {
+    position: "fixed",
+    zIndex: "modal",
+    backgroundColor: "background.paper",
+    // Fingers don't scroll or zoom the page behind it.
+    touchAction: "none",
+  },
   map: {
     height: "100%",
     // Keeps the signs' layers below everything outside the map.
@@ -77,6 +104,17 @@ const styles = {
       outline: "none",
       "&.Mui-focusVisible:focus": { ...focusRing, outlineOffset: "-4px" },
     },
+    // A small note instead of a gray cover, because a finger that only scrolls past the map shows it too.
+    "& .maplibregl-cooperative-gesture-screen": {
+      inset: "auto 0 36px",
+      width: "fit-content",
+      marginX: "auto",
+      padding: "6px 14px",
+      borderRadius: "999px",
+      backgroundColor: "rgba(0, 0, 0, 0.7)",
+      fontSize: "0.85rem",
+    },
+    "& .maplibregl-ctrl-top-right": { top: "44px" },
     "& .maplibregl-ctrl-group": { backgroundColor: "background.paper" },
     "& .maplibregl-ctrl-group button:focus-visible": ({ palette }) => (
       { boxShadow: `0 0 0 2px ${palette.text.primary}` }
@@ -240,6 +278,12 @@ const styles = {
     left: "8px",
     "&, &:hover": { backgroundColor: "background.paper" },
   },
+  fullScreenButton: {
+    position: "absolute",
+    top: "6px",
+    right: "6px",
+    "&, &:hover": { backgroundColor: "background.paper" },
+  },
   peek: {
     position: "absolute",
     right: "8px",
@@ -256,6 +300,8 @@ const styles = {
     boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
     textAlign: "left",
     outline: "none",
+    // Lets a tap anywhere on the panel open its link, except on the close button, which comes after it.
+    "& a::after": { content: '""', position: "absolute", inset: 0 },
   },
   peekPhoto: {
     width: "76px",
@@ -283,6 +329,38 @@ function cameraFor(element, city, places) {
     : [Object.values(city.areas).flatMap(({ outline }) => outline), views.city];
   return framed(points, view, element.clientWidth, element.clientHeight);
 }
+
+// Otherwise a mouse wheel over the buttons or the preview scrolls the page behind a full-screen map.
+const pageStaysStill = { body: { overflow: "hidden" } };
+
+// Fills its space on the page or, in full screen, the whole screen.
+function Frame({ fullScreen, onToggle, children }) {
+  const label = fullScreen ? "Close full screen" : "Full screen";
+  return (
+    <FocusTrap open={fullScreen} disableRestoreFocus>
+      <Box
+        {...(fullScreen && { role: "dialog", "aria-modal": true, "aria-label": "Map" })}
+        tabIndex={-1}
+        onKeyDown={({ key }) => fullScreen && key === "Escape" && onToggle()}
+        sx={[styles.frame, fullScreen && styles.fullScreen]}
+      >
+        {fullScreen ? <GlobalStyles styles={pageStaysStill} /> : null}
+        {children}
+        <Tooltip title={label} placement="left" disableTouchListener>
+          <IconButton color="secondary" aria-label={label} onClick={onToggle} sx={styles.fullScreenButton}>
+            {fullScreen ? <Close /> : <Fullscreen />}
+          </IconButton>
+        </Tooltip>
+      </Box>
+    </FocusTrap>
+  );
+}
+
+Frame.propTypes = {
+  fullScreen: PropTypes.bool.isRequired,
+  onToggle: PropTypes.func.isRequired,
+  children: PropTypes.node.isRequired,
+};
 
 function Stem({ height }) {
   return (
@@ -334,7 +412,12 @@ function Peek({ entry, page, onClose }) {
       role="dialog"
       aria-label={title}
       tabIndex={-1}
-      onKeyDown={({ key }) => key === "Escape" && onClose()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
       sx={styles.peek}
     >
       {photo ? <Box component="img" src={weddingPhotoUrl(photo)} alt="" sx={styles.peekPhoto} /> : null}
@@ -343,15 +426,15 @@ function Peek({ entry, page, onClose }) {
         {date ? (
           <>
             <Typography variant="body2">{formatDate(date, "short")}, {time}</Typography>
-            <Typography variant="body2" color="text.secondary">{venue}</Typography>
+            <Typography variant="body2" color="textSecondary">{venue}</Typography>
           </>
         ) : null}
-        {subtitle ? <Typography variant="body2" color="text.secondary">{subtitle}</Typography> : null}
+        {subtitle ? <Typography variant="body2" color="textSecondary">{subtitle}</Typography> : null}
         <Typography variant="body2">
           <PageLink to={`/ellie/${page}${id ? `?open=${id}` : ""}`}>Details</PageLink>
         </Typography>
       </Box>
-      <IconButton size="small" aria-label="Close" onClick={onClose}><Close fontSize="small" /></IconButton>
+      <IconButton aria-label="Close" onClick={onClose}><Close /></IconButton>
     </Box>
   );
 }
@@ -368,6 +451,10 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
   const [map, setMap] = useState(null);
   const [peek, setPeek] = useState(null);
   const [moved, setMoved] = useState(false);
+  const navigate = useNavigate();
+  // Kept in the browser's history, so that going back closes the full screen instead of leaving the page.
+  const fullScreen = Boolean(useLocation().state?.fullScreenMap);
+  const toggleFullScreen = () => (fullScreen ? navigate(-1) : navigate(".", { state: { fullScreenMap: true } }));
   // For a button that goes away, so that a keyboard goes on from the map.
   const focusMap = () => map.getCanvas().focus({ preventScroll: true });
   // Goes to its card, or previews it if that's on another page.
@@ -469,6 +556,17 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
     return () => listener?.unsubscribe();
   }, [map]);
 
+  // Fits the same places into the map's new size.
+  useEffect(() => {
+    const listener = moved ? null : map?.on("resize", flyToShown);
+    return () => listener?.unsubscribe();
+  }, [map, moved, flyToShown]);
+
+  // With the whole screen to itself, the map moves with one finger.
+  useEffect(() => {
+    map?.cooperativeGestures[fullScreen ? "disable" : "enable"]();
+  }, [map, fullScreen]);
+
   // Moves the signs out of each other's way whenever the map stops.
   useEffect(() => {
     if (!map) {
@@ -499,7 +597,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
             const size = mainHearts.includes(entry) ? SMALL_HEAD : TINY_HEART;
             return centeredOn(at(entry.place), { width: size, height: size });
           }),
-          ...(isNarrow(box.current) ? [] : [{ x: width - ZOOM.width, y: 0, ...ZOOM }]),
+          { x: width - ZOOM.width, y: 0, ...(isNarrow(box.current) ? FULL_SCREEN : ZOOM) },
           ...(moved ? [{ x: 0, y: 0, ...RESET }] : []),
         ],
         signs: [
@@ -511,8 +609,8 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
           ...areas.map(({ entry, center, outline }) => ({
             id: entry.title,
             spots: nameSpots(center, outline, sizeOf(entry.title), frame),
-            // A name on another area would look like that area's name.
-            avoid: areas.filter((other) => other.entry !== entry).map((other) => boxAround(other.outline)),
+            // A name on another area, or right next to it, would look like that area's name.
+            avoid: areas.filter((other) => other.entry !== entry).map((other) => boxAround(other.outline, 8)),
             // Up close, the names of the other areas matter least.
             rank: isClose && entry !== shown ? 2 : 0,
           })),
@@ -532,29 +630,45 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
   }, [map, city, areaStays, shown, isClose, pins, hearts, mainHearts, route, moved]);
 
   useEffect(() => {
+    const listener = map?.on("click", ({ point, originalEvent }) => {
+      // A click on a sign gets here too.
+      if (originalEvent.target !== map.getCanvas()) {
+        return;
+      }
+      // Hearts are small for a finger, so a tap just next to one counts as well.
+      const [nearest] = hearts.map(({ title, place }) => ({ title, distance: map.project(place).dist(point) }))
+        .filter(({ distance }) => distance < HEART_REACH)
+        .sort((a, b) => a.distance - b.distance);
+      if (nearest) {
+        signs.current[nearest.title].click();
+        return;
+      }
+      setPeek(null);
+      const [feature] = map.queryRenderedFeatures(point, { layers: ["area"] });
+      const index = cards.findIndex((entry) => feature && entry.area === feature.properties.id);
+      if (index >= 0) {
+        onSelect(index);
+      }
+    });
+    return () => listener?.unsubscribe();
+  }, [map, hearts, cards, onSelect]);
+
+  useEffect(() => {
     if (!map || !areaStays.some((entry) => cards.includes(entry))) {
       return undefined;
     }
-    const choose = ({ features, originalEvent }) => {
-      const index = cards.findIndex((entry) => entry.area === features[0].properties.id);
-      // A click on a sign gets here too.
-      if (index >= 0 && originalEvent.target === map.getCanvas()) {
-        onSelect(index);
-      }
-    };
     const cursor = (style) => () => {
       map.getCanvas().style.cursor = style;
     };
     const listeners = [
-      map.on("click", "area", choose),
       map.on("mouseenter", "area", cursor("pointer")),
       map.on("mouseleave", "area", cursor("")),
     ];
     return () => listeners.forEach((listener) => listener.unsubscribe());
-  }, [map, areaStays, cards, onSelect]);
+  }, [map, areaStays, cards]);
 
   return (
-    <>
+    <Frame fullScreen={fullScreen} onToggle={toggleFullScreen}>
       <Box ref={box} onFocus={markFocus} sx={styles.map} />
       {map ? (
         <>
@@ -662,7 +776,12 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
           {hearts.map((entry) => (
             <OnMap key={entry.title} map={map} place={entry.place} layer={LAYERS.favorite}>
               <Tooltip title={entry.title} disableTouchListener>
-                <ButtonBase disableRipple onClick={open(entry, "things-to-do")} sx={styles.heart}>
+                <ButtonBase
+                  ref={measure(entry.title)}
+                  disableRipple
+                  onClick={open(entry, "things-to-do")}
+                  sx={styles.heart}
+                >
                   <Box sx={[styles.head, styles.favorite, mainHearts.includes(entry) ? styles.smallHead : styles.tinyHead]}>
                     <Favorite fontSize="inherit" />
                   </Box>
@@ -693,7 +812,7 @@ export default function WeddingMap({ city, stays, events, favorites, cards, sele
         </Button>
       ) : null}
       {peek?.selected === selected ? <Peek entry={peek.entry} page={peek.page} onClose={closePeek} /> : null}
-    </>
+    </Frame>
   );
 }
 

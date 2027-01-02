@@ -48,7 +48,7 @@ export default function AppListing({ app: { title, subtitle, photo, appStore, go
         <Box component="img" src={weddingPhotoUrl(photo)} alt="" sx={styles.icon} />
         <div>
           <Typography sx={styles.title}>{title}</Typography>
-          <Typography variant="body2" color="text.secondary">{subtitle}</Typography>
+          <Typography variant="body2" color="textSecondary">{subtitle}</Typography>
         </div>
       </Box>
       <Box sx={styles.badges}>

@@ -325,7 +325,7 @@ test('a guest can be found by any alias, and the form shows their main name', as
     assert.equal(found.json.party.guests[0].name, 'Álex Example');
     assert.equal(JSON.stringify(found.json).includes('Alexandra'), false);
   }
-  assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Alexandra Fonte' }, cookie })).status, 404);
+  assert.equal((await call('POST', '/rsvp/find', { body: { name: 'Sam Fonte' }, cookie })).status, 404);
 });
 
 test('the first guest looked up by name is remembered, until the browser is told to forget them', async () => {
@@ -425,6 +425,26 @@ test('titles and suffixes are ignored, but never stand in for a missing last nam
     assert.equal(await find('Mr. Casey Example'), undefined);
     assert.equal(await find('Mr. Pat'), undefined);
     assert.equal(await find('Mrs. Sample'), undefined);
+  } finally {
+    fs.writeFileSync(guestsFile, original);
+  }
+});
+
+test('nicknames and other spellings are tried last, and only count when one party fits', async () => {
+  const cookie = await login();
+  const find = async (name) => (await call('POST', '/rsvp/find', { body: { name }, cookie })).json.party?.id;
+  const original = fs.readFileSync(guestsFile);
+  const names = ['Matthew Sample', 'Kate Example', 'Alexander Other', 'Alexandra Other', 'Sam Exact', 'Samuel Exact'];
+  fs.writeFileSync(guestsFile, JSON.stringify(names.map((name) => ({ id: name, guests: [{ id: name, name }] }))));
+  try {
+    assert.equal(await find('matt sample'), 'Matthew Sample');
+    assert.equal(await find('Mr. Matty Lee Sample'), 'Matthew Sample');
+    assert.equal(await find('Kathryn Example'), 'Kate Example');
+    assert.equal(await find('Matt Example'), undefined);
+    assert.equal(await find('Alex Other'), undefined);
+    assert.equal(await find('Xander Other'), 'Alexander Other');
+    assert.equal(await find('Samuel Exact'), 'Samuel Exact');
+    assert.equal(await find('Sammy Exact'), undefined);
   } finally {
     fs.writeFileSync(guestsFile, original);
   }

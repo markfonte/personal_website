@@ -129,6 +129,20 @@ export default function SwipeCards({
     }
   };
 
+  // The other cards are inert, so a tap on the edge of one lands on the row around them.
+  const handleClick = ({ target, currentTarget, clientX, clientY }) => {
+    if (target !== currentTarget) {
+      return;
+    }
+    const tapped = [...currentTarget.children].findIndex((card) => {
+      const { left, right, top, bottom } = card.getBoundingClientRect();
+      return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+    });
+    if (tapped >= 0) {
+      scrollToCard(tapped);
+    }
+  };
+
   return (
     <>
       {groups.length > 1 ? (
@@ -176,7 +190,7 @@ export default function SwipeCards({
       </StopRow>
       {renderBetween?.(selected, scrollToCard, timesRepicked)}
       <Box ref={frame} sx={styles.frame}>
-        <Box ref={cards} sx={[styles.cards, level && styles.level]} onScroll={handleScroll}>
+        <Box ref={cards} sx={[styles.cards, level && styles.level]} onScroll={handleScroll} onClick={handleClick}>
           {items.map((item, index) => (
             <Box
               key={item.title}

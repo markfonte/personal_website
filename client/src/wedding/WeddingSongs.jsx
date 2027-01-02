@@ -194,7 +194,7 @@ function SongWords({ title, artists, link }) {
         ) : title}
       </Typography>
       {artists ? (
-        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: "inherit" }}>
+        <Typography variant="body2" color="textSecondary" sx={{ lineHeight: "inherit" }}>
           {artists}
         </Typography>
       ) : null}
@@ -255,7 +255,7 @@ export function SongList({ songs, details, requestedBy, playing, onPlay, onRemov
                   {requestedBy ? (
                     <Box sx={styles.requestedBy}>
                       {requestedBy.get(song).map((names, index) => (
-                        <Typography key={index} variant="body2" color="text.secondary">
+                        <Typography key={index} variant="body2" color="textSecondary">
                           from {names}
                         </Typography>
                       ))}

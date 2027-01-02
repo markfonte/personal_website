@@ -2,12 +2,15 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Alert, Box, Button, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { smoothScrollTo } from "../shared/util/scroll.js";
 
 const styles = {
   form: {
     display: "flex",
     flexDirection: "column",
     gap: "16px",
+    // Room between the button and a phone's keyboard.
+    scrollMarginBottom: "32px",
   },
 };
 
@@ -22,8 +25,17 @@ export default function PasswordForm({ username, submitting, error, onSubmit }) 
     onSubmit(password);
   };
 
+  // On a page this short, an iPhone can leave the form behind the keyboard it opens.
+  const showAboveKeyboard = ({ currentTarget }) => {
+    window.visualViewport.addEventListener(
+      "resize",
+      () => smoothScrollTo(currentTarget, "nearest"),
+      { once: true },
+    );
+  };
+
   return (
-    <Box component="form" sx={styles.form} onSubmit={handleSubmit}>
+    <Box component="form" sx={styles.form} onSubmit={handleSubmit} onClick={showAboveKeyboard}>
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
       {error ? <Alert severity="error">{error}</Alert> : null}
       <TextField

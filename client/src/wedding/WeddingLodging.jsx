@@ -106,7 +106,7 @@ function StayChoice({ stay, onSelect }) {
       <Icon />
       <span>
         <Typography component="span" sx={{ display: "block" }}>{stay.bestFor}</Typography>
-        <Typography component="span" variant="body2" color="text.secondary">{stay.title} · {stay.subtitle}</Typography>
+        <Typography component="span" variant="body2" color="textSecondary">{stay.title} · {stay.subtitle}</Typography>
       </span>
       <ChevronRight />
     </ButtonBase>

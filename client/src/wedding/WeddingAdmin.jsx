@@ -203,7 +203,7 @@ function PartySongs({ parties }) {
   return (
     <Box sx={styles.songs}>
       <Box sx={styles.songsHeader}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {songs.length === 1 ? "1 song" : `${songs.length} songs`}
         </Typography>
         {songs.some((song) => details[song]) ? <SpotifyLogo /> : null}
@@ -227,7 +227,7 @@ function DietaryNeeds({ needs }) {
   return needs.map((guests) => (
     <Box key={guests[0].id} sx={listItem}>
       <Typography variant="body1" sx={styles.message}>{guests[0].dietary}</Typography>
-      <Typography variant="body2" color="text.secondary">{joinNames(guests)}</Typography>
+      <Typography variant="body2" color="textSecondary">{joinNames(guests)}</Typography>
     </Box>
   ));
 }
@@ -244,7 +244,7 @@ function PartyNotes({ parties }) {
         <Typography variant="body1" sx={styles.message}>
           “{party.note}”
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           from {joinNames(party.guests)}
         </Typography>
       </Box>
@@ -297,13 +297,13 @@ function RsvpList({ parties, events, onPartiesChange }) {
             <Stat value={count(false)} label="not attending" />
             <Stat value={count(null)} label="no answer yet" />
           </Box>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {answered.length} of {parties.length} parties have answered
           </Typography>
           {events.filter((event) => !event.main).map((event) => (
             <Box key={event.rsvp} sx={styles.otherEvent}>
               <Typography variant="h6" component="h3">{event.title}</Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {count(true, event)} attending, {count(false, event)} not attending
                 {/* Only some guests are asked about a private event, and the list doesn't say who. */}
                 {event.private ? "" : `, ${count(null, event)} no answer yet`}
@@ -322,7 +322,7 @@ function RsvpList({ parties, events, onPartiesChange }) {
         {/* Hidden instead of removed, here and in the guest list, so a search doesn't lose unsaved typing. */}
         <Activity mode={missingCount > 0 ? "visible" : "hidden"}>
           <Section title={`Missing names (${missingCount})`}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Guests can&#39;t find themselves on the RSVP page until they have a last name.
             </Typography>
             {missingParties.map((party) => (

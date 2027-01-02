@@ -2,6 +2,7 @@ var crypto = require('crypto');
 var fs = require('fs');
 var path = require('path');
 const db = require('./index.js');
+const { otherFirstNames } = require('./firstNames.js');
 const { trackLink } = require('../spotify.js');
 
 const GUESTS_FILE = process.env.WEDDING_GUESTS_FILE || path.join(__dirname, '..', 'wedding_guests.json');
@@ -61,20 +62,26 @@ function firstAndLastName(name) {
 }
 
 function guestNamed(party, wanted, simplify = normalizeName) {
-  return party.guests.find((guest) => namesOf(guest).some((known) => simplify(known) === wanted));
+  return party.guests.find((guest) => namesOf(guest).some((known) => wanted.includes(simplify(known))));
 }
 
 // A guest the list knows by a first name alone can't be found until the admin page fills in the rest.
-// An exact name always wins, so ignoring titles and middle names never hides the right party.
+// An exact name always wins, so ignoring titles and middle names, and then trying nicknames, never hides the right party.
 function findByName(name) {
   if (!hasFullName(name)) {
     return {};
   }
   const parties = readParties();
-  for (const simplify of [normalizeName, firstAndLastName]) {
-    const wanted = simplify(name);
+  const [first, last] = firstAndLastName(name).split(' ');
+  const withLastName = (firstNames) => (last ? firstNames.map((other) => `${other} ${last}`) : []);
+  const attempts = [
+    [normalizeName, [normalizeName(name)]],
+    [firstAndLastName, withLastName([first])],
+    [firstAndLastName, withLastName(otherFirstNames(first))],
+  ];
+  for (const [simplify, wanted] of attempts) {
     const matches = parties.map((party) => ({ party, guest: guestNamed(party, wanted, simplify) }))
-      .filter(({ guest }) => wanted.includes(' ') && guest);
+      .filter(({ guest }) => guest);
     if (matches.length > 0) {
       return matches.length === 1 ? matches[0] : {};
     }
@@ -281,7 +288,7 @@ function setNames(guest, name, aliases) {
 // Lookups find nobody when a name matches two parties, so keep names unique across parties.
 function findTakenName(parties, party, guests) {
   return guests.flatMap(namesOf).find((known) =>
-    hasFullName(known) && parties.some((other) => other !== party && guestNamed(other, normalizeName(known)))
+    hasFullName(known) && parties.some((other) => other !== party && guestNamed(other, [normalizeName(known)]))
   );
 }
 

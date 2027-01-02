@@ -9,6 +9,9 @@ import { useOpenPhoto } from "./useOpenPhoto.js";
 
 const PX_PER_SECOND = 29;
 const FAST_FORWARD = 15;
+// A press shorter than this is a tap, which moves the wall about one phone screen.
+const TAP_MS = 300;
+const TAP_FORWARD_MS = 800;
 // Gives a swipe time to finish.
 const SWIPE_REST_MS = 2500;
 
@@ -240,7 +243,9 @@ function useReach(wall) {
 export default function PhotoWall({ label, photos, height, oneRow = false, still = false }) {
   const wall = useRef(null);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
-  const [fast, setFast] = useState(false);
+  // "held" while the fast forward button is down, and "tapped" for a moment after a quick tap on it.
+  const [fast, setFast] = useState("");
+  const pressedAt = useRef(0);
   // A new order each time, so people who come back see different photos first.
   const [columns] = useState(() => photoColumns(shuffled(photos), oneRow));
   const ordered = columns.flat();
@@ -252,6 +257,20 @@ export default function PhotoWall({ label, photos, height, oneRow = false, still
     speed = PX_PER_SECOND * FAST_FORWARD;
   }
   useDrift(wall, still ? 0 : speed);
+
+  useEffect(() => {
+    if (fast !== "tapped") {
+      return undefined;
+    }
+    const timer = setTimeout(() => setFast(""), TAP_FORWARD_MS);
+    return () => clearTimeout(timer);
+  }, [fast]);
+
+  const press = ({ timeStamp }) => {
+    pressedAt.current = timeStamp;
+    setFast("held");
+  };
+  const letGo = ({ timeStamp }) => setFast(timeStamp - pressedAt.current < TAP_MS ? "tapped" : "");
 
   const handleKeyDown = (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -285,20 +304,20 @@ export default function PhotoWall({ label, photos, height, oneRow = false, still
         </Box>
       </Box>
       <Box sx={styles.controls} style={{ visibility: still ? "hidden" : undefined }}>
-        <Tooltip title="Hold to fast forward" arrow disableTouchListener>
+        <Tooltip title="Fast forward" arrow disableTouchListener>
           <IconButton
             color="inherit"
-            aria-label="Hold to fast forward"
+            aria-label="Fast forward"
             onPointerDown={(event) => {
               // Letting go counts even after the pointer slides off the button.
               event.currentTarget.setPointerCapture(event.pointerId);
-              setFast(true);
+              press(event);
             }}
-            onPointerUp={() => setFast(false)}
-            onPointerCancel={() => setFast(false)}
-            onKeyDown={({ key }) => [" ", "Enter"].includes(key) && setFast(true)}
-            onKeyUp={() => setFast(false)}
-            onBlur={() => setFast(false)}
+            onPointerUp={letGo}
+            onPointerCancel={() => setFast("")}
+            onKeyDown={(event) => [" ", "Enter"].includes(event.key) && !event.repeat && press(event)}
+            onKeyUp={letGo}
+            onBlur={() => setFast("")}
             onContextMenu={(event) => event.preventDefault()}
             sx={styles.hold}
           >

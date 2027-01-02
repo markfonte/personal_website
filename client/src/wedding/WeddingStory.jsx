@@ -90,7 +90,7 @@ function StoryPart({ part }) {
     return <StoryPhoto photo={part} small />;
   }
   if (part.aside) {
-    return <Typography variant="body2" color="text.secondary" sx={styles.aside}>{part.aside}</Typography>;
+    return <Typography variant="body2" color="textSecondary" sx={styles.aside}>{part.aside}</Typography>;
   }
   return <Typography sx={styles.text}>{joinLastWords(part)}</Typography>;
 }

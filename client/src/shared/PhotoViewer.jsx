@@ -2,14 +2,20 @@ import { useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Box, Dialog, DialogTitle, IconButton, Typography } from "@mui/material";
 import { ChevronLeft, ChevronRight, Close } from "@mui/icons-material";
+import { usePhotoTouch } from "./usePhotoTouch.js";
 
+const BACKGROUND = "#160D0F";
 const BAR = "56px";
+// A phone on its side is too short for bars around the photo, so they go on top of it.
+const SIDEWAYS = "@media (orientation: landscape) and (max-height: 500px)";
 
 const styles = {
   paper: {
     color: "common.white",
-    backgroundColor: "#160D0F",
+    backgroundColor: BACKGROUND,
     backgroundImage: "none",
+    "--bars": `2 * ${BAR}`,
+    [SIDEWAYS]: { "--bars": "0px" },
   },
   row: {
     display: "flex",
@@ -17,6 +23,7 @@ const styles = {
     overflowX: "auto",
     overflowY: "hidden",
     overscrollBehaviorX: "contain",
+    touchAction: "pan-x pinch-zoom",
     scrollSnapType: "x mandatory",
     scrollBehavior: "smooth",
     "@media (prefers-reduced-motion: reduce)": { scrollBehavior: "auto" },
@@ -28,6 +35,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "clip",
     scrollSnapAlign: "start",
     scrollSnapStop: "always",
   },
@@ -42,6 +50,17 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     gap: "8px",
+    [SIDEWAYS]: {
+      position: "absolute",
+      zIndex: 1,
+      width: "100%",
+      height: BAR,
+      "&:first-of-type": { top: 0, backgroundImage: `linear-gradient(${BACKGROUND}CC, ${BACKGROUND}99 60%, transparent)` },
+      "&:last-of-type": { bottom: 0, backgroundImage: `linear-gradient(transparent, ${BACKGROUND}99 40%, ${BACKGROUND}CC)` },
+      // Swipes go through to the photo.
+      pointerEvents: "none",
+      "& > button": { pointerEvents: "auto" },
+    },
   },
   title: {
     flex: 1,
@@ -80,6 +99,12 @@ function Slides({ label, photos, start, onClose }) {
   };
 
   useLayoutEffect(() => show(first, "instant"), [first]);
+  usePhotoTouch(row, shown, onClose);
+
+  // Where a browser bounces at the ends, it can go past the first or last photo.
+  const handleScroll = ({ currentTarget: { scrollLeft, clientWidth } }) => {
+    setShown(Math.min(Math.max(Math.round(scrollLeft / clientWidth), 0), photos.length - 1));
+  };
 
   const handleKeyDown = (event) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -101,7 +126,7 @@ function Slides({ label, photos, start, onClose }) {
         ref={row}
         tabIndex={0}
         sx={styles.row}
-        onScroll={({ currentTarget }) => setShown(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))}
+        onScroll={handleScroll}
       >
         {photos.map(({ src, small, width, height, alt, maxWidth }, i) => (
           <Box key={src} sx={styles.slide} aria-hidden={i !== shown}>
@@ -113,7 +138,7 @@ function Slides({ label, photos, start, onClose }) {
                 draggable={false}
                 style={{
                   aspectRatio: width / height,
-                  width: `min(100%, calc((100dvh - 2 * ${BAR}) * ${width / height}))`,
+                  width: `min(100%, calc((100dvh - var(--bars)) * ${width / height}))`,
                   maxWidth,
                   backgroundImage: `url("${small}")`,
                 }}
@@ -123,20 +148,22 @@ function Slides({ label, photos, start, onClose }) {
           </Box>
         ))}
       </Box>
-      <Box sx={styles.bar}>
-        <IconButton color="inherit" aria-label="Previous photo" disabled={shown === 0} onClick={() => show(shown - 1)}>
-          <ChevronLeft />
-        </IconButton>
-        <Typography aria-live="polite" sx={styles.count}>{shown + 1} of {photos.length}</Typography>
-        <IconButton
-          color="inherit"
-          aria-label="Next photo"
-          disabled={shown === photos.length - 1}
-          onClick={() => show(shown + 1)}
-        >
-          <ChevronRight />
-        </IconButton>
-      </Box>
+      {photos.length > 1 ? (
+        <Box sx={styles.bar}>
+          <IconButton color="inherit" aria-label="Previous photo" disabled={shown === 0} onClick={() => show(shown - 1)}>
+            <ChevronLeft />
+          </IconButton>
+          <Typography aria-live="polite" sx={styles.count}>{shown + 1} of {photos.length}</Typography>
+          <IconButton
+            color="inherit"
+            aria-label="Next photo"
+            disabled={shown === photos.length - 1}
+            onClick={() => show(shown + 1)}
+          >
+            <ChevronRight />
+          </IconButton>
+        </Box>
+      ) : null}
     </Box>
   );
 }

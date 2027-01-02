@@ -20,10 +20,10 @@ const outside = (boxes, frame) => boxes.reduce((sum, box) => sum + box.width * b
 
 export const centeredOn = ({ x, y }, { width, height }) => ({ x: x - width / 2, y: y - height / 2, width, height });
 
-export function boxAround(points) {
+export function boxAround(points, margin = 0) {
   const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  const [x, y] = [Math.min(...xs) - margin, Math.min(...ys) - margin];
+  return { x, y, width: Math.max(...xs) + margin - x, height: Math.max(...ys) + margin - y };
 }
 
 // Counts the sides to the right of a point. An odd number means it's inside the outline.
@@ -126,8 +126,8 @@ function settle(signs, fixed, frame) {
         .flatMap((spot) => spot?.boxes ?? []);
       let best;
       for (const spot of sign.spots) {
-        const covered = covers(spot.boxes, fixed) + covers(spot.boxes, others) + outside(spot.boxes, frame);
-        const total = covered + covers(spot.boxes, sign.avoid ?? []) + spot.cost;
+        const covered = covers(spot.boxes, [...fixed, ...others, ...(sign.avoid ?? [])]) + outside(spot.boxes, frame);
+        const total = covered + spot.cost;
         if (!best || total < best.total) {
           best = { ...spot, total, crowded: covered > TOLERANCE };
         }

@@ -100,7 +100,7 @@ export default function WeddingSearch({ value, onChange, onOpen, count }) {
               input: { "aria-label": "Search names", autoComplete: "off", autoCorrect: "off", spellCheck: false },
             }}
           />
-          <Typography variant="body2" color="text.secondary" role="status" sx={styles.count}>
+          <Typography variant="body2" color="textSecondary" role="status" sx={styles.count}>
             {count}
           </Typography>
           <IconButton aria-label="Close search" onClick={close}>

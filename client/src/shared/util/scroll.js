@@ -30,8 +30,10 @@ export function smoothScrollTo(element, block) {
   // Safari on iPhones stops too early by itself when the page has just grown.
   const { top, bottom } = element.getBoundingClientRect();
   const { scrollMarginTop, scrollMarginBottom } = window.getComputedStyle(element);
+  // What a phone's keyboard leaves of the screen, however far someone has zoomed in.
+  const { height, scale } = window.visualViewport;
   window.scrollBy({
-    top: distanceToShow(top - parseFloat(scrollMarginTop), bottom + parseFloat(scrollMarginBottom), window.innerHeight),
+    top: distanceToShow(top - parseFloat(scrollMarginTop), bottom + parseFloat(scrollMarginBottom), height * scale),
     behavior,
   });
 }

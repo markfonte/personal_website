@@ -16,6 +16,7 @@ const name = (id, x, y, radius, extra) => (
 test("a box goes around an outline's outermost points", () => {
   const outline = [{ x: 40, y: 20 }, { x: 90, y: 60 }, { x: 50, y: 80 }, { x: 10, y: 50 }];
   assert.deepEqual(boxAround(outline), { x: 10, y: 20, width: 80, height: 60 });
+  assert.deepEqual(boxAround(outline, 8), { x: 2, y: 12, width: 96, height: 76 });
 });
 
 test("a pin with room around it has a short stem and its text on the right", () => {
@@ -70,6 +71,12 @@ test("a name's round ends can touch the outline of a narrow area", () => {
 test("a name keeps off the other areas", () => {
   const above = { x: 100, y: 80, width: 200, height: 100 };
   assert.ok(arrange({ signs: [name("harbor", 200, 200, 20, { avoid: [above] })], fixed: [], frame }).harbor.offset[1] > 0);
+});
+
+test("a name that only fits on another area is crowded", () => {
+  const nameWith = (avoid) => arrange({ signs: [name("harbor", 200, 200, 20, { avoid })], fixed: [], frame }).harbor;
+  assert.equal(nameWith([frame]).crowded, true);
+  assert.equal(nameWith([]).crowded, false);
 });
 
 test("an optional sign works around the others, and is crowded when nothing is free", () => {

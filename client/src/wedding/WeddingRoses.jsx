@@ -349,7 +349,7 @@ function Leaderboard({ total, leaders }) {
     <Box sx={styles.leaderboard}>
       <Box sx={styles.leaderboardHeader}>
         <Typography variant="h6" component="h3">Leaderboard</Typography>
-        <Typography variant="body2" color="text.secondary">{countRoses(total)} from everyone</Typography>
+        <Typography variant="body2" color="textSecondary">{countRoses(total)} from everyone</Typography>
       </Box>
       <Box component="ol" sx={styles.leaders}>
         {(showAll ? ranked : top).map(({ name, roses, mine, place }) => (
@@ -529,7 +529,7 @@ export default function RoseGame() {
                 <RoseBadge roses={mine} />
               </>
             ) : null}
-            <Typography variant="body2" component="div" color="text.secondary" sx={styles.status}>
+            <Typography variant="body2" component="div" color="textSecondary" sx={styles.status}>
               <Box component="span" role="status" sx={[styles.news, { color: news?.color }]}>{news?.text}</Box>
               {news ? null : progressText(mine)}
             </Typography>

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { Box, Card, CardContent, Snackbar, Typography } from "@mui/material";
@@ -6,6 +6,7 @@ import { keyframes } from "@emotion/react";
 import { readResponse, weddingLoad, weddingLogin, weddingPost } from "./api.js";
 import PasswordForm from "./PasswordForm.jsx";
 import { forgetDraft } from "./rsvpDraft.js";
+import { privateEvents } from "./schedule.js";
 import { useLogin } from "./useLogin.js";
 import WeddingHome from "./WeddingHome.jsx";
 import WeddingLoading from "./WeddingLoading.jsx";
@@ -53,16 +54,22 @@ const styles = {
 };
 
 // An invitation link can carry the password after a #, which browsers never send to the server.
-// Someone who is already logged in keeps that login, whichever password it came from.
-function loadContent(signal) {
+// For someone who is already logged in, a link can add the private events but never takes anything away.
+async function loadContent(signal) {
   const linkPassword = window.location.hash.slice(1);
-  return weddingLoad("content", signal).catch((err) => {
+  const content = await weddingLoad("content", signal).catch((err) => {
     if (!linkPassword || err.message !== "unauthorized") {
       throw err;
     }
-    return weddingLogin("login", linkPassword).catch((linkErr) => {
-      throw linkErr.message === "unauthorized" ? new Error("bad-link") : linkErr;
-    });
+  });
+  if (!linkPassword || privateEvents(content).length > 0) {
+    return content;
+  }
+  return weddingLogin("login", linkPassword).catch((err) => {
+    if (content) {
+      return content;
+    }
+    throw err.message === "unauthorized" ? new Error("bad-link") : err;
   });
 }
 
@@ -80,6 +87,13 @@ export default function Wedding({ onAuthenticated = () => {} }) {
     onAuthenticated(data);
   }, [onAuthenticated]);
   const { loading, form } = useLogin("login", loadContent, enter);
+
+  // In a tab that already shows the site, opening a link only changes what's after the #.
+  useEffect(() => {
+    const openLink = () => window.location.reload();
+    window.addEventListener("hashchange", openLink);
+    return () => window.removeEventListener("hashchange", openLink);
+  }, []);
 
   // Resolves to whether it worked.
   const forgetGuest = () => weddingPost("rsvp/forget", {})
@@ -128,7 +142,7 @@ export default function Wedding({ onAuthenticated = () => {} }) {
   return (
     <Box component="main" sx={styles.root}>
       <Card raised className="large-card" sx={styles.card}>
-        <Cover title="Ellie & Mark's Wedding" />
+        <Cover short title="Ellie & Mark's Wedding" />
         <CardContent>
           <Typography variant="body1" sx={styles.description}>
             Welcome! Please enter the password to continue. If you&#39;re stuck,

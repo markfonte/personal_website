@@ -161,28 +161,28 @@ function GuestRow({ guest, party, parties, events, onSaved }) {
         <TableCell component="th" scope="row">
           {guest.name}
           {guest.aliases.length > 0 ? (
-            <Typography component="span" variant="body2" color="text.secondary" sx={styles.aliases}>
+            <Typography component="span" variant="body2" color="textSecondary" sx={styles.aliases}>
               {` (${guest.aliases.join(", ")})`}
             </Typography>
           ) : null}
           {guest.dietary ? (
-            <Typography variant="caption" color="text.secondary" sx={styles.phoneOnly}>
+            <Typography variant="caption" color="textSecondary" sx={styles.phoneOnly}>
               Dietary: {guest.dietary}
             </Typography>
           ) : null}
           {events.filter(({ rsvp }) => rsvp in guest.events).map(({ rsvp, title }) => (
-            <Typography key={rsvp} component="div" variant="caption" color="text.secondary">
+            <Typography key={rsvp} component="div" variant="caption" color="textSecondary">
               {title}: {answerLabel(guest.events[rsvp])}
             </Typography>
           ))}
         </TableCell>
         <TableCell sx={styles.answerCell}>
           {guest.attending === null ? (
-            <Typography variant="body2" color="text.secondary">{answerLabel()}</Typography>
+            <Typography variant="body2" color="textSecondary">{answerLabel()}</Typography>
           ) : (
             <>
               <Chip size="small" color={guest.attending ? "success" : "error"} label={answerLabel(guest.attending)} />
-              <Typography variant="caption" color="text.secondary" sx={styles.answerDate}>
+              <Typography variant="caption" color="textSecondary" sx={styles.answerDate}>
                 {formatDate(guest.updated)}
               </Typography>
             </>

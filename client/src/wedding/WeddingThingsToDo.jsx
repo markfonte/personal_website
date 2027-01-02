@@ -37,7 +37,7 @@ function PlaceCard({ place }) {
       directions={directions}
       link={place.link}
     >
-      {place.subtitle ? <Typography color="text.secondary">{place.subtitle}</Typography> : null}
+      {place.subtitle ? <Typography color="textSecondary">{place.subtitle}</Typography> : null}
       {place.details ? <CardRow Icon={FavoriteBorder}>{place.details}</CardRow> : null}
       {directions ? (
         <CardRow Icon={PlaceOutlined}>

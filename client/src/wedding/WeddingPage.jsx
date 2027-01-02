@@ -28,6 +28,11 @@ const styles = {
     maxHeight: "360px",
     objectFit: "cover",
   },
+  // Takes what the form leaves of the screen, and keeps the two of them in the picture.
+  shortCover: {
+    maxHeight: "clamp(80px, 100svh - 540px, 360px)",
+    objectPosition: "50% 20%",
+  },
   coverTitle: {
     textAlign: "center",
     paddingTop: "24px",
@@ -57,10 +62,17 @@ PageCard.propTypes = {
 };
 
 // The top of a card, with the cover photo unless there's something else to show.
-export function Cover({ title, subheader, family = false, children }) {
+export function Cover({ title, subheader, short = false, family = false, children }) {
   return (
     <>
-      {children || <CardMedia component="img" image={coverPhoto.src} alt={coverPhoto.alt} sx={styles.cover} />}
+      {children || (
+        <CardMedia
+          component="img"
+          image={coverPhoto.src}
+          alt={coverPhoto.alt}
+          sx={[styles.cover, short && styles.shortCover]}
+        />
+      )}
       <CardHeader title={title} subheader={subheader} slotProps={titleSlotProps} sx={styles.coverTitle} />
       <Ornament family={family} />
     </>
@@ -70,6 +82,8 @@ export function Cover({ title, subheader, family = false, children }) {
 Cover.propTypes = {
   title: PropTypes.string.isRequired,
   subheader: PropTypes.string,
+  // Leaves room for a form below the photo.
+  short: PropTypes.bool,
   family: PropTypes.bool,
   children: PropTypes.node,
 };
