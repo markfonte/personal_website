@@ -20,7 +20,7 @@ import { LIMITS, readResponse, weddingLoad, weddingPost } from "./api.js";
 import { Rose } from "./Ornament.jsx";
 import { RED_ROSE, growRose } from "./rareRoses.js";
 import RoseBadge from "./RoseBadge.jsx";
-import { badgeFor, nextTitle } from "./roseTitles.js";
+import { badgeFor, nextRank } from "./roseRanks.js";
 import { bordered, focusRing, tint } from "./styles.js";
 
 const SEND_EVERY_MS = 1000;
@@ -31,7 +31,7 @@ const SAME_TAP_MS = 500;
 
 const BUTTON_SIZE = 148;
 const RING_SIZE = 170;
-const TITLE_BURST = 14;
+const RANK_BURST = 14;
 // More than can be in the air at once, however fast someone taps.
 const MAX_FLOATING = 150;
 
@@ -201,7 +201,7 @@ const styles = {
   mine: {
     backgroundColor: tint(0.1),
   },
-  rank: {
+  place: {
     gridRow: "span 2",
     minWidth: "1.5em",
     color: "secondary.main",
@@ -212,10 +212,10 @@ const styles = {
   },
   count: {
     gridRow: "span 2",
-    // Leaves the longest titles the whole row on small phones.
+    // Leaves the longest ranks the whole row on small phones.
     "@media (max-width: 389px)": { gridRow: "auto" },
   },
-  leaderTitle: {
+  leaderRank: {
     gridColumn: 2,
     "@media (max-width: 389px)": { gridColumn: "2 / -1" },
   },
@@ -343,8 +343,8 @@ function useRoses() {
 // The top few, and the guest's own place if it's further down.
 function Leaderboard({ total, leaders }) {
   const [showAll, setShowAll] = useState(false);
-  const ranked = leaders.map((leader, index) => ({ ...leader, rank: index + 1 }));
-  const top = ranked.filter(({ rank, mine }) => rank <= TOP_LEADERS || mine);
+  const ranked = leaders.map((leader, index) => ({ ...leader, place: index + 1 }));
+  const top = ranked.filter(({ place, mine }) => place <= TOP_LEADERS || mine);
   return (
     <Box sx={styles.leaderboard}>
       <Box sx={styles.leaderboardHeader}>
@@ -352,14 +352,14 @@ function Leaderboard({ total, leaders }) {
         <Typography variant="body2" color="text.secondary">{countRoses(total)} from everyone</Typography>
       </Box>
       <Box component="ol" sx={styles.leaders}>
-        {(showAll ? ranked : top).map(({ name, roses, mine, rank }) => (
+        {(showAll ? ranked : top).map(({ name, roses, mine, place }) => (
           <Box component="li" key={name ?? "anonymous"} sx={[styles.leader, mine && styles.mine]}>
-            <Typography component="span" variant="h6" sx={styles.rank}>{rank}</Typography>
+            <Typography component="span" variant="h6" sx={styles.place}>{place}</Typography>
             <Box component="span" sx={styles.leaderName}>
               {name ?? "Anonymous (combined)"}{mine ? " (you)" : ""}
             </Box>
             <Box component="span" sx={styles.count}>{roses.toLocaleString("en")}</Box>
-            {name ? <Box component="span" sx={styles.leaderTitle}><RoseBadge roses={roses} /></Box> : null}
+            {name ? <Box component="span" sx={styles.leaderRank}><RoseBadge roses={roses} /></Box> : null}
           </Box>
         ))}
       </Box>
@@ -393,10 +393,10 @@ FloatingRose.propTypes = {
 
 function progressText(roses) {
   if (roses === 0) {
-    return "Send your first rose to earn a title.";
+    return "Send your first rose to earn a rank.";
   }
-  const { left } = nextTitle(roses);
-  return left > 0 ? `${left.toLocaleString("en")} more to your next title` : "That's the last title!";
+  const { left } = nextRank(roses);
+  return left > 0 ? `${left.toLocaleString("en")} more to your next rank` : "That's the highest rank!";
 }
 
 // A little game: tap to send Ellie and Mark roses, for no reason at all.
@@ -431,19 +431,19 @@ export default function RoseGame() {
   const sendRose = () => {
     const { worth, color } = rose;
     const badge = badgeFor(mine + worth);
-    const isNewTitle = badge !== badgeFor(mine);
+    const isNewRank = badge !== badgeFor(mine);
     add(worth);
     setRose(growRose());
     navigator.vibrate?.(VIBRATE_MS);
     if (rose.news) {
       setNews(rose.news);
-    } else if (isNewTitle) {
-      setNews({ text: `New title: ${badge.title}!`, color: "secondary.main" });
+    } else if (isNewRank) {
+      setNews({ text: `New rank: ${badge.name}!`, color: "secondary.main" });
     }
     if (worth > 1) {
       launch(worth, color, 130, 220);
-    } else if (isNewTitle) {
-      launch(TITLE_BURST, color, 130, 220);
+    } else if (isNewRank) {
+      launch(RANK_BURST, color, 130, 220);
     } else {
       launch(1, color, 50, 160);
     }
@@ -476,7 +476,7 @@ export default function RoseGame() {
               enableTrackSlot
               color="inherit"
               variant="determinate"
-              value={nextTitle(mine).progress}
+              value={nextRank(mine).progress}
               size={RING_SIZE}
               thickness={1.4}
               sx={styles.ring}
@@ -540,7 +540,7 @@ export default function RoseGame() {
               control={
                 <Checkbox color="secondary" checked={named} onChange={(event) => showName(event.target.checked)} />
               }
-              label={`Show ${guest.name} on the leaderboard`}
+              label="Show my name on the leaderboard"
               slotProps={{ typography: { variant: "body2" } }}
               sx={styles.name}
             />

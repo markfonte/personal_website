@@ -11,7 +11,7 @@ import {
   Yard,
 } from "@mui/icons-material";
 import { CrownIcon, RingsIcon } from "./icons.jsx";
-import { badgeFor } from "./roseTitles.js";
+import { badgeFor } from "./roseRanks.js";
 
 const icons = {
   bud: Spa,
@@ -26,7 +26,7 @@ const icons = {
   rings: RingsIcon,
 };
 
-// The highest titles are filled in, so they stand out from the rest.
+// The highest ranks are filled in, so they stand out from the rest.
 function look({ color, solid }) {
   const hue = colors[color];
   return ({ palette }) => {
@@ -40,11 +40,11 @@ function look({ color, solid }) {
   };
 }
 
-// The title earned for a number of roses.
+// The rank earned for a number of roses.
 export default function RoseBadge({ roses }) {
   const badge = badgeFor(roses);
   const Icon = icons[badge.icon];
-  return <Chip component="span" size="small" icon={<Icon />} label={badge.title} sx={look(badge)} />;
+  return <Chip component="span" size="small" icon={<Icon />} label={badge.name} sx={look(badge)} />;
 }
 
 RoseBadge.propTypes = {
